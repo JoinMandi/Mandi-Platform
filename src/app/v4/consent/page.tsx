@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { acceptV4Consent } from "@/server/actions/consent";
+import { consentOutcome, savePendingConsent } from "@/lib/pending-consent";
+import type { ConsentResult } from "@/lib/types/models";
 
 function Tick() {
   return (
@@ -50,23 +52,45 @@ export default function V4Consent() {
   const [age, setAge] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [pending, setPending] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+
+  // Load the questionnaire ahead of time so she can still move on to it if
+  // she loses signal here; C1 then waits on the device (see begin()).
+  useEffect(() => {
+    router.prefetch("/questionnaire");
+  }, [router]);
 
   const begin = async () => {
     if (!age || !agreed) return;
     setPending(true);
-    const lang =
-      typeof window !== "undefined" ? localStorage.getItem("mandi-lang") : null;
-    try {
-      const sessionId = await acceptV4Consent(lang);
-      if (sessionId && typeof window !== "undefined") {
-        localStorage.setItem("mandi-session", sessionId);
+    setSaveFailed(false);
+    const lang = localStorage.getItem("mandi-lang");
+
+    // Offline: don't call the server. A failed call would also drop the
+    // preloaded questionnaire, and C1 is sent later anyway.
+    const online = navigator.onLine;
+    let result: ConsentResult | null = null;
+    if (online) {
+      try {
+        result = await acceptV4Consent(lang);
+      } catch {
+        result = null; // the call never reached the server
       }
-    } catch {
-      /* the session record is best-effort; the flow continues */
     }
-    if (typeof window !== "undefined") {
-      localStorage.setItem("mandi-consent", new Date().toISOString());
+
+    const outcome = consentOutcome(online, result);
+    if (outcome === "error") {
+      // C1 must be stored before any answer leaves the device.
+      setSaveFailed(true);
+      setPending(false);
+      return;
     }
+    if (outcome === "pending") {
+      savePendingConsent(localStorage, lang);
+    } else if (result?.ok && result.sessionId) {
+      localStorage.setItem("mandi-session", result.sessionId);
+    }
+    localStorage.setItem("mandi-consent", new Date().toISOString());
     router.push("/questionnaire");
   };
 
@@ -117,6 +141,11 @@ export default function V4Consent() {
           >
             {t("v4.consent.continue")}
           </button>
+          {saveFailed && (
+            <p role="alert" className="text-center text-sm font-semibold text-brown">
+              {t("v4.consent.saveError")}
+            </p>
+          )}
         </div>
       </div>
     </main>

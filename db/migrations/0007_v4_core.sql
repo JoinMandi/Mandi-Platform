@@ -23,7 +23,7 @@ create table research.journey_events (
   step         text not null check (step in (
                  'joined','paywall_seen','declined','paid','payment_failed',
                  'matched','booked','attended','no_show',
-                 'checkin_6week','checkin_4month','complete')),
+                 'checkin_6week','checkin_4month','complete','cancelled')),
   price_group  text not null check (price_group in ('A','B')),
   meta         jsonb not null default '{}'::jsonb,
   occurred_at  timestamptz not null default now()

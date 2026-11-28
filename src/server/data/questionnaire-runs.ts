@@ -5,7 +5,7 @@ import { all, one, run } from "@/server/db/sql";
 import type { QuestionnaireRunRow } from "@/lib/types/database";
 import type { Source } from "@/lib/domain/source";
 
-type RunRef = Pick<QuestionnaireRunRow, "id" | "status">;
+type RunRef = Pick<QuestionnaireRunRow, "id" | "status" | "visitor_id">;
 
 export async function insertRun(
   db: Db,
@@ -31,7 +31,7 @@ export async function insertRun(
 export async function findRunByToken(db: Db, token: string): Promise<RunRef | null> {
   return one<RunRef>(
     db,
-    `select id, status from web.questionnaire_runs where idempotency_key = $1`,
+    `select id, status, visitor_id from web.questionnaire_runs where idempotency_key = $1`,
     [token],
   );
 }

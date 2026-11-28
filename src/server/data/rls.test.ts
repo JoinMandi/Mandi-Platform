@@ -300,6 +300,18 @@ describe.skipIf(!ownerUrl)("database authorisation", () => {
       expect(
         await count(c, "select count(*)::int as n from research.journey_events where visitor_id = $1", [VISITOR_A]),
       ).toBe(2);
+      await c.query("savepoint cancel_step");
+      await c.query(
+        "insert into research.journey_events (visitor_id, from_step, step, price_group) values ($1,'paid','cancelled','A')",
+        [VISITOR_A],
+      );
+      await expect(
+        c.query(
+          "insert into research.journey_events (visitor_id, step, price_group) values ($1,'refunded','A')",
+          [VISITOR_A],
+        ),
+      ).rejects.toThrow(/check constraint/);
+      await c.query("rollback to savepoint cancel_step");
       await expect(
         c.query("update research.journey_events set step = 'paid'"),
       ).rejects.toThrow(/append-only/);

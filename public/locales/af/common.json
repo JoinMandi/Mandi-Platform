@@ -1287,7 +1287,8 @@
       "privacy": "Lees die volledige privacykennisgewing",
       "age": "Met 18 of ouer.",
       "agree": "Ek het dit gelees en stem in dat Mandi my antwoorde so gebruik.",
-      "continue": "Gaan voort"
+      "continue": "Gaan voort",
+      "saveError": "Ons kon dit nie stoor nie. Probeer asseblief weer."
     }
   },
   "book": {

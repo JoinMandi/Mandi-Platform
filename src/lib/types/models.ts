@@ -19,3 +19,6 @@ export type ContentWithTranslations = ContentRow & {
 export type EventWithTranslations = EventRow & {
   event_translations: EventTranslationRow[];
 };
+
+/** What the v4 consent action reports back to the consent screen. */
+export type ConsentResult = { ok: true; sessionId: string | null } | { ok: false };

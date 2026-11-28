@@ -9,6 +9,19 @@
 export const PRICE_GROUPS = ["A", "B"] as const;
 export type PriceGroup = (typeof PRICE_GROUPS)[number];
 
+/**
+ * The price each group is shown, in cents (ZAR). The one place the mapping
+ * lives: group A pays R99, group B pays R149.
+ */
+export const PRICE_CENTS_BY_GROUP: Readonly<Record<PriceGroup, number>> = Object.freeze({
+  A: 9_900,
+  B: 14_900,
+});
+
+export function priceCentsFor(group: PriceGroup): number {
+  return PRICE_CENTS_BY_GROUP[group];
+}
+
 /** Changing the salt re-randomises everyone; bump it only for a new experiment. */
 const SALT = "price-group-v1";
 

@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { PRICE_GROUPS, assignPriceGroup } from "./price-group";
+import {
+  PRICE_CENTS_BY_GROUP,
+  PRICE_GROUPS,
+  assignPriceGroup,
+  priceCentsFor,
+} from "./price-group";
 
 /** Deterministic v4-shaped UUIDs so the split check never flakes. */
 function seededUuids(n: number, seed = 0x2026_1214): string[] {
@@ -58,5 +63,13 @@ describe("price groups", () => {
     // Pinned: if this changes, every stored visitor's group no longer matches
     // the function. Only change it with a new experiment salt.
     expect(assignPriceGroup("11111111-1111-4111-8111-111111111111")).toMatchInlineSnapshot(`"B"`);
+  });
+
+  it("maps group A to R99 and group B to R149", () => {
+    expect(PRICE_CENTS_BY_GROUP).toEqual({ A: 9_900, B: 14_900 });
+    expect(priceCentsFor("A")).toBe(9_900);
+    expect(priceCentsFor("B")).toBe(14_900);
+    expect(Object.keys(PRICE_CENTS_BY_GROUP).sort()).toEqual([...PRICE_GROUPS].sort());
+    expect(Object.isFrozen(PRICE_CENTS_BY_GROUP)).toBe(true);
   });
 });

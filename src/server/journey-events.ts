@@ -3,48 +3,60 @@
  * Server Action: steps are written by the server as things happen (consent,
  * payment webhooks, bookings), never on the browser's say-so.
  */
-import { assertMove, type JourneyStep } from "@/lib/domain/journey";
+import { resolveMove, type JourneyStep } from "@/lib/domain/journey";
 import type { JourneyEventRow, VisitorRow } from "@/lib/types/database";
 import {
   insertJourneyEvent,
-  lastJourneyStep,
+  lastJourneyEvent,
   lockVisitorJourney,
 } from "@/server/data/journey-events";
 import { withService } from "@/server/db/withUser";
 
+export type JourneyRecord = {
+  /** False when she was already at this step: the first event is kept. */
+  recorded: boolean;
+  event: JourneyEventRow;
+};
+
 /**
- * Appends `step` after her current step. Throws `JourneyMoveError` when the
- * move is not allowed, so a bad caller fails loudly instead of writing a
- * journey that could not have happened.
+ * Appends `step` after her current step. Repeating her current step (a
+ * paywall revisit, a webhook retry) is a no-op that returns the first event.
+ * Throws `JourneyMoveError` for a move that is not allowed, so a bad caller
+ * fails loudly instead of writing a journey that could not have happened.
  */
 export async function recordJourneyStep(
   visitor: Pick<VisitorRow, "visitor_id" | "price_group">,
   step: JourneyStep,
   meta: Record<string, unknown> = {},
-): Promise<JourneyEventRow> {
+): Promise<JourneyRecord> {
   return withService(async (db) => {
     await lockVisitorJourney(db, visitor.visitor_id);
-    const from = await lastJourneyStep(db, visitor.visitor_id);
-    assertMove(from, step);
-    return insertJourneyEvent(db, {
+    const last = await lastJourneyEvent(db, visitor.visitor_id);
+    const from = last?.step ?? null;
+    if (resolveMove(from, step) === "noop" && last) {
+      return { recorded: false, event: last };
+    }
+    const event = await insertJourneyEvent(db, {
       visitor_id: visitor.visitor_id,
       from_step: from,
       step,
       price_group: visitor.price_group,
       meta,
     });
+    return { recorded: true, event };
   });
 }
 
-/** `joined` is idempotent: a second consent from the same visitor is a no-op. */
+/**
+ * Starts her journey at `joined`. A later consent from the same visitor, at
+ * whatever step she has reached, writes nothing.
+ */
 export async function recordJoined(
   visitor: Pick<VisitorRow, "visitor_id" | "price_group">,
 ): Promise<void> {
   await withService(async (db) => {
     await lockVisitorJourney(db, visitor.visitor_id);
-    const from = await lastJourneyStep(db, visitor.visitor_id);
-    if (from !== null) return;
-    assertMove(from, "joined");
+    if (await lastJourneyEvent(db, visitor.visitor_id)) return;
     await insertJourneyEvent(db, {
       visitor_id: visitor.visitor_id,
       from_step: null,

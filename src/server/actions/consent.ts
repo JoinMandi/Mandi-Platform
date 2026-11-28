@@ -1,5 +1,6 @@
 "use server";
 
+import type { ConsentResult } from "@/lib/types/models";
 import { getSessionUser } from "@/server/auth";
 import { writeConsent } from "@/server/consents";
 import { insertConsentSession } from "@/server/data/sessions";
@@ -33,9 +34,9 @@ export async function recordConsent(languageCode: string | null): Promise<string
 /**
  * v4 consent (C1). Creates her visitor (price group + first-touch source),
  * appends the C1 row with its wording version, and starts her journey at
- * `joined`. Returns the session id, or null if the consent could not be stored.
+ * `joined`. `ok: false` means C1 was not stored: the screen must not move on.
  */
-export async function acceptV4Consent(languageCode: string | null): Promise<string | null> {
+export async function acceptV4Consent(languageCode: string | null): Promise<ConsentResult> {
   const lang = knownLang(languageCode);
   const user = await getSessionUser();
   try {
@@ -57,9 +58,9 @@ export async function acceptV4Consent(languageCode: string | null): Promise<stri
     await recordJoined(visitor).catch((error) =>
       console.error("journey joined not recorded", error),
     );
-    return sessionId;
+    return { ok: true, sessionId };
   } catch (error) {
     console.error("v4 consent not recorded", error);
-    return null;
+    return { ok: false };
   }
 }

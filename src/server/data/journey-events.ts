@@ -15,16 +15,19 @@ export async function lockVisitorJourney(db: Db, visitorId: string): Promise<voi
   ]);
 }
 
-export async function lastJourneyStep(db: Db, visitorId: string): Promise<JourneyStep | null> {
-  const row = await one<{ step: JourneyStep }>(
+/** Her latest journey event, or null before she has joined. */
+export async function lastJourneyEvent(
+  db: Db,
+  visitorId: string,
+): Promise<JourneyEventRow | null> {
+  return one<JourneyEventRow>(
     db,
-    `select step from research.journey_events
+    `select * from research.journey_events
      where visitor_id = $1
      order by occurred_at desc, id desc
      limit 1`,
     [visitorId],
   );
-  return row?.step ?? null;
 }
 
 export async function insertJourneyEvent(

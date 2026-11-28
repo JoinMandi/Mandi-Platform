@@ -1,7 +1,7 @@
 /** Data access — care.consent_records (append-only ledger). */
 import { randomUUID } from "node:crypto";
 import type { Db } from "@/server/db/pool";
-import { run } from "@/server/db/sql";
+import { one, run } from "@/server/db/sql";
 import type { ConsentCode } from "@/lib/domain/consent";
 
 export type NewConsentRecord = {
@@ -44,4 +44,25 @@ export async function insertConsentRecord(
     ],
   );
   return id;
+}
+
+/**
+ * True when the visitor's latest row for `code` is a grant (not withdrawn).
+ * The app role cannot read anonymous consent rows, so call this with the
+ * service client.
+ */
+export async function visitorHasConsent(
+  db: Db,
+  visitorId: string,
+  code: ConsentCode,
+): Promise<boolean> {
+  const row = await one<{ action: string }>(
+    db,
+    `select action from care.consent_records
+     where visitor_id = $1 and consent_code = $2
+     order by recorded_at desc, id desc
+     limit 1`,
+    [visitorId, code],
+  );
+  return row?.action === "granted";
 }
