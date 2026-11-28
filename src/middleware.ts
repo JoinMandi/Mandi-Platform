@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { FIRST_TOUCH_COOKIE, LONG_COOKIE_MAX_AGE } from "@/lib/cookies";
+import { campaignForPath, encodeFirstTouch, firstTouch } from "@/lib/domain/source";
 
 const SESSION_COOKIE = "mandi_session";
 
@@ -9,7 +11,44 @@ const SESSION_COOKIE = "mandi_session";
  * and in RLS.
  */
 export function middleware(req: NextRequest) {
+  const response = route(req);
+  rememberFirstTouch(req, response);
+  return response;
+}
+
+/**
+ * First touch: the first path she landed on and the host, kept once in a
+ * cookie. No visitor id and nothing identifying is set here; the visitor row
+ * is only created after she gives C1.
+ */
+function rememberFirstTouch(req: NextRequest, response: NextResponse) {
+  if (req.cookies.has(FIRST_TOUCH_COOKIE)) return;
+  // Server Action POSTs and prefetches are not landings.
+  if (req.method !== "GET" || req.headers.has("next-action")) return;
+  if (req.nextUrl.pathname.startsWith("/api/")) return;
+  const touch = firstTouch(req.nextUrl.pathname, req.headers.get("host") ?? req.nextUrl.host);
+  if (!touch) return;
+  response.cookies.set(FIRST_TOUCH_COOKIE, encodeFirstTouch(touch), {
+    httpOnly: true,
+    sameSite: "lax",
+    // TLS ends at Caddy, so trust its forwarded scheme.
+    secure:
+      req.headers.get("x-forwarded-proto") === "https" || req.nextUrl.protocol === "https:",
+    path: "/",
+    maxAge: LONG_COOKIE_MAX_AGE,
+  });
+}
+
+function route(req: NextRequest): NextResponse {
   const path = req.nextUrl.pathname;
+
+  // Campaign landing paths (/kyknet, /fb, /rooirose, /share) open the v4 flow.
+  // The query string (utm tags) is kept on the redirect.
+  if (campaignForPath(path)) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/v4";
+    return NextResponse.redirect(url);
+  }
 
   // Staging serves the v4 flow only. The public landing stays on live
   // (joinmandi.com). Any staging host gets / redirected to /v4.
@@ -51,5 +90,7 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/my-journey/:path*", "/admin/:path*", "/auth/:path*", "/api/:path*"],
+  // Every page, so the first landing is captured wherever she arrives. Static
+  // assets and Next internals are skipped.
+  matcher: ["/((?!_next/static|_next/image|.*\\.[a-zA-Z0-9]+$).*)"],
 };

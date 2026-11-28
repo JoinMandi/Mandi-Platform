@@ -1,0 +1,75 @@
+/** Data access — web.questionnaire_runs and web.questionnaire_items. */
+import { randomUUID } from "node:crypto";
+import type { Db } from "@/server/db/pool";
+import { all, one, run } from "@/server/db/sql";
+import type { QuestionnaireRunRow } from "@/lib/types/database";
+import type { Source } from "@/lib/domain/source";
+
+type RunRef = Pick<QuestionnaireRunRow, "id" | "status">;
+
+export async function insertRun(
+  db: Db,
+  run_: {
+    token: string;
+    user_id: string | null;
+    version_id: string;
+    visitor_id: string | null;
+    source: Source | null;
+  },
+): Promise<string> {
+  const id = randomUUID();
+  await run(
+    db,
+    `insert into web.questionnaire_runs
+       (id, user_id, version_id, idempotency_key, visitor_id, source)
+     values ($1,$2,$3,$4,$5,$6)`,
+    [id, run_.user_id, run_.version_id, run_.token, run_.visitor_id, run_.source],
+  );
+  return id;
+}
+
+export async function findRunByToken(db: Db, token: string): Promise<RunRef | null> {
+  return one<RunRef>(
+    db,
+    `select id, status from web.questionnaire_runs where idempotency_key = $1`,
+    [token],
+  );
+}
+
+export async function upsertRunItem(
+  db: Db,
+  runId: string,
+  questionKey: string,
+  answer: unknown,
+): Promise<void> {
+  await run(
+    db,
+    `insert into web.questionnaire_items (run_id, question_key, answer)
+     values ($1,$2,$3)
+     on conflict (run_id, question_key) do update set
+       answer = excluded.answer,
+       answered_at = now()`,
+    [runId, questionKey, answer],
+  );
+}
+
+export async function listRunItems(
+  db: Db,
+  runId: string,
+): Promise<{ question_key: string; answer: unknown }[]> {
+  return all<{ question_key: string; answer: unknown }>(
+    db,
+    `select question_key, answer from web.questionnaire_items where run_id = $1`,
+    [runId],
+  );
+}
+
+export async function submitRunByToken(db: Db, token: string): Promise<number> {
+  return run(
+    db,
+    `update web.questionnaire_runs
+     set status = 'submitted', submitted_at = now()
+     where idempotency_key = $1 and status = 'in_progress'`,
+    [token],
+  );
+}

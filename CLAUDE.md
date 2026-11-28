@@ -92,3 +92,11 @@ silently mid-task.
 - POPIA compliance matters — never store patient PII in `clinical_screenings`;
   user deletion is audited in `popia_deletion_log`.
 - Brand palette and tone: warm, non-clinical. See `tailwind.config.ts`.
+- v4 research data (`research.visitors`, `research.journey_events`) is service
+  role only — the app role has no access to the `research` schema. Journey
+  steps go through `recordJourneyStep` (`src/server/journey-events.ts`), which
+  enforces the moves in `src/lib/domain/journey.ts`.
+- Consent rows (C1–C6) are written only through `writeConsent`
+  (`src/server/consents.ts`). Changing consent copy in `public/locales` means
+  bumping that code's `version` in `src/lib/domain/consent.ts`; the pinned-hash
+  test in `src/server/consents.test.ts` fails until you do.

@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
-import { recordConsent } from "@/server/actions/consent";
+import { acceptV4Consent } from "@/server/actions/consent";
 
 function Tick() {
   return (
@@ -57,7 +57,7 @@ export default function V4Consent() {
     const lang =
       typeof window !== "undefined" ? localStorage.getItem("mandi-lang") : null;
     try {
-      const sessionId = await recordConsent(lang);
+      const sessionId = await acceptV4Consent(lang);
       if (sessionId && typeof window !== "undefined") {
         localStorage.setItem("mandi-session", sessionId);
       }
