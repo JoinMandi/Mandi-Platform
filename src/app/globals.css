@@ -4,7 +4,7 @@
 
 @font-face {
   font-family: "Carmos";
-  src: url("/fonts/Carmos.otf") format("opentype");
+  src: url("/fonts/Carmos.subset.woff2") format("woff2");
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -37,6 +37,9 @@
 html,
 body {
   background-color: var(--cream);
+  /* No rubber-band bounce past the top or bottom of the page: it showed a
+     cream strip above the hero and below the footer. */
+  overscroll-behavior-y: none;
   color: var(--brown);
   font-family: "Montserrat", ui-sans-serif, system-ui, sans-serif;
   font-weight: 400;

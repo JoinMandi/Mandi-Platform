@@ -6,7 +6,7 @@ import PageView from "@/components/PageView";
 
 // Self-hosted: no build-time fetch to Google Fonts (Docker/CI can build offline).
 const montserrat = localFont({
-  src: "../../public/fonts/Montserrat-VariableFont_wght.ttf",
+  src: "../../public/fonts/Montserrat-VariableFont_wght.subset.woff2",
   display: "swap",
   variable: "--font-montserrat",
   weight: "100 900",

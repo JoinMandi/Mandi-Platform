@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 
 /**
  * The animated Mandi blanket from Evelien's "turning golden" board.
  * 56 patches; half of the affected patches turn golden over ~10 seconds while
- * the MenoScore drops from 64 to 44. Pure client-side, loops forever.
+ * the MenoScore drops from 64 to 44. Pure client-side; loops while it is on
+ * screen and the tab is visible, and pauses otherwise.
  */
 
 const MOTIFS: ((ink: string) => string)[] = [
@@ -119,6 +120,87 @@ const ORDER = Array.from({ length: 56 }, (_, i) => i)
 const GOLD_COUNT = Math.round(ORDER.length * 0.5);
 const REST = ORDER.slice(GOLD_COUNT).filter((_, n) => n % 3 !== 2);
 const TOTAL = 12 + GOLD_COUNT + REST.length + 26;
+const SEQUENCE = ORDER.slice(0, GOLD_COUNT).concat(REST);
+
+/** Position of each patch in the gold and light sequences (-1 if never). */
+const GOLD_RANK = Array.from({ length: 56 }, (_, i) =>
+  ORDER.slice(0, GOLD_COUNT).indexOf(i),
+);
+const LIGHT_RANK = Array.from({ length: 56 }, (_, i) => REST.indexOf(i));
+
+interface Look {
+  background: string;
+  outline: string;
+  boxShadow: string;
+}
+
+/**
+ * Every patch has three possible looks: as she starts, brightened, golden.
+ * They are built once here, so a tick of the animation only swaps which look
+ * a patch uses instead of re-encoding 56 SVG textures.
+ */
+const LOOKS: { base: Look; light: Look; gold: Look }[] = Array.from(
+  { length: 56 },
+  (_, i) => {
+    const bright = BRIGHT[(i * 3 + Math.floor(i / 4)) % BRIGHT.length];
+    const levelPalette =
+      LEVELS[level(i)][(i * 3 + Math.floor(i / 4)) % LEVELS[level(i)].length];
+    return {
+      gold: {
+        background:
+          texture(MOTIFS[motif(i)]("#9A4A12")) +
+          ", linear-gradient(135deg,#FCE79A,#F2C14E 55%,#E2A72E)",
+        outline: "1px dashed rgba(154,74,18,.5)",
+        boxShadow: "0 0 0 1.5px #E9B13A, 0 0 10px rgba(242,193,78,.8)",
+      },
+      light: {
+        background: `${texture(MOTIFS[motif(i)](bright[1]))}, ${bright[0]}`,
+        outline: "1px dashed rgba(255,255,255,.8)",
+        boxShadow: "0 2px 8px rgba(255,170,79,.45)",
+      },
+      base: {
+        background: `${texture(MOTIFS[motif(i)](levelPalette[1]))}, ${levelPalette[0]}`,
+        outline:
+          level(i) >= 2
+            ? "1px dashed rgba(255,255,255,.75)"
+            : "1px dashed rgba(120,70,40,.35)",
+        boxShadow: "0 1px 2px rgba(80,40,20,.18)",
+      },
+    };
+  },
+);
+
+/** One patch. Memoised, so only patches whose look changed re-render. */
+const Patch = memo(function Patch({
+  look,
+  cell,
+  rotation: degrees,
+  isNewest,
+}: {
+  look: Look;
+  cell: number;
+  rotation: number;
+  isNewest: boolean;
+}) {
+  return (
+    <div
+      aria-hidden
+      style={{
+        height: cell,
+        borderRadius: Math.round(cell / 6),
+        background: look.background,
+        outline: look.outline,
+        outlineOffset: -3,
+        boxShadow: look.boxShadow,
+        transform: `rotate(${degrees}deg) scale(${isNewest ? 1.14 : 1})`,
+        transition: "transform .35s ease, box-shadow .35s ease",
+        // Own GPU layer per patch: a change repaints that patch only,
+        // not all 56 textures.
+        willChange: "transform",
+      }}
+    />
+  );
+});
 
 export default function AnimatedBlanket({
   animate = true,
@@ -127,14 +209,34 @@ export default function AnimatedBlanket({
 }) {
   const [tick, setTick] = useState(0);
   const [cell, setCell] = useState(40);
+  const [onScreen, setOnScreen] = useState(false);
+  const [pageVisible, setPageVisible] = useState(true);
   const root = useRef<HTMLDivElement>(null);
 
+  // Only run while the blanket is on screen and the tab is visible.
   useEffect(() => {
-    if (!animate) return;
+    const el = root.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setOnScreen(entry.isIntersecting),
+      { rootMargin: "100px" },
+    );
+    observer.observe(el);
+    const onVisibility = () => setPageVisible(!document.hidden);
+    onVisibility();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!animate || !onScreen || !pageVisible) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = window.setInterval(() => setTick((t) => t + 1), 130);
     return () => window.clearInterval(id);
-  }, [animate]);
+  }, [animate, onScreen, pageVisible]);
 
   useEffect(() => {
     const el = root.current;
@@ -158,53 +260,10 @@ export default function AnimatedBlanket({
   const k = t - 12;
   const goldCount = Math.max(0, Math.min(GOLD_COUNT, k));
   const lightCount = Math.max(0, Math.min(REST.length, k - GOLD_COUNT));
-  const goldSet = new Set(ORDER.slice(0, goldCount));
-  const lightSet = new Set(REST.slice(0, lightCount));
-  const sequence = ORDER.slice(0, GOLD_COUNT).concat(REST);
   const done = goldCount + lightCount;
-  const newest = done > 0 && done < sequence.length ? sequence[done - 1] : -1;
+  const newest = done > 0 && done < SEQUENCE.length ? SEQUENCE[done - 1] : -1;
   const width = 8 * cell + 7 * gap + 2 * pad;
-  const fraction = done / sequence.length;
-
-  const patches = Array.from({ length: 56 }, (_, i) => {
-    let background: string;
-    let outline: string;
-    let glow: string;
-
-    if (goldSet.has(i)) {
-      background =
-        texture(MOTIFS[motif(i)]("#9A4A12")) +
-        ", linear-gradient(135deg,#FCE79A,#F2C14E 55%,#E2A72E)";
-      outline = "rgba(154,74,18,.5)";
-      glow = "0 0 0 1.5px #E9B13A, 0 0 10px rgba(242,193,78,.8)";
-    } else if (lightSet.has(i)) {
-      const palette = BRIGHT[(i * 3 + Math.floor(i / 4)) % BRIGHT.length];
-      background = `${texture(MOTIFS[motif(i)](palette[1]))}, ${palette[0]}`;
-      outline = "rgba(255,255,255,.8)";
-      glow = "0 2px 8px rgba(255,170,79,.45)";
-    } else {
-      const palette =
-        LEVELS[level(i)][(i * 3 + Math.floor(i / 4)) % LEVELS[level(i)].length];
-      background = `${texture(MOTIFS[motif(i)](palette[1]))}, ${palette[0]}`;
-      outline =
-        level(i) >= 2 ? "rgba(255,255,255,.75)" : "rgba(120,70,40,.35)";
-      glow =
-        level(i) >= 2
-          ? "0 1px 2px rgba(80,40,20,.18)"
-          : "0 1px 2px rgba(80,40,20,.18)";
-    }
-
-    return {
-      height: cell,
-      borderRadius: Math.round(cell / 6),
-      background,
-      outline: `1px dashed ${outline}`,
-      outlineOffset: -3,
-      boxShadow: glow,
-      transform: `rotate(${rotation(i)}deg) scale(${i === newest ? 1.14 : 1})`,
-      transition: "transform .35s ease, box-shadow .35s ease",
-    };
-  });
+  const fraction = done / SEQUENCE.length;
 
   return (
     <div
@@ -243,9 +302,23 @@ export default function AnimatedBlanket({
           boxShadow: "0 18px 44px rgba(140,60,30,.22)",
         }}
       >
-        {patches.map((style, i) => (
-          <div key={i} aria-hidden style={style} />
-        ))}
+        {LOOKS.map((looks, i) => {
+          const look =
+            GOLD_RANK[i] >= 0 && GOLD_RANK[i] < goldCount
+              ? looks.gold
+              : LIGHT_RANK[i] >= 0 && LIGHT_RANK[i] < lightCount
+                ? looks.light
+                : looks.base;
+          return (
+            <Patch
+              key={i}
+              look={look}
+              cell={cell}
+              rotation={rotation(i)}
+              isNewest={i === newest}
+            />
+          );
+        })}
       </div>
     </div>
   );

@@ -1,10 +1,25 @@
-import i18n from "i18next";
+import i18n, { type BackendModule } from "i18next";
 import { initReactI18next } from "react-i18next";
 
 import enCommon from "../../public/locales/en/common.json";
-import afCommon from "../../public/locales/af/common.json";
-import zuCommon from "../../public/locales/zu/common.json";
-import xhCommon from "../../public/locales/xh/common.json";
+
+/**
+ * Only English ships in the main bundle. isiZulu, isiXhosa and Afrikaans are
+ * separate chunks, fetched the first time someone switches to that language
+ * (`i18n.changeLanguage` waits for the chunk before it switches, so callers
+ * need no changes). This keeps about 150 KB of translations off every page.
+ */
+const lazyLocales: BackendModule = {
+  type: "backend",
+  init() {},
+  read(language, namespace, callback) {
+    import(`../../public/locales/${language}/${namespace}.json`)
+      .then((module: { default: Record<string, unknown> }) =>
+        callback(null, module.default),
+      )
+      .catch((error: Error) => callback(error, null));
+  },
+};
 
 /**
  * i18n initialises with English as the language ALWAYS.
@@ -20,18 +35,18 @@ import xhCommon from "../../public/locales/xh/common.json";
  * identical (English), then swaps to the saved language after hydration.
  */
 if (!i18n.isInitialized) {
-  void i18n.use(initReactI18next).init({
-    resources: {
-      en: { common: enCommon },
-      af: { common: afCommon },
-      zu: { common: zuCommon },
-      xh: { common: xhCommon },
-    },
-    lng: "en",
-    defaultNS: "common",
-    fallbackLng: "en",
-    interpolation: { escapeValue: false },
-  });
+  void i18n
+    .use(lazyLocales)
+    .use(initReactI18next)
+    .init({
+      resources: { en: { common: enCommon } },
+      partialBundledLanguages: true,
+      ns: ["common"],
+      lng: "en",
+      defaultNS: "common",
+      fallbackLng: "en",
+      interpolation: { escapeValue: false },
+    });
 }
 
 export default i18n;
