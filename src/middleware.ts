@@ -50,6 +50,14 @@ function route(req: NextRequest): NextResponse {
     return NextResponse.redirect(url);
   }
 
+  // The old consent screen records no C1, so every link to it opens the v4
+  // consent instead. The query string is kept on the redirect.
+  if (path === "/consent") {
+    const url = req.nextUrl.clone();
+    url.pathname = "/v4/consent";
+    return NextResponse.redirect(url);
+  }
+
   // Staging serves the v4 flow only. The public landing stays on live
   // (joinmandi.com). Any staging host gets / redirected to /v4.
   const host = req.headers.get("host") ?? "";
