@@ -103,7 +103,7 @@ export default function AboutPage() {
         <SiteHeader
           variant="page"
           active="about"
-          cta={{ href: "/v4/language", label: "Get my MenoScore" }}
+          cta={{ href: "/#women", label: "Get my MenoScore" }}
         />
 
         <section className="relative mx-auto flex max-w-[1200px] flex-col gap-10 px-5 pb-24 pt-10 sm:px-10 sm:pb-28 sm:pt-14 xl:flex-row xl:items-end xl:gap-16">

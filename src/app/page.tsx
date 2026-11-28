@@ -154,7 +154,7 @@ export default function HomePage() {
 
             <div className="mt-2.5 grid gap-4 sm:grid-cols-2">
               <Link
-                href="/v4/language"
+                href="#women"
                 className="flex flex-col gap-2 rounded-3xl bg-cream p-5 text-brown no-underline shadow-[0_18px_40px_rgba(140,60,30,0.2)] transition-transform hover:-translate-y-0.5 sm:p-[26px]"
               >
                 <span className="flex items-center justify-between">
@@ -542,12 +542,9 @@ export default function HomePage() {
             </p>
             <p className="text-xs sm:text-[13px]">{t("home.ctaNote")}</p>
           </div>
-          <Link
-            href="/v4/language"
-            className="relative inline-flex justify-self-start rounded-full border-2 border-dashed border-brown-warm bg-[#FFF0D2] px-7 py-3.5 text-sm font-extrabold text-brown no-underline transition-transform hover:-translate-y-0.5 sm:text-base lg:justify-self-end"
-          >
+          <span className="relative inline-flex justify-self-start rounded-full border-2 border-dashed border-brown-warm bg-[#FFF0D2] px-7 py-3.5 text-sm font-extrabold text-brown sm:text-base lg:justify-self-end">
             {t("home.ctaButton")}
-          </Link>
+          </span>
         </div>
       </section>
 
