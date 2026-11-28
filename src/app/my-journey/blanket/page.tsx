@@ -24,7 +24,7 @@ export default function BlanketPage() {
             <p className="text-brown/70 text-sm">
               Where you feel better than when you started. Sleep changed the most.
             </p>
-            <div className="grid grid-cols-8 gap-1 mt-4 p-2 bg-white rounded-xl border border-golden/60">
+            <div className="grid grid-cols-8 gap-1 mt-4 p-2 bg-cream-soft rounded-xl border border-golden/60">
               {patches.map((p, i) => (
                 <span
                   key={i}
@@ -42,7 +42,7 @@ export default function BlanketPage() {
           <div className="flex flex-wrap gap-3 mt-6">
             <Link
               href="/my-journey/history"
-              className="rounded-full bg-terra text-white px-5 py-2 text-sm"
+              className="rounded-full bg-terra text-cream px-5 py-2 text-sm"
             >
               See all my blankets
             </Link>

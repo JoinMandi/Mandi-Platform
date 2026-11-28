@@ -17,7 +17,7 @@ export default function PartnerPage() {
             <p className="text-brown/60">About five minutes to read. It shares nothing about you: no answers, no score.</p>
           </div>
           <div className="flex gap-3 mt-6">
-            <span className="flex-1 text-center rounded-full bg-terra text-white px-5 py-3 text-sm">Share on WhatsApp</span>
+            <span className="flex-1 text-center rounded-full bg-terra text-cream px-5 py-3 text-sm">Share on WhatsApp</span>
             <span className="flex-1 text-center rounded-full border border-brown/20 text-brown px-5 py-3 text-sm">Download the guide</span>
           </div>
         </div>

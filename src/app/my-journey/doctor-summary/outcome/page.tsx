@@ -71,7 +71,7 @@ export default function OutcomePage() {
                   onClick={() => setAttended(v)}
                   className={
                     attended === v
-                      ? "rounded-full bg-terra text-white px-4 py-2 text-sm"
+                      ? "rounded-full bg-terra text-cream px-4 py-2 text-sm"
                       : "rounded-full border border-brown/20 text-brown px-4 py-2 text-sm"
                   }
                 >
@@ -106,21 +106,21 @@ export default function OutcomePage() {
 
           <Field label="Treatment plan">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <input className="w-full rounded-2xl border border-brown/20 bg-white px-4 py-2 text-sm text-brown" placeholder="Medicine or treatment" value={medicine} onChange={(e) => setMedicine(e.target.value)} />
-              <input className="w-full rounded-2xl border border-brown/20 bg-white px-4 py-2 text-sm text-brown" placeholder="How often" value={frequency} onChange={(e) => setFrequency(e.target.value)} />
-              <input className="w-full rounded-2xl border border-brown/20 bg-white px-4 py-2 text-sm text-brown" placeholder="Start date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+              <input className="w-full rounded-2xl border border-brown/20 bg-cream-soft px-4 py-2 text-sm text-brown" placeholder="Medicine or treatment" value={medicine} onChange={(e) => setMedicine(e.target.value)} />
+              <input className="w-full rounded-2xl border border-brown/20 bg-cream-soft px-4 py-2 text-sm text-brown" placeholder="How often" value={frequency} onChange={(e) => setFrequency(e.target.value)} />
+              <input className="w-full rounded-2xl border border-brown/20 bg-cream-soft px-4 py-2 text-sm text-brown" placeholder="Start date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
             </div>
           </Field>
 
           <Field label="Six-week follow-up (required)">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input type="date" className="w-full rounded-2xl border border-brown/20 bg-white px-4 py-2 text-sm text-brown" value={followUp} onChange={(e) => setFollowUp(e.target.value)} />
-              <input className="w-full rounded-2xl border border-brown/20 bg-white px-4 py-2 text-sm text-brown" placeholder="Your fee for this consultation (R)" value={fee} onChange={(e) => setFee(e.target.value)} />
+              <input type="date" className="w-full rounded-2xl border border-brown/20 bg-cream-soft px-4 py-2 text-sm text-brown" value={followUp} onChange={(e) => setFollowUp(e.target.value)} />
+              <input className="w-full rounded-2xl border border-brown/20 bg-cream-soft px-4 py-2 text-sm text-brown" placeholder="Your fee for this consultation (R)" value={fee} onChange={(e) => setFee(e.target.value)} />
             </div>
           </Field>
 
           <Field label="Referred to">
-            <input className="w-full rounded-2xl border border-brown/20 bg-white px-4 py-2 text-sm text-brown" placeholder="Gynaecologist, psychiatrist or other (or leave blank)" value={referral} onChange={(e) => setReferral(e.target.value)} />
+            <input className="w-full rounded-2xl border border-brown/20 bg-cream-soft px-4 py-2 text-sm text-brown" placeholder="Gynaecologist, psychiatrist or other (or leave blank)" value={referral} onChange={(e) => setReferral(e.target.value)} />
           </Field>
 
           <Field label="How useful was the summary?">
@@ -131,7 +131,7 @@ export default function OutcomePage() {
                   onClick={() => setUsefulness(v)}
                   className={
                     usefulness === v
-                      ? "flex-1 rounded-full bg-terra text-white py-2 text-xs"
+                      ? "flex-1 rounded-full bg-terra text-cream py-2 text-xs"
                       : "flex-1 rounded-full border border-brown/20 text-brown/70 py-2 text-xs"
                   }
                 >
@@ -146,7 +146,7 @@ export default function OutcomePage() {
           <button
             onClick={submit}
             disabled={busy}
-            className="rounded-full bg-terra text-white px-6 py-3 text-sm font-semibold disabled:opacity-50"
+            className="rounded-full bg-terra text-cream px-6 py-3 text-sm font-semibold disabled:opacity-50"
           >
             Send outcome
           </button>

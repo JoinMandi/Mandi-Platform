@@ -45,7 +45,7 @@ export default function CheckInQuestionsPage() {
                       onClick={() => setAnswers((a) => ({ ...a, [q.key]: v }))}
                       className={
                         answers[q.key] === v
-                          ? "flex-1 text-center rounded-full bg-terra text-white py-1 text-xs"
+                          ? "flex-1 text-center rounded-full bg-terra text-cream py-1 text-xs"
                           : "flex-1 text-center rounded-full border border-brown/20 py-1 text-xs text-brown/70"
                       }
                     >
@@ -59,7 +59,7 @@ export default function CheckInQuestionsPage() {
           <textarea
             value={openResponse}
             onChange={(e) => setOpenResponse(e.target.value)}
-            className="w-full rounded-2xl border border-brown/20 bg-white px-4 py-3 text-sm text-brown mt-4"
+            className="w-full rounded-2xl border border-brown/20 bg-cream-soft px-4 py-3 text-sm text-brown mt-4"
             rows={2}
             placeholder="Anything you would like to tell us, in your own words? (optional)"
           />
@@ -67,7 +67,7 @@ export default function CheckInQuestionsPage() {
           <button
             onClick={submit}
             disabled={busy}
-            className="block w-full text-center mt-5 rounded-full bg-terra text-white px-6 py-3 text-sm disabled:opacity-50"
+            className="block w-full text-center mt-5 rounded-full bg-terra text-cream px-6 py-3 text-sm disabled:opacity-50"
           >
             See my four months
           </button>

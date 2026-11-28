@@ -16,7 +16,7 @@ export default function KeepPage() {
           </div>
           <p className="text-brown/70 text-sm mt-4">Change your mind? You can join from your results whenever you&rsquo;re ready.</p>
           <div className="flex gap-3 mt-6">
-            <Link href="/roadmap" className="flex-1 text-center rounded-full bg-terra text-white px-5 py-3 text-sm">Back to my blanket</Link>
+            <Link href="/roadmap" className="flex-1 text-center rounded-full bg-terra text-cream px-5 py-3 text-sm">Back to my blanket</Link>
             <Link href="/summary" className="flex-1 text-center rounded-full border border-brown/20 text-brown px-5 py-3 text-sm">Download my summary</Link>
           </div>
         </div>

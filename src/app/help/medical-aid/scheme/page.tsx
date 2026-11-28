@@ -17,7 +17,7 @@ export default function SchemePage() {
           <p className="text-brown/60 text-xs mt-4">
             Information and navigation only. Mandi doesn&rsquo;t pay or reimburse anything, and can&rsquo;t advise which scheme or plan to choose; for that, speak to an accredited broker.
           </p>
-          <Link href="/help/hermi" className="block text-center mt-5 rounded-full bg-terra text-white px-6 py-3 text-sm">
+          <Link href="/help/hermi" className="block text-center mt-5 rounded-full bg-terra text-cream px-6 py-3 text-sm">
             Ask Hermi about this
           </Link>
         </div>

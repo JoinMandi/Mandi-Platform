@@ -36,7 +36,7 @@ export default function ThenNowPage() {
             <p className="text-brown/60 text-xs mt-2">Dr Naledi sees this before your follow-up.</p>
           </div>
           <div className="flex gap-3 mt-6">
-            <Link href="/check-in/questions" className="flex-1 text-center rounded-full bg-terra text-white px-5 py-3 text-sm">Continue</Link>
+            <Link href="/check-in/questions" className="flex-1 text-center rounded-full bg-terra text-cream px-5 py-3 text-sm">Continue</Link>
             <Link href="/my-journey" className="flex-1 text-center rounded-full border border-brown/20 text-brown px-5 py-3 text-sm">Back to home</Link>
           </div>
         </div>

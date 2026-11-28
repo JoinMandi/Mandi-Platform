@@ -40,7 +40,7 @@ export default function HistoryPage() {
           </div>
 
           <div className="flex flex-wrap gap-3 mt-6">
-            <button className="rounded-full bg-terra text-white px-5 py-2 text-sm">
+            <button className="rounded-full bg-terra text-cream px-5 py-2 text-sm">
               Compare two blankets
             </button>
             <button className="rounded-full border border-brown/20 text-brown px-5 py-2 text-sm">

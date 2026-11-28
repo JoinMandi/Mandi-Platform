@@ -38,7 +38,7 @@ export default function BookPage() {
           <div className="bg-cream-soft rounded-3xl p-5 mt-5">
             <div className="flex flex-wrap gap-2">
               {days.map((d) => (
-                <span key={d} className="rounded-full bg-white border border-brown/15 px-4 py-2 text-sm text-brown">{d}</span>
+                <span key={d} className="rounded-full bg-cream-soft border border-brown/15 px-4 py-2 text-sm text-brown">{d}</span>
               ))}
             </div>
             <div className="flex flex-wrap gap-2 mt-3">
@@ -47,7 +47,7 @@ export default function BookPage() {
                   key={t}
                   onClick={() => book(t)}
                   disabled={busy}
-                  className="rounded-full bg-terra text-white px-4 py-2 text-sm disabled:opacity-50"
+                  className="rounded-full bg-terra text-cream px-4 py-2 text-sm disabled:opacity-50"
                 >
                   {t}
                 </button>

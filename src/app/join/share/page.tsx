@@ -19,7 +19,7 @@ export default function SharePage() {
             <input type="checkbox" className="mt-1" />
             I agree that Mandi shares my summary with my Mandi doctor.
           </label>
-          <Link href="/join/next-months" className="block text-center mt-5 rounded-full bg-terra text-white px-6 py-3 text-sm">
+          <Link href="/join/next-months" className="block text-center mt-5 rounded-full bg-terra text-cream px-6 py-3 text-sm">
             Find my doctor
           </Link>
         </div>

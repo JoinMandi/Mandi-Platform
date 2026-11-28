@@ -46,7 +46,7 @@ export default function AppointmentPage() {
             <Link href="/my-appointment/join" className="block rounded-full border border-brown/20 text-brown px-6 py-3 text-sm text-center">
               How to join
             </Link>
-            <Link href="/my-appointment/lobby" className="block rounded-full bg-terra text-white px-6 py-3 text-sm text-center">
+            <Link href="/my-appointment/lobby" className="block rounded-full bg-terra text-cream px-6 py-3 text-sm text-center">
               Join (opens 10 minutes before)
             </Link>
             <Link href="/check-in/cancelled" className="block text-center text-brown/60 text-sm">

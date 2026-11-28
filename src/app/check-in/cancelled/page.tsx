@@ -15,7 +15,7 @@ export default function CancelledPage() {
             <p>After that, your blanket on this device and your downloads stay yours. You can come back any time.</p>
           </div>
           <div className="flex gap-3 mt-6">
-            <Link href="/summary" className="flex-1 text-center rounded-full bg-terra text-white px-5 py-3 text-sm">Download everything</Link>
+            <Link href="/summary" className="flex-1 text-center rounded-full bg-terra text-cream px-5 py-3 text-sm">Download everything</Link>
             <Link href="/my-journey" className="flex-1 text-center rounded-full border border-brown/20 text-brown px-5 py-3 text-sm">Back to my home</Link>
           </div>
         </div>

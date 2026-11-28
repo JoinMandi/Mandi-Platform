@@ -29,7 +29,7 @@ function Toggle({ label, on, note }: { label: string; on?: boolean; note?: strin
     <div className="bg-cream-soft rounded-3xl p-5">
       <div className="flex items-center justify-between">
         <p className="text-brown font-medium">{label}</p>
-        <span className={on ? "rounded-full bg-terra text-white px-3 py-1 text-xs" : "rounded-full border border-brown/20 text-brown/60 px-3 py-1 text-xs"}>
+        <span className={on ? "rounded-full bg-terra text-cream px-3 py-1 text-xs" : "rounded-full border border-brown/20 text-brown/60 px-3 py-1 text-xs"}>
           {on ? "On" : "Off"}
         </span>
       </div>

@@ -11,7 +11,7 @@ export default function SuccessPage() {
           <p className="text-brown/70 text-sm mt-2">
             Your first payment of R149 went through. Paystack will email you a receipt. We&rsquo;re so glad you&rsquo;re here.
           </p>
-          <Link href="/join/account" className="block mt-6 rounded-full bg-terra text-white px-6 py-3 text-sm">
+          <Link href="/join/account" className="block mt-6 rounded-full bg-terra text-cream px-6 py-3 text-sm">
             Create my account
           </Link>
         </div>

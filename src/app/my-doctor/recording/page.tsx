@@ -18,7 +18,7 @@ export default function RecordingPage() {
             <input type="checkbox" className="mt-1" />
             I agree that my consultations are voice-recorded for quality and research.
           </label>
-          <Link href="/my-doctor/book" className="block text-center mt-5 rounded-full bg-terra text-white px-6 py-3 text-sm">
+          <Link href="/my-doctor/book" className="block text-center mt-5 rounded-full bg-terra text-cream px-6 py-3 text-sm">
             Continue to booking
           </Link>
         </div>

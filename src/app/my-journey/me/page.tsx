@@ -49,7 +49,7 @@ export default function MePage() {
           </div>
 
           <div className="flex flex-wrap gap-3 mt-6">
-            <button className="rounded-full bg-terra text-white px-5 py-2 text-sm">
+            <button className="rounded-full bg-terra text-cream px-5 py-2 text-sm">
               Ask for my data
             </button>
             <button className="rounded-full border border-brown/20 text-brown px-5 py-2 text-sm">

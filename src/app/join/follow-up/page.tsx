@@ -16,12 +16,12 @@ export default function FollowUpPage() {
             <input type="checkbox" className="mt-1" defaultChecked />
             Yes, Mandi may contact me about my check-ins if I don&rsquo;t answer.
           </label>
-          <input className="w-full rounded-2xl border border-brown/20 bg-white px-4 py-3 text-sm text-brown mt-3" placeholder="Cellphone (optional)" />
+          <input className="w-full rounded-2xl border border-brown/20 bg-cream-soft px-4 py-3 text-sm text-brown mt-3" placeholder="Cellphone (optional)" />
           <label className="flex items-start gap-3 mt-3 text-sm text-brown">
             <input type="checkbox" className="mt-1" defaultChecked />
             You may WhatsApp me. We never send health information by WhatsApp or text.
           </label>
-          <Link href="/join/share" className="block text-center mt-6 rounded-full bg-terra text-white px-6 py-3 text-sm">
+          <Link href="/join/share" className="block text-center mt-6 rounded-full bg-terra text-cream px-6 py-3 text-sm">
             Continue
           </Link>
         </div>

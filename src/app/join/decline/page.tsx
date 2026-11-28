@@ -17,7 +17,7 @@ export default function DeclinePage() {
             ))}
           </div>
           <div className="flex gap-3 mt-6">
-            <Link href="/join/keep" className="flex-1 text-center rounded-full bg-terra text-white px-5 py-3 text-sm">Send</Link>
+            <Link href="/join/keep" className="flex-1 text-center rounded-full bg-terra text-cream px-5 py-3 text-sm">Send</Link>
             <Link href="/join/keep" className="flex-1 text-center rounded-full border border-brown/20 text-brown px-5 py-3 text-sm">Skip</Link>
           </div>
         </div>
