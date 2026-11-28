@@ -1,6 +1,6 @@
 "use server";
 
-import { getSessionUser } from "@/server/auth";
+import { getSessionUser, requireAdminAal2, type SessionUser } from "@/server/auth";
 import { withUser } from "@/server/db/withUser";
 import {
   createConsultation,
@@ -17,6 +17,7 @@ import { insertCheckin } from "@/server/data/checkins";
 import { recentResponsesForUser } from "@/server/data/questionnaire";
 
 const SIGNED_OUT = "Please sign in first.";
+const ADMIN_ONLY = "Only the Mandi team can record an outcome.";
 
 export async function bookConsultation(args: {
   doctorName: string;
@@ -67,8 +68,14 @@ export async function fetchLatestConsultation(): Promise<ConsultationRow | null>
 export async function saveOutcome(
   input: OutcomeInput,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const user = await getSessionUser();
-  if (!user) return { ok: false, error: SIGNED_OUT };
+  // Admin-only until stage 7 adds the doctor role. Guarded here as well as on
+  // the page, so a direct call from a member is refused too.
+  let user: SessionUser;
+  try {
+    user = await requireAdminAal2();
+  } catch {
+    return { ok: false, error: ADMIN_ONLY };
+  }
   try {
     const result = await withUser({ id: user.id, role: user.role }, async (db) => {
       const latest = await latestConsultationForUser(db, user.id);
