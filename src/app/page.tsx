@@ -498,7 +498,7 @@ export default function HomePage() {
       </section>
 
       <section className="mx-auto max-w-[1200px] px-5 pb-14 sm:px-10">
-        <div className="relative grid gap-8 overflow-hidden rounded-[32px] bg-[linear-gradient(135deg,#673C33_0%,#8A4A35_100%)] p-7 text-[#FFF5E6] sm:p-14 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-10">
+        <div className="relative grid gap-8 overflow-hidden rounded-[32px] bg-[linear-gradient(135deg,#2C1810_0%,#4A352B_100%)] p-7 text-[#FFF5E6] sm:p-14 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-10">
           <span
             aria-hidden
             className="pointer-events-none absolute -right-[120px] -top-[200px] h-[440px] w-[440px] rounded-full bg-[radial-gradient(circle,rgba(255,214,107,0.35)_0%,rgba(255,214,107,0)_70%)]"

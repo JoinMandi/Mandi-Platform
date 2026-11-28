@@ -2,8 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import DoctorApplicationForm from "@/components/site/DoctorApplicationForm";
 import DoctorVideo from "@/components/site/DoctorVideo";
+import Portrait from "@/components/site/Portrait";
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteHeader from "@/components/site/SiteHeader";
+import SocialLink from "@/components/site/SocialLink";
 
 const PILOT_STATS = [
   { value: "Only 5", label: "places on our founding panel" },
@@ -38,26 +40,36 @@ const VALUES = [
 const MODULES = [
   {
     n: "01",
+    bar: "linear-gradient(90deg,#FFE58A,#FFC04D)",
+    numColor: "#E3974A",
     title: "Hormones 101",
     body: "How estrogen, progesterone and testosterone work, and what changes in perimenopause.",
   },
   {
     n: "02",
+    bar: "linear-gradient(90deg,#FFD66B,#FFAA4F)",
+    numColor: "#E3974A",
     title: "Hormones in Practice",
     body: "Running the consultation, choosing treatment and following up well.",
   },
   {
     n: "03",
+    bar: "linear-gradient(90deg,#FFC94F,#FF9A4D)",
+    numColor: "#E2805C",
     title: "Individualising Clinical Decision Making",
     body: "Women with a history of breast cancer, clots or other complexities.",
   },
   {
     n: "04",
+    bar: "linear-gradient(90deg,#FFAA4F,#F7894F)",
+    numColor: "#E2805C",
     title: "Mental Health, Wellbeing and Hormones",
     body: "Telling hormonal low mood and anxiety apart, and treating them.",
   },
   {
     n: "05",
+    bar: "linear-gradient(90deg,#FF9A4D,#F47B4C)",
+    numColor: "#C9562F",
     title: "Understanding the roles of Testosterone in Women",
     body: "When and how to prescribe testosterone for women.",
   },
@@ -107,7 +119,7 @@ const GET = [
   "Menopause training, paid for by Mandi",
   "A monthly honorarium during the pilot",
   "Women who arrive prepared, with their history in front of you",
-  "A panel of peers, and regular sessions on the latest research",
+  "A panel of peers, and regular sessions on the latest research guided by Dr Mary Atkinson",
   "Your own fee, billed by you. Mandi takes no cut",
   "A part in building South African evidence on what works",
 ] as const;
@@ -216,7 +228,7 @@ export default function DoctorsPage() {
       <div className="relative overflow-clip bg-mandi-hero">
         <span
           aria-hidden
-          className="pointer-events-none absolute -left-60 -top-[380px] h-[820px] w-[820px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.5)_0%,rgba(255,255,255,0)_70%)]"
+          className="pointer-events-none absolute -right-60 -top-[380px] h-[820px] w-[820px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.5)_0%,rgba(255,255,255,0)_70%)]"
         />
         <SiteHeader
           variant="page"
@@ -375,23 +387,31 @@ export default function DoctorsPage() {
             <h3 className="text-[11px] font-bold tracking-[0.3em] text-terra sm:text-xs">
               WHAT YOU WILL COVER
             </h3>
-            <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5 lg:gap-0">
-              {MODULES.map((module, index) => (
+            <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
+              {MODULES.map((module) => (
                 <li
                   key={module.n}
-                  className={`flex flex-col gap-2.5 border-t-2 border-[#F47B4C] pt-4 ${
-                    index > 0 ? "lg:border-l lg:border-[#E4B98F] lg:pl-5" : ""
-                  } ${index < MODULES.length - 1 ? "lg:pr-5" : ""}`}
+                  className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_10px_30px_rgba(201,74,43,0.10)]"
                 >
-                  <span className="text-xs font-bold tracking-[0.14em] text-terra">
-                    {module.n}
+                  <span
+                    aria-hidden
+                    className="h-2"
+                    style={{ background: module.bar }}
+                  />
+                  <span className="flex flex-col gap-2.5 px-[22px] pb-[26px] pt-[22px]">
+                    <span
+                      className="text-[30px] font-light"
+                      style={{ color: module.numColor }}
+                    >
+                      {module.n}
+                    </span>
+                    <h4 className="text-[17px] font-bold leading-snug">
+                      {module.title}
+                    </h4>
+                    <p className="text-sm leading-[1.55] text-brown-deep">
+                      {module.body}
+                    </p>
                   </span>
-                  <h4 className="text-base font-bold leading-snug">
-                    {module.title}
-                  </h4>
-                  <p className="text-sm leading-relaxed text-brown-soft">
-                    {module.body}
-                  </p>
                 </li>
               ))}
             </ol>
@@ -491,7 +511,7 @@ export default function DoctorsPage() {
             </p>
           </div>
 
-          <div className="flex w-full justify-center xl:flex-1">
+          <div className="flex w-full justify-center xl:flex-[1_1_440px]">
             <figure
               aria-label="Example of the summary a Mandi doctor receives"
               className="flex w-full max-w-[470px] flex-col gap-4 rounded-[18px] bg-white p-6 shadow-[0_30px_60px_rgba(140,60,30,0.14)] sm:p-[30px]"
@@ -523,77 +543,75 @@ export default function DoctorsPage() {
                 </div>
               </div>
 
-              <div className="flex flex-col gap-2">
-                <div className="flex justify-between text-[10px] font-bold tracking-[0.14em] text-brown-muted">
+              <div className="flex flex-col gap-2.5">
+                <div className="flex flex-wrap justify-between gap-2 text-[10px] font-bold tracking-[0.14em] text-terra">
                   <span>HARDEST AREAS</span>
-                  <span className="flex gap-6">
-                    <span>First visit</span>
-                    <span>Six weeks</span>
+                  <span className="flex gap-3 font-semibold tracking-[0.04em] text-brown-muted">
+                    <span className="flex items-center gap-1.5">
+                      <span aria-hidden className="h-1 w-2.5 rounded-sm bg-coral" />
+                      First visit
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span aria-hidden className="h-1 w-2.5 rounded-sm bg-[#FFC04D]" />
+                      Six weeks
+                    </span>
                   </span>
                 </div>
-                {[
-                  { label: "Sleep", first: 83, later: 52 },
-                  { label: "Mood", first: 72, later: 44 },
-                  { label: "Memory, focus", first: 67, later: 38 },
-                ].map((area) => (
-                  <div key={area.label} className="grid grid-cols-[88px_1fr] items-center gap-2">
-                    <span className="text-xs font-semibold">{area.label}</span>
-                    <div className="flex items-center gap-2">
-                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-blush">
-                        <div
-                          className="h-2 rounded-full bg-coral"
+                <div className="grid grid-cols-[110px_1fr] items-center gap-x-3 gap-y-2 text-[13px] font-semibold">
+                  {[
+                    { label: "Sleep", first: 83, later: 55 },
+                    { label: "Mood", first: 72, later: 58 },
+                    { label: "Memory, focus", first: 67, later: 50 },
+                  ].map((area) => (
+                    <div key={area.label} className="contents">
+                      <span>{area.label}</span>
+                      <span className="flex flex-col gap-[3px]">
+                        <span
+                          className="h-1.5 rounded-full bg-coral"
                           style={{ width: `${area.first}%` }}
                         />
-                      </div>
-                      <span className="w-9 text-right text-[11px] font-semibold text-brown-muted">
-                        {area.first}%
-                      </span>
-                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#FFF3E2]">
-                        <div
-                          className="h-2 rounded-full bg-sun"
+                        <span
+                          className="h-1.5 rounded-full bg-[#FFC04D]"
                           style={{ width: `${area.later}%` }}
                         />
-                      </div>
-                      <span className="w-9 text-right text-[11px] font-semibold text-brown-muted">
-                        {area.later}%
                       </span>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
 
-              <div className="flex flex-col gap-2.5 border-t border-[#F1DEC9] pt-3.5 text-[11px] leading-relaxed">
+              <div className="grid gap-x-[18px] gap-y-3.5 border-t border-[#F1DEC9] pt-4 text-[13px] leading-normal sm:grid-cols-2">
                 <div>
-                  <span className="block text-[9px] font-bold tracking-[0.14em] text-brown-muted">
+                  <span className="mb-1 block text-[10px] font-bold tracking-[0.14em] text-terra">
                     ANSWERED &ldquo;EXTREMELY&rdquo;
                   </span>
                   Night sweats · waking at 3am · anxiety · losing words
                 </div>
                 <div>
-                  <span className="block text-[9px] font-bold tracking-[0.14em] text-brown-muted">
+                  <span className="mb-1 block text-[10px] font-bold tracking-[0.14em] text-terra">
                     FLAGS
                   </span>
                   No safety flag · no specialist flag
                 </div>
                 <div>
-                  <span className="block text-[9px] font-bold tracking-[0.14em] text-brown-muted">
+                  <span className="mb-1 block text-[10px] font-bold tracking-[0.14em] text-terra">
                     HISTORY
                   </span>
                   Periods irregular · no HRT before · mother&apos;s menopause at 48
                 </div>
                 <div>
-                  <span className="block text-[9px] font-bold tracking-[0.14em] text-brown-muted">
+                  <span className="mb-1 block text-[10px] font-bold tracking-[0.14em] text-terra">
                     FAMILY HISTORY
                   </span>
                   No breast cancer, clots or stroke
                 </div>
               </div>
 
-              <div className="border-t border-[#F1DEC9] pt-3.5">
-                <span className="text-[9px] font-bold tracking-[0.14em] text-brown-muted">
+              <div className="border-t border-[#F1DEC9] pt-4">
+                <span className="text-[10px] font-bold tracking-[0.14em] text-terra">
                   SYMPTOM DIARY · LAST 30 DAYS
                 </span>
-                <div className="mt-2 flex h-16 items-end gap-1">
+                <div aria-hidden className="mt-2 flex h-10 items-end gap-[3px]">
                   {DIARY.map((bar, index) => (
                     <span
                       key={index}
@@ -603,10 +621,55 @@ export default function DoctorsPage() {
                   ))}
                 </div>
               </div>
-              <p className="text-[10px] text-brown-muted">
+              <p className="text-xs text-brown-muted">
                 All 56 answers follow on the next page.
               </p>
             </figure>
+          </div>
+        </div>
+      </section>
+
+      <section
+        aria-label="Our medical lead"
+        className="mx-auto max-w-[1200px] px-5 pt-24 sm:px-10 sm:pt-28"
+      >
+        <div className="grid items-center gap-10 lg:grid-cols-3">
+          <Portrait
+            name="Dr Mary Atkinson"
+            initials="MA"
+            photo="/team/mary.jpg"
+          />
+          <div className="flex flex-col gap-3.5 lg:col-span-2 lg:pl-4">
+            <span className="text-[11px] font-bold tracking-[0.3em] text-terra sm:text-xs">
+              YOUR MEDICAL LEAD
+            </span>
+            <h2 className="font-display text-[30px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[40px] sm:tracking-[-1px]">
+              You won&apos;t be doing this alone
+            </h2>
+            <p className="mt-1 text-[16px] font-semibold leading-relaxed sm:text-lg sm:leading-[1.6]">
+              Dr Mary Atkinson leads the Mandi doctor panel. She does not see
+              Mandi patients herself: she guides you and the other Mandi
+              doctors, and makes sure everything Mandi does is clinically sound.
+            </p>
+            <p className="text-[15px] leading-relaxed sm:text-base sm:leading-[1.7]">
+              A medical doctor and functional medicine specialist with more than
+              25 years in healthcare, she is fellowship-trained and Board
+              Certified in Anti-Ageing &amp; Functional Medicine (George
+              Washington University/A4M), and a former Medical Director of Roche
+              Pharmaceuticals South Africa. Her clinical focus is perimenopause,
+              menopause, and hormonal and metabolic health.
+            </p>
+            <div className="mt-1.5 flex flex-wrap gap-2.5">
+              <SocialLink
+                href="https://www.linkedin.com/in/dr-mary-atkinson-5939913/"
+                name="Dr Mary Atkinson"
+              />
+              <SocialLink
+                href="https://www.instagram.com/drmaryatkinson/"
+                name="Dr Mary Atkinson"
+                network="instagram"
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -659,9 +722,6 @@ export default function DoctorsPage() {
               &ldquo;The Mandi Doctor is the one who listens. She explains, and
               you decide together.&rdquo;
             </p>
-            <span className="text-[13px] tracking-[0.04em] text-[#E9CDB4]">
-              From &ldquo;Who is the Mandi Doctor?&rdquo;
-            </span>
           </blockquote>
 
           <ol className="grid gap-6 border-t border-sun/35 pt-6 sm:grid-cols-3 sm:gap-0 sm:pt-0">

@@ -49,7 +49,7 @@ export default function DoctorApplicationForm() {
           APPLICATION RECEIVED
         </span>
         <h3 className="font-display text-2xl font-extrabold text-brown">
-          Thank you — we&apos;ll be in touch within 24 hours.
+          Thank you, we&apos;ll be in touch within 24 hours.
         </h3>
         <p className="text-[15px] leading-relaxed text-brown-soft">
           We&apos;ll review your HPCSA number, training and languages, and reply
