@@ -13,7 +13,7 @@ export default function FourMonthsPage() {
           <p className="text-brown/70 text-sm mt-4">
             You were one of the first women to walk this road with Mandi. Thank you. What you shared is already helping the women who come after you.
           </p>
-          <Link href="/my-journey" className="inline-block mt-6 rounded-full bg-terra text-white px-6 py-3 text-sm">
+          <Link href="/my-journey" className="inline-block mt-6 rounded-full bg-terra text-cream px-6 py-3 text-sm">
             Back to my home
           </Link>
         </div>

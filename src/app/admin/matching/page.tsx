@@ -32,7 +32,7 @@ export default function MatchingPage() {
                 <td>{q.lang}</td>
                 <td>{q.group}</td>
                 <td className="text-right">
-                  <span className="rounded-full bg-terra text-white px-4 py-1 text-xs">
+                  <span className="rounded-full bg-terra text-cream px-4 py-1 text-xs">
                     Match
                   </span>
                 </td>

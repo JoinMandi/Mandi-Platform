@@ -1,6 +1,6 @@
 "use server";
 
-import { getSessionUser } from "@/server/auth";
+import { getSessionUser, requireAdminAal2, type SessionUser } from "@/server/auth";
 import { withUser } from "@/server/db/withUser";
 import {
   createConsultation,
@@ -16,14 +16,15 @@ export type { CheckinComparison };
 import { insertCheckin } from "@/server/data/checkins";
 import { recentResponsesForUser } from "@/server/data/questionnaire";
 
+const SIGNED_OUT = "Please sign in first.";
+const ADMIN_ONLY = "Only the Mandi team can record an outcome.";
+
 export async function bookConsultation(args: {
   doctorName: string;
   appointmentAt?: string | null;
-}): Promise<{ ok: true; id?: string; demo?: boolean } | { ok: false; error: string }> {
+}): Promise<{ ok: true; id?: string } | { ok: false; error: string }> {
   const user = await getSessionUser();
-  if (!user) {
-    return { ok: true, demo: true };
-  }
+  if (!user) return { ok: false, error: SIGNED_OUT };
   try {
     const row = await withUser({ id: user.id, role: user.role }, (db) =>
       createConsultation(db, {
@@ -66,9 +67,15 @@ export async function fetchLatestConsultation(): Promise<ConsultationRow | null>
 
 export async function saveOutcome(
   input: OutcomeInput,
-): Promise<{ ok: true; demo?: boolean } | { ok: false; error: string }> {
-  const user = await getSessionUser();
-  if (!user) return { ok: true, demo: true };
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  // Admin-only until stage 7 adds the doctor role. Guarded here as well as on
+  // the page, so a direct call from a member is refused too.
+  let user: SessionUser;
+  try {
+    user = await requireAdminAal2();
+  } catch {
+    return { ok: false, error: ADMIN_ONLY };
+  }
   try {
     const result = await withUser({ id: user.id, role: user.role }, async (db) => {
       const latest = await latestConsultationForUser(db, user.id);
@@ -85,11 +92,9 @@ export async function submitCheckin(args: {
   type: "6week" | "4month";
   answers?: Record<string, number>;
   openResponse?: string;
-}): Promise<{ ok: true; demo?: boolean } | { ok: false; error: string }> {
+}): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await getSessionUser();
-  if (!user) {
-    return { ok: true, demo: true };
-  }
+  if (!user) return { ok: false, error: SIGNED_OUT };
   try {
     const row = await withUser({ id: user.id, role: user.role }, (db) =>
       insertCheckin(db, {

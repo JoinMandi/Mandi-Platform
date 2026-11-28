@@ -68,7 +68,7 @@ export default function JoinPage() {
             </p>
             <Link
               href="/join/language"
-              className="inline-block mt-4 rounded-full bg-terra text-white px-6 py-3 text-sm font-semibold"
+              className="inline-block mt-4 rounded-full bg-terra text-cream px-6 py-3 text-sm font-semibold"
             >
               Join Mandi
             </Link>

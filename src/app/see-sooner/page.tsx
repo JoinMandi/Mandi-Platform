@@ -21,7 +21,7 @@ export default function SeeSoonerPage() {
             Earliest times with Dr Naledi: Tue 12:30 · Tue 17:45 · Wed 08:00
             <p className="text-brown/60 text-xs mt-1">15 minutes, online · R[___], paid to the practice. Your medical aid may cover it.</p>
           </div>
-          <Link href="/my-journey" className="block text-center mt-5 rounded-full bg-terra text-white px-6 py-3 text-sm">
+          <Link href="/my-journey" className="block text-center mt-5 rounded-full bg-terra text-cream px-6 py-3 text-sm">
             Book Tuesday 12:30
           </Link>
         </div>

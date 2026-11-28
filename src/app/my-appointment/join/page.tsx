@@ -23,7 +23,7 @@ export default function JoinTeamsPage() {
             <span className="rounded-full border border-brown/20 text-brown px-4 py-2 text-sm">Google Play</span>
             <span className="rounded-full border border-brown/20 text-brown px-4 py-2 text-sm">App Store</span>
           </div>
-          <Link href="/my-appointment/lobby" className="block text-center mt-6 rounded-full bg-terra text-white px-6 py-3 text-sm">
+          <Link href="/my-appointment/lobby" className="block text-center mt-6 rounded-full bg-terra text-cream px-6 py-3 text-sm">
             Continue
           </Link>
         </div>

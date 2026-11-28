@@ -61,7 +61,7 @@ export default function DiaryPage() {
                       onClick={() => setScores((s) => ({ ...s, [r.domain]: v }))}
                       className={
                         scores[r.domain] === v
-                          ? "flex-1 rounded-full bg-terra text-white py-2 text-xs"
+                          ? "flex-1 rounded-full bg-terra text-cream py-2 text-xs"
                           : "flex-1 rounded-full border border-brown/20 text-brown/70 py-2 text-xs"
                       }
                     >
@@ -76,7 +76,7 @@ export default function DiaryPage() {
           <div className="flex items-center gap-3 mt-6">
             <button
               onClick={save}
-              className="rounded-full bg-terra text-white px-6 py-3 text-sm font-semibold"
+              className="rounded-full bg-terra text-cream px-6 py-3 text-sm font-semibold"
             >
               Save today
             </button>

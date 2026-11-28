@@ -26,7 +26,7 @@ export default function NextMonthsPage() {
             ))}
           </div>
           <div className="flex gap-3 mt-6">
-            <Link href="/my-journey" className="flex-1 text-center rounded-full bg-terra text-white px-5 py-3 text-sm">
+            <Link href="/my-journey" className="flex-1 text-center rounded-full bg-terra text-cream px-5 py-3 text-sm">
               Go to my home
             </Link>
             <Link href="/my-doctor" className="flex-1 text-center rounded-full border border-brown/20 text-brown px-5 py-3 text-sm">

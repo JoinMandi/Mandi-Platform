@@ -8,7 +8,7 @@ export default function LobbyPage() {
         <h1 className="font-display text-2xl mt-1">Mandi consultation with Dr Naledi</h1>
         <p className="text-cream/70 text-sm mt-4">Someone in the meeting should let you in soon.</p>
         <p className="text-cream/60 text-xs mt-2">Teams shows a notice when recording starts. Your doctor will tell you too.</p>
-        <Link href="/my-appointment/after" className="mt-6 inline-block rounded-full bg-terra text-white px-6 py-3 text-sm">
+        <Link href="/my-appointment/after" className="mt-6 inline-block rounded-full bg-terra text-cream px-6 py-3 text-sm">
           End and continue
         </Link>
       </div>

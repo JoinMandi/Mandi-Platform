@@ -12,7 +12,7 @@ export default function FailedPage() {
             It happens, and it isn&rsquo;t your fault. Usually the bank just didn&rsquo;t approve it. Nothing was taken from your account.
           </p>
           <div className="space-y-3 mt-6">
-            <Link href="/join/pay" className="block rounded-full bg-terra text-white px-6 py-3 text-sm">
+            <Link href="/join/pay" className="block rounded-full bg-terra text-cream px-6 py-3 text-sm">
               Try another card
             </Link>
             <Link href="/join/pay" className="block rounded-full border border-brown/20 text-brown px-6 py-3 text-sm">

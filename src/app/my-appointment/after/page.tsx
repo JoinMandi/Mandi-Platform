@@ -15,7 +15,7 @@ export default function AfterPage() {
             <p className="text-brown/70">On Monday 15 February we&rsquo;ll ask you to make your blanket again, so you and Dr Naledi can see what changed.</p>
           </div>
           <div className="space-y-3 mt-5">
-            <Link href="/my-journey/reminders" className="block text-center rounded-full bg-terra text-white px-6 py-3 text-sm">
+            <Link href="/my-journey/reminders" className="block text-center rounded-full bg-terra text-cream px-6 py-3 text-sm">
               Choose my reminders
             </Link>
             <Link href="/my-journey" className="block text-center rounded-full border border-brown/20 text-brown px-6 py-3 text-sm">

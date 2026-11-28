@@ -14,7 +14,7 @@ export default function HermiPage() {
             <p className="text-brown/70">Hermi is not a doctor. Questions about your health, symptoms or treatment go to Dr Naledi, who knows your story.</p>
             <p className="text-brown/70">Weekdays 08:00 to 18:00. Hermi replies within one working day.</p>
           </div>
-          <Link href="/my-journey" className="block text-center mt-6 rounded-full bg-terra text-white px-6 py-3 text-sm">
+          <Link href="/my-journey" className="block text-center mt-6 rounded-full bg-terra text-cream px-6 py-3 text-sm">
             Say hello on WhatsApp
           </Link>
           <span className="block text-center text-brown/60 text-sm mt-3">Maybe later. I&rsquo;ll find Hermi under Help.</span>

@@ -13,7 +13,7 @@ export default function CheckInStartPage() {
           </p>
           <p className="text-brown/70 text-sm mt-2">Your doctor will see your new blanket before you talk.</p>
           <div className="space-y-3 mt-6">
-            <Link href="/questionnaire?checkin=4month" className="block text-center rounded-full bg-terra text-white px-6 py-3 text-sm">
+            <Link href="/questionnaire?checkin=4month" className="block text-center rounded-full bg-terra text-cream px-6 py-3 text-sm">
               Make my new blanket
             </Link>
             <span className="block text-center text-brown/60 text-sm">Remind me tomorrow</span>

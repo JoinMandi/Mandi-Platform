@@ -24,7 +24,7 @@ export default function SafetyPage() {
           <li>Record what was done here only. Never in Slack, email or the pilot sheet.</li>
         </ol>
         <div className="flex flex-wrap gap-2 mt-4">
-          <button className="rounded-full bg-terra text-white px-4 py-2 text-sm">I have called her</button>
+          <button className="rounded-full bg-terra text-cream px-4 py-2 text-sm">I have called her</button>
           <button className="rounded-full border border-brown/20 text-brown px-4 py-2 text-sm">Could not reach her</button>
           <button className="rounded-full border border-brown/20 text-brown px-4 py-2 text-sm">Escalated to Mandi Doctor</button>
         </div>

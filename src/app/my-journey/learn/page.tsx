@@ -41,7 +41,7 @@ export default function LearnPage() {
                     l.done
                       ? "text-xs bg-golden/30 text-brown px-3 py-1 rounded-full"
                       : l.current
-                        ? "text-xs bg-terra text-white px-3 py-1 rounded-full"
+                        ? "text-xs bg-terra text-cream px-3 py-1 rounded-full"
                         : "text-xs border border-brown/20 text-brown/60 px-3 py-1 rounded-full"
                   }
                 >

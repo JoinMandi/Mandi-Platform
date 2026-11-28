@@ -17,7 +17,7 @@ export default function MyDoctorPage() {
               Trained in menopause care. Dr Naledi has your summary and will read it before you talk.
             </p>
           </div>
-          <Link href="/my-doctor/recording" className="block text-center mt-6 rounded-full bg-terra text-white px-6 py-3 text-sm">
+          <Link href="/my-doctor/recording" className="block text-center mt-6 rounded-full bg-terra text-cream px-6 py-3 text-sm">
             Choose a time
           </Link>
         </div>
