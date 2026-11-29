@@ -32,6 +32,11 @@ const config: Config = {
         "mandi-button": "linear-gradient(90deg,#FFC94F 0%,#FF9A4D 55%,#F47B4C 100%)",
         "mandi-card":   "linear-gradient(135deg,#FFF1CF 0%,#FFE3D1 100%)",
         "mandi-welcome":"linear-gradient(170deg,#FFE58A 0%,#FFC04D 40%,#FF934B 75%,#F2703F 100%)",
+        // Stage 1c computer layouts (1024 px and wider).
+        "mandi-welcome-wide":"linear-gradient(160deg,#FFE58A 0%,#FFC04D 40%,#FF934B 75%,#F2703F 100%)",
+        "mandi-split":  "linear-gradient(160deg,#FFE58A 0%,#FFB65A 50%,#F47B4C 100%)",
+        "mandi-band":   "linear-gradient(120deg,#FFE58A 0%,#FFB65A 45%,#F47B4C 100%)",
+        "mandi-option": "linear-gradient(90deg,#FFF0D2 0%,#FFE2D2 100%)",
       },
       fontFamily: {
         sans:    ["var(--font-montserrat)", "Montserrat", "ui-sans-serif", "system-ui", "sans-serif"],

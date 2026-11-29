@@ -280,7 +280,7 @@ JoinMandi is a menopause platform for South African women, in English, isiZulu, 
 
 The system takes its name and its whole logic from a **blanket** — the object a South African woman is given at a wedding, wrapped in after birth, and covered with when she is unwell. The interface is built as a quilt of different cloths: shweshwe, lace, floral, printed cotton, each panel from a different woman, stitched into one covering. That is not decoration. It is the argument that a menopause journey is assembled from many separate small admissions, and that the whole is warm.
 
-So the register is **warm, domestic and slow** — not clinical, not corporate, not cheerful. There is no white in this system and no grey; nothing is neutral. Surfaces are cream cloth, ink is a warm brown, and everything that moves does so at the speed of cloth settling. Typography is generous, tap targets are large, and screens ask one thing at a time. A woman on a mid-range Android in a taxi with the questionnaire half-finished is the design target, not a laptop at a desk.
+So the register is **warm, domestic and slow** — not clinical, not corporate, not cheerful. There is no grey and nothing is neutral; white appears only where the v4 boards place it (see *The colour prohibition*). Surfaces are cream cloth, ink is a warm brown, and everything that moves does so at the speed of cloth settling. Typography is generous, tap targets are large, and screens ask one thing at a time. A woman on a mid-range Android in a taxi with the questionnaire half-finished is the design target, not a laptop at a desk.
 
 **What this gives up, deliberately:** density and speed. This is the wrong system for a data-heavy console — the admin surfaces borrow it and run slightly tighter, but they do not get their own colder language. It gives up dark mode, because the palette is built from a cloth-and-ink metaphor that inverts into something reading as a different product. It gives up cool colour entirely: there is no blue anywhere, including in the shweshwe patterns, which are traditionally indigo and are reinterpreted warm here on purpose. And it gives up the extra contrast headroom a near-black ink would buy, because the published ink is a warm brown and that warmth is the brand.
 
@@ -639,11 +639,19 @@ On the ink, for reference: `tertiary` on `on-surface` is 5.51:1 and `accent-sun`
 
 ### The colour prohibition, and where the platform wins
 
-The brand position is unchanged: this system has no white, no grey, no cool colour and no dark mode, because the palette is cloth and ink and those additions break the metaphor before they break the aesthetic.
+The brand position is unchanged: this system has no grey, no cool colour and no dark mode, because the palette is cloth and ink and those additions break the metaphor before they break the aesthetic.
+
+**White, where the boards use it.** The v4 boards (Stage 1c onward) use white `#FFFFFF` for three things, and the build follows the boards exactly:
+
+- **Option rows** — unselected rows in a choice list (e.g. the languages on `/language`) and unticked checkboxes.
+- **Cards** — where a board draws a card in white rather than cream.
+- **Outlined buttons** — the fill behind a bordered secondary button (e.g. *Sign in* in the landing top bar).
+
+White is never a page ground and never a second cream invented to lift a card; anything a board does not draw in white stays on the cloth palette.
 
 At implementation level that absolute needs one qualification:
 
-> **[MUST]** No intentional UI surface uses neutral white, grey or cool colours. System and browser-controlled colours may appear where the platform owns them.
+> **[MUST]** No intentional UI surface uses grey or cool colours, or white outside the three board-led uses above. System and browser-controlled colours may appear where the platform owns them.
 
 Where this applies, and what to do:
 

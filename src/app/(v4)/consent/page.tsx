@@ -46,6 +46,18 @@ function Check({
   );
 }
 
+/** A consent point with its opening words in bold. The lead is a prefix of
+ *  the point, so the text she reads (and the consent hash) is unchanged. */
+function Fact({ text, lead }: { text: string; lead: string }) {
+  if (!lead || !text.startsWith(lead)) return <>{text}</>;
+  return (
+    <>
+      <strong className="font-bold text-brown">{lead}</strong>
+      {text.slice(lead.length)}
+    </>
+  );
+}
+
 export default function V4Consent() {
   const router = useRouter();
   const { t } = useTranslation("common");
@@ -95,38 +107,48 @@ export default function V4Consent() {
   };
 
   return (
-    <main className="min-h-screen bg-cream">
-      <header className="relative overflow-hidden bg-mandi-hero px-5 py-6 sm:px-10 lg:px-16">
-        <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-white/30 blur-3xl" />
-        <div className="relative mx-auto max-w-6xl">
-          <Image src="/brand/mandi-v4-logo.png" alt="Mandi" width={72} height={32} className="h-8 w-auto" />
-          <h1 className="mt-5 max-w-2xl font-display text-2xl font-bold leading-tight text-brown sm:text-4xl">
+    <main className="min-h-screen bg-cream lg:flex">
+      {/* Phone: gradient header over one column. Computer (lg): the same
+          split as /language — 440 px panel left, content centred right. */}
+      <header className="relative overflow-hidden bg-mandi-hero px-5 py-6 sm:px-10 lg:w-[440px] lg:flex-shrink-0 lg:bg-mandi-split lg:px-11 lg:py-10">
+        <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-white/30 blur-3xl lg:hidden" />
+        <div className="relative mx-auto max-w-6xl lg:mx-0">
+          <Image
+            src="/brand/mandi-v4-logo.png"
+            alt="Mandi"
+            width={586}
+            height={261}
+            className="h-8 w-auto lg:h-auto lg:w-[110px]"
+          />
+          <h1 className="mt-5 max-w-2xl font-display text-2xl font-bold leading-tight text-brown sm:text-4xl lg:mt-10 lg:text-[38px]">
             {t("v4.consent.title")}
           </h1>
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-8 sm:px-10 lg:grid-cols-[1.2fr_1fr] lg:px-16 lg:py-12">
+      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-8 sm:px-10 lg:mx-0 lg:flex lg:max-w-none lg:flex-1 lg:flex-col lg:justify-center lg:gap-6 lg:px-[110px] lg:py-11">
         <div className="flex flex-col gap-5">
           <p className="max-w-2xl text-sm leading-relaxed text-brown-deep sm:text-base">
             {t("v4.consent.body")}
           </p>
           <div className="rounded-3xl bg-mandi-card p-5 sm:p-6">
-            <ul className="space-y-3">
+            <ul className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-4 lg:space-y-0">
               {[1, 2, 3, 4].map((n) => (
                 <li key={n} className="flex items-start gap-3 text-sm leading-relaxed text-brown-soft">
                   <span aria-hidden className="mt-1.5 h-2.5 w-2.5 flex-shrink-0 rounded-full bg-mandi-button" />
-                  <span>{t(`v4.consent.fact${n}`)}</span>
+                  <span>
+                    <Fact text={t(`v4.consent.fact${n}`)} lead={t(`v4.consent.fact${n}Lead`)} />
+                  </span>
                 </li>
               ))}
             </ul>
           </div>
-          <Link href="/privacy" className="text-sm font-semibold text-brown underline">
+          <Link href="/privacy" className="text-sm font-semibold text-brown underline lg:text-[15px]">
             {t("v4.consent.privacy")}
           </Link>
         </div>
 
-        <div className="flex flex-col gap-5 rounded-3xl bg-white p-5 shadow-warm sm:p-6">
+        <div className="flex flex-col gap-5">
           <Check checked={age} onChange={setAge}>
             {t("v4.consent.age")}
           </Check>
@@ -135,14 +157,14 @@ export default function V4Consent() {
           </Check>
           <button
             type="button"
-            className="mt-2 w-full rounded-full bg-mandi-button px-8 py-4 text-base font-bold text-brown shadow-[0_8px_18px_rgba(244,123,76,0.35)] disabled:opacity-50"
+            className="mt-2 w-full rounded-full bg-mandi-button px-8 py-4 text-base font-bold text-brown shadow-[0_8px_18px_rgba(244,123,76,0.35)] disabled:opacity-50 lg:w-auto lg:self-start lg:py-3.5"
             disabled={!age || !agreed || pending}
             onClick={() => void begin()}
           >
             {t("v4.consent.continue")}
           </button>
           {saveFailed && (
-            <p role="alert" className="text-center text-sm font-semibold text-brown">
+            <p role="alert" className="text-center text-sm font-semibold text-brown lg:text-left">
               {t("v4.consent.saveError")}
             </p>
           )}
