@@ -15,6 +15,8 @@ interface SiteHeaderProps {
   variant?: "home" | "page";
   active?: "women" | "doctors" | "about";
   cta?: { href: string; label: string };
+  /** False on a page the app (staging) serves: the public pages 404 there. */
+  links?: boolean;
 }
 
 /** Header for the public site. The public website is English-only for now. */
@@ -22,10 +24,11 @@ export default function SiteHeader({
   variant = "home",
   active,
   cta,
+  links: showLinks = true,
 }: SiteHeaderProps) {
   const [open, setOpen] = useState(false);
 
-  const links = LINKS.map((link) => (
+  const links = (showLinks ? LINKS : []).map((link) => (
     <Link
       key={link.id}
       href={link.href}

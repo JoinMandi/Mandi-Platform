@@ -4,6 +4,9 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # joinmandi.com is the public site only: home, About, Doctors, Privacy.
+  # Unset would also mean public; it is set here so the intent is explicit.
+  MANDI_SITE = "public"
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"

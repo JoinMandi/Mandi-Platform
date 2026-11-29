@@ -24,7 +24,7 @@ export type ConsentWording = {
  * prove what she agreed to. C2–C6 are added here as each screen is wired.
  */
 export const CONSENT_WORDING: Partial<Record<ConsentCode, ConsentWording>> = {
-  /** C1 — taking part: the /v4/consent screen. */
+  /** C1, taking part: the /consent screen. */
   C1: {
     version: "C1-2026-12-14",
     keys: [

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { fetchCrmOverview, type CrmOverview } from "@/server/actions/admin-crm";
 import SegmentChip from "@/components/admin/SegmentChip";
 import FunnelBar from "@/components/admin/FunnelBar";
@@ -229,14 +228,6 @@ export default function AdminDashboard() {
           })}
         </div>
       </section>
-
-      {/* Footer link to legacy stats */}
-      <p className="text-xs text-brown/45 italic mt-6">
-        Need the moderation queue? Visit{" "}
-        <Link href="/admin/stories" className="text-terra font-semibold">Stories</Link>,{" "}
-        <Link href="/admin/events" className="text-terra font-semibold">Events</Link>, or{" "}
-        <Link href="/admin/content" className="text-terra font-semibold">Content</Link>.
-      </p>
     </div>
   );
 }

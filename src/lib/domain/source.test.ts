@@ -20,8 +20,8 @@ describe("landing source", () => {
   });
 
   it("treats any other path as direct", () => {
-    expect(campaignForPath("/v4")).toBeNull();
-    expect(sourceForPath("/v4")).toBe("direct");
+    expect(campaignForPath("/welcome")).toBeNull();
+    expect(sourceForPath("/welcome")).toBe("direct");
     expect(sourceForPath("/")).toBe("direct");
     expect(sourceForPath("/kyknet/extra")).toBe("direct");
     expect(sourceForPath("/constructor")).toBe("direct");

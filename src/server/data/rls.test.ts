@@ -1,5 +1,6 @@
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { latestConsents, latestJourneyEvents, latestRuns } from "./admin-checks";
 
 /**
  * Database authorisation tests. These run only when TEST_DATABASE_URL is set
@@ -319,6 +320,39 @@ describe.skipIf(!ownerUrl)("database authorisation", () => {
       await c.query("rollback").catch(() => {});
       await c.end();
     }
+  });
+
+  it("the /admin/checks queries run on the service role and return only trimmed ids", async () => {
+    const c = client(serviceUrl);
+    await c.connect();
+    try {
+      await c.query("begin");
+      await c.query("select set_config('app.user_role', 'service', true)");
+      const consents = await latestConsents(c);
+      const runs = await latestRuns(c);
+      const journey = await latestJourneyEvents(c);
+      expect(consents.length).toBeGreaterThan(0);
+      expect(runs.length).toBeGreaterThan(0);
+      expect(journey.length).toBeGreaterThan(0);
+      for (const row of [...consents, ...runs, ...journey]) {
+        expect(row.id.length).toBeLessThanOrEqual(8);
+      }
+      expect(Object.keys(consents[0]).sort()).toEqual(
+        ["at", "code", "has_visitor", "id", "language", "wording_version"],
+      );
+      expect(Object.keys(runs[0]).sort()).toEqual(["at", "has_visitor", "id", "source", "status"]);
+      expect(Object.keys(journey[0]).sort()).toEqual(["at", "from_step", "id", "price_group", "step"]);
+      expect(journey[0]).toMatchObject({ step: "joined", price_group: "A" });
+    } finally {
+      await c.query("rollback").catch(() => {});
+      await c.end();
+    }
+  });
+
+  it("an admin on the app role cannot run the journey check", async () => {
+    await as(ADMIN, "admin", async (c) => {
+      await expect(latestJourneyEvents(c)).rejects.toThrow(/permission denied/);
+    });
   });
 
   it("the service role without the service GUC reads no journey events", async () => {

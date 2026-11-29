@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { FIRST_TOUCH_COOKIE, LONG_COOKIE_MAX_AGE } from "@/lib/cookies";
+import { NOT_FOUND_PATH, isFilePath, routeFor, siteMode } from "@/lib/domain/site";
 import { campaignForPath, encodeFirstTouch, firstTouch } from "@/lib/domain/source";
 
 const SESSION_COOKIE = "mandi_session";
@@ -26,6 +27,8 @@ function rememberFirstTouch(req: NextRequest, response: NextResponse) {
   // Server Action POSTs and prefetches are not landings.
   if (req.method !== "GET" || req.headers.has("next-action")) return;
   if (req.nextUrl.pathname.startsWith("/api/")) return;
+  // Images, fonts and other files are not landings either.
+  if (isFilePath(req.nextUrl.pathname)) return;
   const touch = firstTouch(req.nextUrl.pathname, req.headers.get("host") ?? req.nextUrl.host);
   if (!touch) return;
   response.cookies.set(FIRST_TOUCH_COOKIE, encodeFirstTouch(touch), {
@@ -42,29 +45,28 @@ function rememberFirstTouch(req: NextRequest, response: NextResponse) {
 function route(req: NextRequest): NextResponse {
   const path = req.nextUrl.pathname;
 
-  // Campaign landing paths (/kyknet, /fb, /rooirose, /share) open the v4 flow.
-  // The query string (utm tags) is kept on the redirect.
+  // Campaign landing paths (/kyknet, /fb, /rooirose, /share) open the landing.
+  // The query string (utm tags) is kept on the redirect, and the first-touch
+  // cookie set on this response still records the campaign path.
   if (campaignForPath(path)) {
     const url = req.nextUrl.clone();
-    url.pathname = "/v4";
+    url.pathname = "/";
     return NextResponse.redirect(url);
   }
 
-  // The old consent screen records no C1, so every link to it opens the v4
-  // consent instead. The query string is kept on the redirect.
-  if (path === "/consent") {
+  // Which site this deployment is (MANDI_SITE). Unset means public.
+  const site = routeFor(siteMode(process.env.MANDI_SITE), path);
+  if (site.kind === "notFound") {
+    // A path with no page renders the app's not-found page with a 404.
     const url = req.nextUrl.clone();
-    url.pathname = "/v4/consent";
-    return NextResponse.redirect(url);
+    url.pathname = NOT_FOUND_PATH;
+    url.search = "";
+    return NextResponse.rewrite(url);
   }
-
-  // Staging serves the v4 flow only. The public landing stays on live
-  // (joinmandi.com). Any staging host gets / redirected to /v4.
-  const host = req.headers.get("host") ?? "";
-  if (host.includes("staging") && path === "/") {
+  if (site.kind === "rewrite") {
     const url = req.nextUrl.clone();
-    url.pathname = "/v4";
-    return NextResponse.redirect(url);
+    url.pathname = site.to;
+    return NextResponse.rewrite(url);
   }
 
   // Request log for the app container's CloudWatch stream. Path only, never
@@ -98,7 +100,8 @@ function route(req: NextRequest): NextResponse {
 }
 
 export const config = {
-  // Every page, so the first landing is captured wherever she arrives. Static
-  // assets and Next internals are skipped.
-  matcher: ["/((?!_next/static|_next/image|.*\\.[a-zA-Z0-9]+$).*)"],
+  // Every request except built chunks and the image optimiser, so the site
+  // allowlist also sees dotted paths (a dynamic route can match /x/y.png) and
+  // the first landing is captured wherever she arrives.
+  matcher: ["/((?!_next/static/|_next/image).*)"],
 };

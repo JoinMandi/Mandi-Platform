@@ -4,18 +4,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import Button from "@/components/ui/Button";
 import LanguageMenu from "@/components/ui/LanguageMenu";
 import type { UserRole } from "@/lib/types/database";
-
-const NAV_LINKS = [
-  { href: "/about",              labelKey: "nav.about" },
-  { href: "/truth-about-hrt",    labelKey: "nav.hrt" },
-  { href: "/resources",          labelKey: "nav.resources" },
-  { href: "/find-a-doctor",      labelKey: "nav.doctor" },
-  { href: "/honour-the-mothers", labelKey: "nav.mothers" },
-  { href: "/events",             labelKey: "nav.events" },
-];
 
 // A nav link with a warm sliding underline on hover. whitespace-nowrap keeps
 // the longer isiZulu / isiXhosa / Afrikaans labels on one line.
@@ -97,11 +87,6 @@ export default function NavBar() {
 
           {/* Desktop nav — shown once there is room for the longer languages */}
           <div className="hidden xl:flex items-center gap-5">
-            {NAV_LINKS.map((link) => (
-              <Link key={link.href} href={link.href} className={LINK_CLASS}>
-                {t(link.labelKey)}
-              </Link>
-            ))}
             {hasSession && (
               <Link href="/my-journey" className={LINK_CLASS}>
                 {t("nav.journey")}
@@ -132,9 +117,6 @@ export default function NavBar() {
                 {t("nav.signOut")}
               </button>
             )}
-            <Button variant="primary" size="sm" onClick={() => (window.location.href = "/book")}>
-              {t("nav.book")}
-            </Button>
           </div>
 
           {/* Mobile hamburger — CSS-morphed, no JS animation engine needed */}
@@ -163,16 +145,6 @@ export default function NavBar() {
       {/* Mobile menu */}
       {menuOpen && (
         <div className="xl:hidden bg-cream-soft border-t border-cream-deep/40 px-5 py-5 flex flex-col gap-1 shadow-warm-lg">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              onClick={() => setMenuOpen(false)}
-              className="text-sm text-brown py-3 border-b border-cream-deep/50 font-medium hover:text-terra hover:pl-1 transition-all"
-            >
-              {t(link.labelKey)}
-            </Link>
-          ))}
           {hasSession && (
             <Link
               href="/my-journey"
@@ -210,16 +182,6 @@ export default function NavBar() {
           )}
           <div className="flex items-center justify-between gap-3 pt-4">
             <LanguageMenu />
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                window.location.href = "/book";
-                setMenuOpen(false);
-              }}
-            >
-              {t("nav.book")}
-            </Button>
           </div>
         </div>
       )}

@@ -186,15 +186,6 @@ export default function RoadmapPage() {
                         style={{ width: `${d.percent}%` }}
                       />
                     </div>
-                    <Link
-                      href="/resources"
-                      className="mt-1 inline-block text-xs font-semibold text-terra hover:text-terra-dark"
-                    >
-                      {t("roadmap.moreAbout", {
-                        area: t(`questionnaire.domain.${d.domain}.title`),
-                      })}{" "}
-                      →
-                    </Link>
                   </div>
                 ))}
               </div>
@@ -300,7 +291,7 @@ export default function RoadmapPage() {
                   {t("roadmap.joinBody")}
                 </p>
                 <Link
-                  href="/find-a-doctor"
+                  href="/join"
                   className="mt-4 inline-block rounded-full bg-terra px-6 py-3 text-sm font-semibold text-cream transition-colors hover:bg-terra-dark"
                 >
                   {t("roadmap.joinCta")} →

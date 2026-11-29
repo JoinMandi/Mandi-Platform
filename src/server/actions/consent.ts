@@ -15,23 +15,6 @@ function knownLang(languageCode: string | null): string | null {
 }
 
 /**
- * Records POPIA consent server-side when she accepts on the consent screen.
- * Returns the new session id, or null on a database hiccup.
- */
-export async function recordConsent(languageCode: string | null): Promise<string | null> {
-  const lang = knownLang(languageCode);
-  const user = await getSessionUser();
-  try {
-    return await withUser(
-      user ? { id: user.id, role: user.role } : null,
-      (db) => insertConsentSession(db, lang),
-    );
-  } catch {
-    return null;
-  }
-}
-
-/**
  * v4 consent (C1). Creates her visitor (price group + first-touch source),
  * appends the C1 row with its wording version, and starts her journey at
  * `joined`. `ok: false` means C1 was not stored: the screen must not move on.
