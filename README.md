@@ -41,7 +41,7 @@ Four roles. You'll be invited with the right one for your job.
 |---|---|---|
 | **Member** | End users (real or test) | Take the questionnaire, see their roadmap, log symptoms, read content, download their doctor summary |
 | **Clinician** | Future clinical advisors | Same as Member (clinician-only surface is post-MVP) |
-| **Admin** | Mandi team — moderators, content folk | All of the above plus the admin dashboard, story / event moderation, content publish, user list, user-detail drill-down |
+| **Admin** | Mandi team: moderators, content folk | All of the above plus the admin dashboard, user list, user-detail drill-down, doctors, matching, safety, check-ins and the pilot checks page |
 | **Superadmin** | Founder + trusted deputies | All of the above plus inviting + promoting other admins, demoting admins, and reading the admin audit log |
 
 You can't pick your own role — a superadmin assigns it when they
@@ -121,10 +121,9 @@ We need your eyes on the **clinical content** above everything else.
 4. **Doctor-ready PDF** — sign in as a Member tester who has
    completed the questionnaire, visit `/my-journey` → "Download
    for doctor" → review the print page.
-5. **Story moderation** — visit `/admin/stories` to approve /
-   reject what testers submit. You can also create stories
-   yourself with **+ New story** (goes through the same pending
-   queue so the workflow is uniform).
+5. **Pilot checks**: `/admin/checks` shows the latest consent,
+   questionnaire-run and journey rows (no answers, scores or
+   emails), so you can see a test run was recorded.
 
 ### Flagging concerns
 The simplest way: write directly in the shared Google Doc
@@ -162,15 +161,15 @@ Go through these pages and read them like a real user would.
 Anything that sounds odd, off-tone, or just plain wrong — flag it
 in the sheet (below).
 
-1. Landing page (`/`)
-2. About (`/about`)
-3. Honour the Mothers (`/honour-the-mothers`)
-4. The questionnaire (`/questionnaire`) — at least the first 10
+1. Landing page (`/`), then language (`/language`) and consent
+   (`/consent`)
+2. The questionnaire (`/questionnaire`): at least the first 10
    questions; ideally all 56
-5. The roadmap (after completing the questionnaire)
-6. My journey (`/my-journey`) — including "Download for doctor"
-7. Find a doctor (`/find-a-doctor`)
-8. Resources (`/resources`)
+3. The roadmap (after completing the questionnaire)
+4. My journey (`/my-journey`), including "Download for doctor"
+
+The public website (home, About, Doctors, Privacy) lives on
+joinmandi.com, not on staging, and is English only for now.
 
 ### Editing translations — the Google Sheet
 The developer will share a Google Sheet titled something like
@@ -210,11 +209,7 @@ King", "Dr Funeka Bango", "Sarah Baartman", "Anarcha", "Betsey",
   translations are still being filled in. That's what the
   moderator sheet is for.
 - **Test data will be wiped before real launch.** All test
-  accounts using the `mandi-test+...` email convention plus any
-  test stories/events go.
-- **The public `/events` page is hardcoded** for now (the events
-  the admin team creates in `/admin/events` won't appear on the
-  public page yet — that's a known Phase-23 task).
+  accounts using the `mandi-test+...` email convention go.
 
 ---
 
@@ -280,6 +275,16 @@ then merge into `public/locales/{zu,xh,af}/common.json`. The
 existing `gen-translations.mjs` is the closest helper; building a
 proper CSV → JSON importer is a small follow-up when there's
 volume.
+
+### Two sites, one codebase
+
+`MANDI_SITE` picks the site. `app` (AWS staging, set in
+`infra/secrets.tf`) serves the whole v4 system on plain paths.
+`public` (Netlify, joinmandi.com, set in `netlify.toml`) serves only
+`/`, `/about`, `/doctors`, `/privacy` and static assets; the pages
+live in `src/app/site/` and the middleware rewrites to them.
+**Unset means public**, so a missing setting never exposes the
+system. Everything outside the allowlist is a 404.
 
 ### Local development
 

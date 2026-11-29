@@ -4,11 +4,15 @@ import Link from "next/link";
 /** Footer shared by the public site. */
 export default function SiteFooter({
   variant = "home",
+  links: showLinks = true,
 }: {
   variant?: "home" | "page" | "doctors";
+  /** False on a page the app (staging) serves: the public pages 404 there. */
+  links?: boolean;
 }) {
-  const links =
-    variant === "home"
+  const links = !showLinks
+    ? []
+    : variant === "home"
       ? [
           { href: "/doctors", label: "For doctors" },
           { href: "/about", label: "About" },

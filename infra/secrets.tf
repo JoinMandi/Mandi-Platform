@@ -21,6 +21,9 @@ resource "aws_secretsmanager_secret_version" "app" {
     COGNITO_CLIENT_SECRET = aws_cognito_user_pool_client.web.client_secret
     COGNITO_DOMAIN        = "${aws_cognito_user_pool_domain.main.domain}.auth.${var.region}.amazoncognito.com"
 
+    # The whole v4 system on plain paths. Unset would serve the public site.
+    MANDI_SITE = "app"
+
     APP_URL    = "https://${var.app_domain}"
     APP_DOMAIN = var.app_domain
     AWS_REGION = var.region

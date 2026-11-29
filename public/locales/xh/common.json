@@ -1,6 +1,5 @@
 {
   "brand": {
-    "name": "Mandi",
     "tagline": "Uhambo lwakho lwempilo lubuyela ekhaya.",
     "wordmark": "JoinMandi.com"
   },
@@ -83,7 +82,6 @@
     }
   },
   "language": {
-    "prompt": "Khetha ulwimi oluziwa ngalo kakuhle.",
     "english": "Talk to Mandi",
     "zulu": "Khuluma noMandi",
     "xhosa": "Thetha noMandi",
@@ -96,15 +94,6 @@
       "title": "Khetha ulwimi",
       "switchTo": "Tsibela ku-{{label}}"
     }
-  },
-  "consent": {
-    "title": "Ngaphambi kokuba siqale, izinto ezimbalwa ekufuneka uzazi.",
-    "body": "Imibuzo elandelayo malunga nempilo yakho nokuziva kwakho. Sisebenzisa iimpendulo zakho kuphela ukukunika indlela yakho yomntu ngamnye. Asithengisi ulwazi lwakho. Asabelani naye nabani ngaphandle kwemvume yakho. Unokucima idatha yakho nangaliphi na ixesha. Le platform iyahambelana noMthetho Wokukhuselwa Kolwazi Lomntu (POPIA).",
-    "body2": "Asithengisi ulwazi lwakho. Asabelani naye nabani ngaphandle kwemvume yakho. Unokucima idatha yakho nangaliphi na ixesha. Le platform iyahambelana noMthetho Wokukhuselwa Kolwazi Lomntu (POPIA).",
-    "control": "Uhlala unelawulo phezu kolwazi lwakho.",
-    "checkbox": "Ndiyaqonda kwaye ndiyavuma ukuqhubeka.",
-    "cta": "Ndikulungele, masiqale",
-    "age": "Ndineminyaka eli-18 nangaphezulu."
   },
   "questionnaire": {
     "progress": "Umbuzo {{current}} kwe {{total}}",
@@ -593,19 +582,11 @@
     "print": "Printa / gcina njenge-PDF",
     "summaryTitle": "Isishwankathelo sam sikagqirha",
     "summaryNote": "Kuzixelwe nguwe ngomphenyo we-Mandi wemibuzo engama-56. Asisosigqibo sokuxilonga.",
-    "resultsDate": "Ukuhlolwa kwakho",
-    "moreAbout": "Okunye nge-{{area}}"
+    "resultsDate": "Ukuhlolwa kwakho"
   },
   "nav": {
-    "about": "Malunga noMandi",
-    "hrt": "Inyaniso Nge-HRT",
-    "resources": "Izixhobo",
-    "doctor": "Fumana Ugqirha",
-    "mothers": "Hlonipha Oomama",
-    "events": "Iziganeko zaMandi",
     "gather": "Hlangana",
     "journey": "Uhambo Lwam",
-    "book": "Bhukha ukubonana",
     "login": "Ngena",
     "signup": "Bhalisa",
     "signOut": "Phuma",
@@ -695,74 +676,7 @@
       "button": "Thetha noMandi"
     }
   },
-  "resources": {
-    "eyebrow": "Izixhobo",
-    "title": "Ulwazi onokuluthemba.",
-    "subhead": "Yonke into apha isekelwe kubungqina, ihloliwe ukuze inyaniseke, kwaye ibhalwe ngolwimi olulula. Akukho jargon. Akukho kugweba. Akukho kuthengisa.",
-    "intro": "Yonke into apha isekelwe kubungqina, ihloliwe ukuze inyaniseke, kwaye ibhalwe ngolwimi olulula. Akukho jargon. Akukho kugweba. Akukho kukuthengisela into. Yi-information nje ofanele ube nayo.",
-    "category": {
-      "understanding": "Ukuqonda i-Menopause",
-      "hrt": "I-HRT noNyango",
-      "mental": "Impilo yeNgqondo",
-      "nutrition": "Ukutya neNdlela yoBomi",
-      "research": "Uphando noBungqina"
-    },
-    "type": {
-      "article": "Inqaku",
-      "guide": "Isikhokelo",
-      "research": "Isishwankathelo soPhando"
-    },
-    "source": {
-      "editorial": "IMandi Editorial",
-      "mosconi": "Ngokusekelwe kuphando lukaDr Lisa Mosconi"
-    },
-    "items": {
-      "perimenopause": {
-        "title": "Yintoni i-perimenopause?",
-        "description": "Intshayelelo ecacileyo, esekelwe kubungqina kwiminyaka phambi kwe-menopause, okwenzekayo emzimbeni wakho nokutheni kubalulekile."
-      },
-      "symptoms": {
-        "title": "Iimpawu ezingaphezu kwe-100 zotshintsho lwehormone",
-        "description": "Ukubetha kwentliziyo. Iintlungu zamalungu. Inkungu yengqondo. Amehlo omileyo. Esi sikhokelo sigubungela umfanekiso opheleleyo, ukuze kungaphoshwa nto."
-      },
-      "bodyIdentical": {
-        "title": "I-HRT efanayo nomzimba ichaziwe",
-        "description": "Iihormone ezifanayo nomzimba yintoni, zahluka njani kwiifomula ezindala ze-synthetic, kwaye yintoni etshiwo bubungqina bangoku."
-      },
-      "routes": {
-        "title": "Iindlela zokufaka i-HRT",
-        "description": "Iiphetshana, iigels, iitabhletti, iisprayi, ezekuvula ngokwesithako, isikhokelo esicacileyo kwiindlela zakho."
-      },
-      "mood": {
-        "title": "Iihormone neemvakalelo zakho",
-        "description": "Uxhalabo, iimvakalelo eziphantsi, nomsindo ovela kungekho ndawo. Qonda unxibelelwano lwehormone, nezinto ezincedayo."
-      },
-      "nutrition": {
-        "title": "Ukutya ngempilo yehormone",
-        "description": "Isikhokelo sokutya esisebenzayo kwi-perimenopause nangaphaya, okuthethwa bubungqina malunga nokutya nehormone."
-      },
-      "whi": {
-        "title": "Uphando lweWHI, okwenzekileyo ngokwenene",
-        "description": "Uphando lwe-2002 olwaguqula yonke into, kwaye kutheni izigqibo zacaciswa kakubi. Isishwankathelo esilula."
-      },
-      "brain": {
-        "title": "I-Oestrogen nempilo yengqondo",
-        "description": "Uphando olutsha lwendima ye-oestrogen ekusebenzeni kwengqondo nokubaluleka 'kwexesha elibalulekileyo' lonyango."
-      }
-    },
-    "notice1": "Izixhobo ezingakumbi zongezelelwa rhoqo. Yonke into ihlolwa ngumlingane wezonyango uDr Funeka Bango phambi kokupapashwa.",
-    "notice2": "Izixhobo zesiZulu nesiXhosa ziyaphuhliswa. Ukuba ungasinceda ekuguquleleni, qhagamshelana nathi."
-  },
   "events": {
-    "eyebrow": "Gather · Hlangana · Kom Saam",
-    "title": "Iziganeko zaMandi",
-    "subhead": "Apho uluntu lweJoinMandi luba lwenyani. I-menopause yayiyimfihlo, apha iba luhlanganiseko.",
-    "format": {
-      "online": "Kwi-intanethi",
-      "inperson": "Buso ngobuso"
-    },
-    "free": "Yasimahla",
-    "hostedBy": "Iququzelelwa ngu-{{host}}",
     "items": {
       "screening": {
         "title": "Meer as Warm Gloede, Umboniso woLuntu",
@@ -784,32 +698,9 @@
         "description": "Intetho yempilo yoluntu yabafazi baseKZN, ngesiZulu, ezimisela iimpawu zoqalo lwe-perimenopause nase-menopause.",
         "host": "Iqabane loluntu"
       }
-    },
-    "host": {
-      "heading": "Quzelele isiganeko kwiMandi.",
-      "body": "Nokuba ungugqirha wabasetyhini owenza i-Q&A yenyanga, i-NGO equzelela intsasa yoluntu, okanye indawo yomsebenzi exhasa abasebenzi bakho, iziganeko zeMandi liqonga lakho. Yasimahla ukufaka.",
-      "cta": "Ngenisa isiganeko"
-    },
-    "principle": {
-      "eyebrow": "Umgaqo wethu",
-      "line": "Uluntu luhlala lusimahla. Ubuchule bunokuthwala intlawulo."
     }
   },
   "doctor": {
-    "eyebrow": "Fumana Ugqirha",
-    "title": "Ulondolozo oluthetha ulwimi lwakho.",
-    "subhead": "Oogqirha abafundisiweyo nge-HRT kuMzantsi Afrika, abomtyaba, owoluntu, nabakwi-intanethi. Khetha ngokwephondo, ulwimi, nefomathi.",
-    "filter": {
-      "province": "Iphondo",
-      "language": "Ulwimi",
-      "format": "Ifomathi",
-      "all": "Konke",
-      "inperson": "Buso ngobuso",
-      "online": "Kwi-intanethi",
-      "both": "Zombini"
-    },
-    "empty": "Akukho zikliniki zifumanekileyo kukukhetha kwakho. Ezingaphezulu zongezelelwa rhoqo.",
-    "bookConsult": "Bhukha ulwalathiso",
     "clinics": {
       "newson": {
         "practice": "GP wabucala",
@@ -824,8 +715,6 @@
         "note": "Ulondolozo lwasimahla okanye olutyalwayo. Indlela yokuthunyelwa iyafumaneka."
       }
     },
-    "meetEyebrow": "Hlangabezana noogqirha",
-    "meetTitle": "Ubuso onokubuthemba.",
     "doctors": {
       "bango": {
         "practice": "Amayeza ahlanganisayo",
@@ -835,110 +724,6 @@
         "practice": "Ubufazi ne-Menopause",
         "blurb": "GP oqeqeshelwe i-HRT osebenzela eStellenbosch. Ingcali ye-HRT efana nomzimba kunye ne-telehealth kuMzantsi Afrika uphela."
       }
-    },
-    "bookWith": "Bhukha noo-{{name}}"
-  },
-  "hrt": {
-    "eyebrow": "Imfundo",
-    "title": "Inyaniso Nge-HRT",
-    "subhead": "Uloyiko luhambe ehlabathini ngeeyure ezi-24 ngo-2002. Ulungiso luthathe iminyaka engama-23. Naku okufanele umfazi wonke akwazi, ngesiNgesi esilula.",
-    "compare": {
-      "heading": "I-Synthetic kunye nefana noMzimba",
-      "intro": "Eyona nto ibalulekileyo abafazi abangayaziyo yeyokuba ayikuko ukuba zonke ii-HRT ziyafana. Olu mahluko luphawu lwayo yonke into elandelayo.",
-      "synthetic": {
-        "label": "I-HRT esynthetic / engeyiyo eyabantu",
-        "name": "Premarin · Provera",
-        "body": "I-Premarin, eyenziwe ngomchamo wamahashe, iqulethe ii-estrogens umzimba wabantu ongazenziyo ngokwemvelo. I-Provera (MPA), iprogestin esynthetic. Akuyiyo i-molekyul efana ne-progesterone yabantu.",
-        "note": "Lulo olu uphando lweWHI lwe-2002 olwaluvavanya."
-      },
-      "bodyIdentical": {
-        "label": "I-HRT efana noMzimba",
-        "name": "Estradiol · Micronised Progesterone",
-        "body": "I-Estradiol (17β-estradiol), iguqulwa kwizityalo. Iyafana ngokwekhemikhali ne-oestrogen yabantu. I-Micronised progesterone (Prometrium / Utrogestan), iyafana ne-progesterone yabantu.",
-        "note": "Le yindlela ecetyiswayo namhlanje."
-      }
-    },
-    "timeline": {
-      "heading": "1992, Namhlanje",
-      "intro": "Umlando wokuyenzekileyo, nokutshintshayo ngoku.",
-      "t1992": {
-        "headline": "I-Premarin ifikelela kwincopho.",
-        "body": "I-Premarin, eyenziwe ngomchamo wamahashe akhulelwe, iba liyeza eligqibele ekuyalelwa eMelika. Uphando lweWHI luqala, luvavanya iPremarin nePropera kubafazi abali-160,000."
-      },
-      "t2002": {
-        "headline": "Uphando olwaguqula yonke into, ngezizathu ezingalunganga.",
-        "body": "Uvavanyo lweWHI lumisa kwangoko. Iintloko zehlabathi zibhengeza ukuba i-HRT ibangela umhlaza webele. Ukusetyenziswa kuwa ngama-80%. Ingozi yenene, iimeko ezi-4 kubafazi abayi-1,000 ngeminyaka emi-5, ayikhankanywa rhoqo. Iziphumo zisetyenziswa kuyo yonke i-HRT, kuquka iihormone ezifana nomzimba ezingazange zaphandwa."
-      },
-      "t2003": {
-        "headline": "Izilumkiso ezimnyama zisetyenziswa.",
-        "body": "I-FDA isebenzisa izilumkiso ezimnyama kwiklasi yonke kuzo zonke iimveliso ze-HRT, kuquka iihormone ezifana nomzimba ezingazithwele bungqina obunjalo bomonakalo. Isizukulwana sabafazi sityekiselwa unyango ngokusekelwe kwiziphumo ezingasebenzi kubo."
-      },
-      "t2008": {
-        "headline": "Isifumaniso esibalulekileyo seFrance.",
-        "body": "Uphando lweE3N lufumana ukuba i-progesterone efana nomzimba ayonyusi ingozi yomhlaza webele, ngokwahlukileyo kwi-progestin esynthetic esisetyenziswe kwiWHI. Ingxaki ngo-2002 yayingengeyiyo i-oestrogen, yayiyi-synthetic ekhethekileyo eyasetyenziswa."
-      },
-      "t2013": {
-        "headline": "I-Oestrogen yodwa inciphisa ingozi yomhlaza webele.",
-        "body": "Ishumi leminyaka yolandela weWHI luqinisekisa ukuba i-HRT ye-estrogen-kuphela inciphisa ngokumandla ukubakhona komhlaza webele nokufa. Oku kuphikisana ngqo nomyalezo ka-2002, kodwa kuthatha iminyaka elishumi ukufikelela kuluntu."
-      },
-      "t2015": {
-        "headline": "I-NICE yase-UK icetyisa i-HRT efana nomzimba.",
-        "body": "I-HRT efana nomzimba, iiphetshana ze-estradiol okanye igel ene-progesterone emicronised, iba yindlela ecetyiswayo. Izinikezo ze-HRT eNgilane ziqala ukunyuka ukusukela kweli xesha."
-      },
-      "t2025": {
-        "headline": "I-FDA isusa izilumkiso.",
-        "body": "I-HHS yaseMelika ne-FDA babhengeza ukususwa kwezilumkiso ezimnyama ezibanzi. I-FDA itshilo: abafazi abaqala i-HRT kwiminyaka eli-10 emva kwe-menopause banganciphisa ingozi yentliziyo ukuya kuma-50%, ingozi yeAlzheimer ngama-35%, nengozi yokwaphuka ngama-50–60%."
-      },
-      "t2026": {
-        "headline": "Meer as Warm Gloede iyadlala. I-JoinMandi.com iyaphehlelelwa.",
-        "body": "Umfazi wonke waseMzantsi Afrika ufanele lo mlando, ngolwimi lwakhe."
-      }
-    },
-    "sources": {
-      "heading": "Imithombo",
-      "disclaimer": "Ulwazi lwemfundo kuphela, ngekuko icebiso lezonyango. Xhubela imeko yakho yobuqu nomququzeleli wezonyango ofanelekileyo."
-    },
-    "cta": {
-      "heading": "Ikushiya phi le nto?",
-      "body": "Ufanele iimpendulo ezinyanisekileyo ngolwimi lwakho luvela kubaququzeleli abaqonda impilo yehormone.",
-      "questionnaire": "Yenza umphenyo",
-      "doctor": "Fumana ugqirha"
-    }
-  },
-  "mothers": {
-    "eyebrow": "Ihlonipho ePhilayo",
-    "title": "Hlonipha Oomama",
-    "subhead": "Indawo yokwenyani yeMandi. Ukuhlonipha okuthuleyo, okuzimiseleyo, kobuntu obunzulu kokuba iqonga abafazi abalisebenzisayo namhlanje libekwe esisekelweni esingahlonipanga rhoqo imizimba, amazwi, okanye ukukhetha kwabafazi.",
-    "historical": {
-      "baartman": {
-        "years": "c. 1789 – 1815 · Mpuma Koloni, Mzantsi Afrika",
-        "body": "Owayengumfazi waseKhoikhoi owathathwa eMzantsi Afrika ngo-1810 wabukiswa eYurophu njengomboniso woluntu. Wafa eParys ngo-1815, eneminyaka engama-26. Umzimba wakhe wahlala uboniswa eFransi de kwanga-1974. UNelson Mandela wacela ngokusemthethweni ukubuyiselwa kwakhe ngo-1994. Ngomhla we-9 ka-Agasti 2002, Usuku lukaZwelonke lwaBasetyhini, wagqibela wangcwatywa ngasendaweni yakhe yokuzalwa. Wafika ekhaya. Ungowethu sonke."
-      },
-      "anarcha": {
-        "years": "Montgomery, Alabama · iminyaka yoo-1840",
-        "body": "Abafazi abathathu abamnyama abagqilelweyo amagama wabo siyawazi. Phakathi kuka-1845 no-1849 babhanjwa ukunyongulwa kotyando lokuvavanya, uAnarcha wenza ngaphezu kwama-30 otyando ngaphandle kweanaesthesia, njengoba isiseko sezonyango ze-gynaecology zesimanje wakhiwe phezu kweentlungu zabo. Ngo-2021, indawo eziintloko ze-15-feet yamiselwa ngokuhlonipha kwabo. Amagama wabo athethwa ngoku."
-      }
-    },
-    "finding": {
-      "heading": "Abafazi esisengabafumana.",
-      "body": "Imizimba yabafazi base-Afrika yayiyimisinyo yophando lwezonyango, ukuvavanya kobukoloniyali, nokungahoyiwa ngokwesimo seenkulungwane neenkulungwane kwilizwekazi. Amabali athile asasifumana. Njengoba siwafumana, siya kuwongeza apha. Ukuba uyalazi ibali eli kufanele libe kweli phepha, sifuna ukuva ngalo."
-    },
-    "wall": {
-      "eyebrow": "Udonga oluPhilayo",
-      "heading": "Wakhe wabethelelwa? Awukho wedwa.",
-      "intro": "Amabali amafutshane angeniswe ngabasebenzisi beMandi. Izivakalisi ezintathu okanye ngaphantsi. Akakhethwa ukuba bafuna. Kunye, abalingu kuyento eyamandla.",
-      "thandi": "Kwiminyaka emithathu ndandicinga ukuba ndilahlekelwa yingqondo. Ugqirha wam wathi ndinexhala. Akukho mntu owayethetha nge-menopause.",
-      "mariette": "Ek het vyf jaar simptome gehad en nie geweet nie. Ek was nie besig om gek te word nie, my hormoon het verander.",
-      "nomsa": "Umama wam akazange athethe ngale nto. Umama wakhe akazange athethe ngayo. Ndifuna intombi yam ibe namava ahlukileyo."
-    },
-    "closing": {
-      "names": "Sarah Baartman. Anarcha. Betsey. Lucy. Nomfazi wonke igama lakhe alizange libhalwe phantsi.",
-      "body": "Imizimba yabo yathwala umthwalo we-sayensi eyayingakangaqondi ukuba abathathaphela njengabantu. UMandi wakhiwe ngokuhlonipha kubo. Eli phepha liya kuhlala likhula, kuba kukho amagama angaphezulu okuwafumana, nabafazi abaninzi abaza kuviwa.",
-      "cta": "Yabelana ngebali noMandi"
-    },
-    "founder": {
-      "quote": "Eli qonga lazalwa kwibali lam, iminyaka yeempawu apho akukho mntu wazidibanise neehormone zam. Xa wazi ngcono, unokwenza ngcono. Kwaye unokunceda abanye benze okufanayo.",
-      "role": "Umsunguli · MrsKing Productions"
     }
   },
   "journey": {
@@ -1108,8 +893,6 @@
     "getInvolved": "Imibuzo, ibali onokulabelana ngalo, okanye ufuna ukubandakanyeka? Sibhalele ku"
   },
   "exhibition": {
-    "prevQuestion": "Umbuzo owandulele",
-    "restart": "Qala kwakhona",
     "mode": {
       "title": "Ungathanda ukuphendula njani?",
       "taps": "Ukucofa okukhawulezayo",
@@ -1118,112 +901,13 @@
       "chatSub": "Incoko ethambileyo, uyaphendula naye"
     },
     "capture": {
-      "pageGate": "Phendula zone ukuze uqhubeke.",
       "whatsapp": "Inombolo ye-WhatsApp (ukuba uyathanda)",
       "whatsappPlaceholder": "082 000 0000",
-      "age": "Iminyaka yakho (ukuba uyathanda)",
-      "ages": {
-        "30-39": "30–39",
-        "20-29": "20–29",
-        "40-44": "40–44",
-        "45-49": "45–49",
-        "50-54": "50–54",
-        "55-59": "55–59",
-        "60plus": "60+",
-        "none": "Ndikhetha ukungatsho"
-      },
       "marketing": "Ndigcine ndisazi, iindaba, imisitho nohambo lukaMandi.",
       "finePrint": "Asisoze sabelane ngeenkcukacha zakho. Ungacela ukuba sicime yonke into nanini na."
     },
-    "chat": {
-      "greeting": "Molo, ndinguMandi. Ndinemibuzo esibhozo ekhawulezayo malunga nendlela oziva ngayo kutshanje, cofa nje impendulo efanelekileyo.",
-      "mind-cognition": {
-        "hi": {
-          "1": "Loo mvakalelo yokulahlekelwa ngamagama, ayiyongqondo yakho ekusilelayo.",
-          "2": "Inkumbulo yakho ayaphukanga. Abafazi abaninzi kakhulu bachaza kanye oku."
-        },
-        "lo": {
-          "1": "Kulungile. Ukucaca kwakho kusabambile.",
-          "2": "Enkosi, kuluncedo ukwazi."
-        }
-      },
-      "nervous-system": {
-        "hi": {
-          "1": "Ubuthongo kulapho kuqala khona kubafazi abaninzi. Awuwedwa.",
-          "2": "Umzimba wakho ukugcina uphaphile ebusuku. Oko kubalulekile."
-        },
-        "lo": {
-          "1": "Kulungile, ubusuku bakho busabambile.",
-          "2": "Enkosi."
-        }
-      },
-      "body": {
-        "hi": {
-          "1": "Umzimba wakho ukuxelela into ethile, kwaye kufanelekile ukuyimamela.",
-          "2": "Kuyinyani, kwaye kuyaziwa."
-        },
-        "lo": {
-          "1": "Enkosi, kuqwalaselwe.",
-          "2": "Kulungile."
-        }
-      },
-      "other": {
-        "hi": {
-          "1": "Ewe, leyo imangalisa phantse wonke umntu.",
-          "2": "Abafazi abaninzi benza olo nxibelelwano kamva kakhulu."
-        },
-        "lo": {
-          "1": "Kulungile ukwazi.",
-          "2": "Enkosi."
-        }
-      },
-      "quality-of-life": {
-        "hi": {
-          "1": "Kulapho iimpawu zifikelela khona ebomini bakho. Kubaluleke kakhulu.",
-          "2": "Enkosi. Le yinxalenye abantu abangayiboniyo."
-        },
-        "lo": {
-          "1": "Enkosi.",
-          "2": "Kuqwalaselwe."
-        }
-      }
-    },
-    "story": {
-      "disclaimer": "Lulwazi lwemfundo kuphela, ayisosiluleko sonyango.",
-      "intro": {
-        "title": "Ingubo yakho ibalisa ibali",
-        "sub": "Skrola uye ezantsi, yonke ilaphu olithungileyo linento yokuthetha."
-      },
-      "cute": {
-        "context": "Lonke ibali liqala kwindawo ethile.",
-        "mind-cognition": "Amagama alahlekayo phakathi kwesivakalisi? Awalahlekanga, akwikhefu leti nje.",
-        "mood": "Iimvakalelo ezenza amajika? Kukho isizathu.",
-        "nervous-system": "Umzimba wakho ubusoloko ukuthumelela iiposikhadi.",
-        "body": "Iintlungu ezifike zingamenywanga? Siyazibona.",
-        "urogenital": "Izinto ekungathethwa ngazo, thina sithetha ngazo.",
-        "other": "Icandelo le-'yima, LEYO yi-menopause?'",
-        "quality-of-life": "Ichaphazela izinto ozithandayo. Oko kubalulekile.",
-        "mindset": "Ufikile. Ngowona mthungo mkhulu ke lowo."
-      },
-      "factLabel": "Unxibelelwano ne-menopause",
-      "hormoneHook": {
-        "title": "Musa ukuzishiya ngaphandle ii-hormone zakho.",
-        "body": "Abafazi abaninzi kakhulu baphila iminyaka neempawu ezifana nezi, bengazi ukuba ii-hormone zinokuba yinxalenye yebali. Nokuba ingubo yakho ibonakala njani, kufanelekile ukuba uziqonde. Yiloo nto uMandi ayakhayo: impilo yabafazi enenjongo, engenazintloni, ngolwimi lwakho, ngelizwi lase-Afrika.",
-        "cta": "Jonga uhambo lukaMandi"
-      },
-      "none": {
-        "title": "Ingubo yakho ibonakala izolile, unethamsanqa!",
-        "body": "Akukho zimpawu zinamandla namhlanje. I-menopause ifika ngokwahlukileyo kumfazi ngamnye, kwaye ukwazi omawukhangele kuyeyona ntshayelelo ilungileyo ikhoyo."
-      }
-    },
     "attract": {
-      "title": "Wonke umfazi unebali. Thunga elakho.",
       "cta": "Cofa ukuqalisa"
-    },
-    "consent": {
-      "title": "Incasa ekhawulezayo kaMandi",
-      "body": "Imibuzo esibhozo ethambileyo, ngaphantsi kwemizuzu emibini. Akukho nto igcinwayo ngaphandle kokuba ukhethe ukushiya i-imeyile yakho ekupheleni.",
-      "cta": "Masithunge"
     },
     "reveal": {
       "heading": "Ingubo yakho, ukuza kuthi ga ngoku",
@@ -1236,18 +920,7 @@
       "cta": "Ndifunele ingubo yam"
     },
     "email": {
-      "title": "Goduka nengubo yakho",
-      "body": "Uthunge amalaphu ambalwa namhlanje. Shiya i-imeyile yakho sikuthumelele iziphumo zakho nekhonkco lengubo epheleleyo yemibuzo engama-56, uyigqibezele ngexesha lakho, ufumane okungakumbi.",
-      "placeholder": "eyakho@imeyile.com",
-      "consent": "Ewe, uMandi angagcina iinkcukacha zam andithumelele ingubo yam neziphumo.",
-      "cta": "Thumela ingubo yam",
-      "skip": "Hayi enkosi"
-    },
-    "thanks": {
-      "title": "Sala kakuhle, okwangoku.",
-      "bodyKiosk": "Enkosi ngokuthunga ibali lakho nathi, uMandi wakha impilo yabafazi engenazintloni eMzantsi Afrika, kwaye ngoku uyinxalenye yayo. Nceda ubuyisele ithebhulethi.",
-      "bodyPhone": "Jonga ibhokisi yakho ye-imeyile. UMandi wakha ikhaya lempilo yabafazi eMzantsi Afrika, i-menopause eqondwayo, kungekhona enyanyezelwayo; wonke umfazi ngolwimi lwakhe. Ingubo yakho ngumthungo wokuqala. Yiza uyigqibezele ku-joinmandi.com.",
-      "fullCta": "Joyina uhambo lukaMandi"
+      "placeholder": "eyakho@imeyile.com"
     }
   },
   "splash": {
@@ -1292,21 +965,36 @@
     }
   },
   "book": {
-    "eyebrow": "CELA UDIBANO NOGQIRHA",
-    "title": "Masiyifumanele ugqirha ofanelekileyo.",
-    "subhead": "Sitshele kancinci ngento oyifunayo. I-Mandi iza kukuthumelela i-WhatsApp ukuqinisekisa ixesha.",
-    "name": "Igama lakho",
-    "email": "Idilesi ye-imeyile",
-    "whatsapp": "Inombolo ye-WhatsApp (uyazikhethela)",
-    "language": "Ulwimi",
-    "concern": "Yintoni ongathanda ukuncedwa ngayo? (uyazikhethela)",
-    "consent": "I-Mandi ingaqhagamshelana nam malunga nesi sicelo.",
-    "cta": "Cela udibano",
-    "pending": "Iyangena…",
-    "successTitle": "Enkosi. Isicelo sakho sifunyenwe.",
-    "successBody": "I-Mandi iza kukuthumelela i-WhatsApp kusuku olunye lokusebenza ukuqinisekisa ixesha.",
-    "whatsappCta": "Thumela umyalezo ku-Mandi nge-WhatsApp",
-    "emergency": "I-Mandi ayisiyo inkonzo yongxamiseko. Ukuba usengozini, fowuna u-112. I-SADAG: 0800 567 567.",
     "error": "Kukho into engahambanga kakuhle. Nceda uzame kwakhona."
+  },
+  "notFound": {
+    "title": "Asilifumananga elo phepha",
+    "body": "Ikhonkco lisenokuba lidala, okanye iphepha lisenokuba lifudukile.",
+    "home": "Ndibuyisele ekhaya"
+  },
+  "admin": {
+    "checks": {
+      "title": "Ukujonga",
+      "intro": "Imigca yamva nje yovavanyo, ukufunda kuphela. Ii-id zibonisa oonobumba bazo bokuqala aba-8. Akukho mpendulo, manqaku okanye ii-imeyile.",
+      "loading": "Iyalayisha…",
+      "error": "Ayikwazanga ukulayisha ukujonga. Ufuna i-akhawunti ye-admin ene-MFA.",
+      "consents": "Iirekhodi zemvume",
+      "runs": "Ukuphendula imibuzo",
+      "journey": "Iziganeko zohambo",
+      "empty": "Akukabikho mgca.",
+      "id": "I-Id",
+      "code": "Ikhowudi",
+      "wording": "Uguqulelo lwamagama",
+      "language": "Ulwimi",
+      "hasVisitor": "Unondwendwe",
+      "time": "Ixesha",
+      "source": "Umthombo",
+      "status": "Imeko",
+      "step": "Inyathelo",
+      "fromStep": "Ukusuka kwinyathelo",
+      "priceGroup": "Iqela lexabiso",
+      "yes": "Ewe",
+      "no": "Hayi"
+    }
   }
 }

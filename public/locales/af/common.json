@@ -1,6 +1,5 @@
 {
   "brand": {
-    "name": "Mandi",
     "tagline": "Jou gesondheidsreis huis toe.",
     "wordmark": "JoinMandi.com"
   },
@@ -83,7 +82,6 @@
     }
   },
   "language": {
-    "prompt": "Kies die taal waarin jy jou tuis voel.",
     "english": "Talk to Mandi",
     "zulu": "Khuluma noMandi",
     "xhosa": "Thetha noMandi",
@@ -96,15 +94,6 @@
       "title": "Kies taal",
       "switchTo": "Skakel oor na {{label}}"
     }
-  },
-  "consent": {
-    "title": "Gereed wanneer jy is.",
-    "body": "Mandi gaan jou ses en vyftig sagte vrae vra oor hoe jy voel. Dit neem omtrent tien minute, en elke antwoord stik 'n lappie in 'n kombers wat net joune is.",
-    "body2": "Jou antwoorde bly joune. Ons verkoop of deel nooit jou besonderhede nie, en jy kan enige tyd vra dat ons alles uitvee. Dit is jou reg in die wet (POPIA), en in elk geval ons belofte.",
-    "control": "Jy het altyd beheer oor jou inligting.",
-    "checkbox": "Ja, Mandi mag my antwoorde hou om my kombers te stik en my padkaart te bou.",
-    "cta": "Kom ons stik",
-    "age": "Ek is 18 of ouer."
   },
   "questionnaire": {
     "progress": "Vraag {{current}} van {{total}}",
@@ -593,19 +582,11 @@
     "print": "Druk / stoor as PDF",
     "summaryTitle": "My doktersopsomming",
     "summaryNote": "Self gerapporteer met Mandi se 56-vraag-innamings. Nie 'n diagnose nie.",
-    "resultsDate": "Jou inname",
-    "moreAbout": "Meer oor {{area}}"
+    "resultsDate": "Jou inname"
   },
   "nav": {
-    "about": "Oor Mandi",
-    "hrt": "Die Waarheid Oor HRT",
-    "resources": "Hulpbronne",
-    "doctor": "Vind 'n Dokter",
-    "mothers": "Eer die Moeders",
-    "events": "Mandi Byeenkomste",
     "gather": "Kom Saam",
     "journey": "My Reis",
-    "book": "Bespreek 'n konsultasie",
     "login": "Teken in",
     "signup": "Registreer",
     "signOut": "Teken uit",
@@ -695,74 +676,7 @@
       "button": "Begin jou kombers"
     }
   },
-  "resources": {
-    "eyebrow": "Hulpbronne",
-    "title": "Kennis wat jou ontmoet waar jy is.",
-    "subhead": "Alles hier is in gewone taal geskryf en in navorsing gegrond, geen jargon, geen oordeel, geen verkopery nie.",
-    "intro": "Neem wat jy nodig het, teen jou eie pas. Die inligting wat jy verdien om te hê, in woorde wat sin maak.",
-    "category": {
-      "understanding": "Verstaan Menopouse",
-      "hrt": "HRT & Behandeling",
-      "mental": "Geestesgesondheid",
-      "nutrition": "Voeding & Leefstyl",
-      "research": "Navorsing & Bewyse"
-    },
-    "type": {
-      "article": "Artikel",
-      "guide": "Gids",
-      "research": "Navorsingsopsomming"
-    },
-    "source": {
-      "editorial": "Mandi Redaksioneel",
-      "mosconi": "Gebaseer op Dr Lisa Mosconi se navorsing"
-    },
-    "items": {
-      "perimenopause": {
-        "title": "Wat is perimenopouse?",
-        "description": "'n Duidelike, bewysgebaseerde inleiding tot die jare voor menopouse, wat in jou liggaam aangaan en hoekom dit saak maak."
-      },
-      "symptoms": {
-        "title": "Die baie simptome van hormonale verandering",
-        "description": "Hartkloppings. Gewrigspyn. Breinmis. Droë oë. 'n Gids tot die hele landskap, sodat jy jouself daarin kan vind."
-      },
-      "bodyIdentical": {
-        "title": "Liggaam-identiese HRT verduidelik",
-        "description": "Wat liggaam-identiese hormone is, hoe hulle verskil van ouer sintetiese formulasies, en wat die huidige bewyse sê."
-      },
-      "routes": {
-        "title": "HRT-toedieningsroetes",
-        "description": "Plakkers, gels, tablette, sproeie, vaginale preparate, 'n eenvoudige gids tot jou opsies."
-      },
-      "mood": {
-        "title": "Hormone en jou bui",
-        "description": "Angs, lae bui, en woede uit niks. Verstaan die hormonale verband, en wat help."
-      },
-      "nutrition": {
-        "title": "Eet vir hormonale gesondheid",
-        "description": "Praktiese voedingsleiding vir perimenopouse en verder, wat die bewyse werklik sê oor kos en hormone."
-      },
-      "whi": {
-        "title": "Die WHI-studie, wat werklik gebeur het",
-        "description": "Die 2002-studie wat alles verander het, en hoekom die gevolgtrekkings verkeerd voorgestel is. 'n Eenvoudige opsomming."
-      },
-      "brain": {
-        "title": "Estrogeen en breingesondheid",
-        "description": "Nuwe navorsing oor estrogeen en die brein, en hoekom die tydsberekening van behandeling so 'n lewendige gesprek onder navorsers is."
-      }
-    },
-    "notice1": "Meer hulpbronne word gereeld bygevoeg, voorberei vir hersiening saam met ons kliniese vennoot Dr Funeka Bango.",
-    "notice2": "Hulpbronne in isiZulu en isiXhosa word ontwikkel. As jy met vertaling kan help, kontak ons."
-  },
   "events": {
-    "eyebrow": "Gather · Hlangana · Kom Saam",
-    "title": "Mandi Byeenkomste",
-    "subhead": "Waar vroue mekaar ontmoet, leer en saam lag. Menopouse was privaat, hier word dit gemeenskaplik.",
-    "format": {
-      "online": "Aanlyn",
-      "inperson": "In persoon"
-    },
-    "free": "Gratis",
-    "hostedBy": "Aangebied deur {{host}}",
     "items": {
       "screening": {
         "title": "Meer as Warm Gloede, Gemeenskapsvertoning",
@@ -784,32 +698,9 @@
         "description": "'n Gemeenskapsgesondheidspraatjie vir vroue in KZN, in isiZulu, wat die basiese van perimenopouse en menopouse dek.",
         "host": "Gemeenskapsvennoot"
       }
-    },
-    "host": {
-      "heading": "Bied 'n byeenkoms op Mandi aan.",
-      "body": "'n Ginekoloog met 'n maandelikse vraesessie, 'n NRO wat 'n gemeenskapsoggend aanbied, 'n werkplek wat sy mense ondersteun. As jy vroue saam met Mandi wil bymekaarbring, is hierdie platform ook joune, gratis om te lys.",
-      "cta": "Stuur 'n byeenkoms in"
-    },
-    "principle": {
-      "eyebrow": "Ons Beginsel",
-      "line": "Gemeenskapsbyeenkomste is altyd gratis. Kundige sessies kan soms 'n fooi dra."
     }
   },
   "doctor": {
-    "eyebrow": "Vind 'n Dokter",
-    "title": "Sorg wat jou taal praat.",
-    "subhead": "HRT-ingeligte praktisyns oor Suid-Afrika, privaat, openbaar, en aanlyn. Filtreer volgens provinsie, taal en formaat.",
-    "filter": {
-      "province": "Provinsie",
-      "language": "Taal",
-      "format": "Formaat",
-      "all": "Alle",
-      "inperson": "In persoon",
-      "online": "Aanlyn",
-      "both": "Albei"
-    },
-    "empty": "Geen klinieke pas nog by jou keuse nie. Nuwe praktisyns sluit heeltyd aan, kom loer gou weer.",
-    "bookConsult": "Bespreek konsultasie",
     "clinics": {
       "newson": {
         "practice": "Privaat huisarts",
@@ -824,8 +715,6 @@
         "note": "Gratis of gesubsidieerde sorg. Verwysingsroete beskikbaar."
       }
     },
-    "meetEyebrow": "Ontmoet die Dokters",
-    "meetTitle": "Dokters wat luister.",
     "doctors": {
       "bango": {
         "practice": "Integratiewe Medisyne",
@@ -835,110 +724,6 @@
         "practice": "Ginekologie & Menopouse",
         "blurb": "HRT-opgeleide huisarts wat in Stellenbosch praktiseer. Liggaam-identiese HRT-spesialis met telegesondheid oor Suid-Afrika."
       }
-    },
-    "bookWith": "Bespreek by {{name}}"
-  },
-  "hrt": {
-    "eyebrow": "Opvoeding",
-    "title": "Die Waarheid Oor HRT",
-    "subhead": "Vrees het in 24 uur in 2002 die wêreld omgereis. Die regstelling het 23 jaar geneem. Hier is wat elke vrou verdien om te weet, in eenvoudige Afrikaans.",
-    "compare": {
-      "heading": "Sinteties teenoor Liggaam-identies",
-      "intro": "Nie alle HRT is dieselfde nie. Daardie een onderskeid is die sleutel tot alles wat volg.",
-      "synthetic": {
-        "label": "Sintetiese / nie-menslike HRT",
-        "name": "Premarin · Provera",
-        "body": "Premarin, gemaak van perde-urine, bevat estrogene wat die menslike liggaam nie natuurlik produseer nie. Provera (MPA), 'n sintetiese progestien. Nie dieselfde molekule as menslike progesteroon nie.",
-        "note": "Dit is wat die 2002 WHI-studie getoets het."
-      },
-      "bodyIdentical": {
-        "label": "Liggaam-identiese HRT",
-        "name": "Estradiol · Gemikroniseerde Progesteroon",
-        "body": "Estradiol (17β-estradiol), afgelei van plante. Chemies identies aan menslike estrogeen. Gemikroniseerde progesteroon (Prometrium / Utrogestan), identies aan menslike progesteroon.",
-        "note": "Dit is die aanbevole benadering vandag."
-      }
-    },
-    "timeline": {
-      "heading": "1992, Vandag",
-      "intro": "'n Tydlyn van wat werklik gebeur het, en wat nou verander.",
-      "t1992": {
-        "headline": "Premarin piek.",
-        "body": "Premarin, gemaak van die urine van dragtige merries, word die mees voorgeskrewe middel in die VSA. Die WHI-studie begin, en toets Premarin plus Provera op 160 000 vroue."
-      },
-      "t2002": {
-        "headline": "Die studie wat alles verander het, om die verkeerde redes.",
-        "body": "Die WHI-toets word vroeg gestop. Wêreldwye opskrifte verklaar HRT veroorsaak borskanker. Gebruik val met 80%. Die absolute risiko, 4 gevalle per 1 000 vroue oor 5 jaar, word selde genoem. Resultate word op alle HRT toegepas, insluitend liggaam-identiese hormone wat nooit bestudeer is nie."
-      },
-      "t2003": {
-        "headline": "Swart-omraamde waarskuwings toegepas.",
-        "body": "Die FDA plaas omvattende waarskuwings op alle HRT-produkte, insluitend liggaamsidentiese hormone wat nooit deel van die studie was nie. 'n Generasie vroue word behandeling geweier op grond van bevindings wat dalk nie op hulle van toepassing is nie."
-      },
-      "t2008": {
-        "headline": "Die deurslaggewende Franse bevinding.",
-        "body": "Die E3N-kohortstudie vind dat liggaamsidentiese progesteroon nie die verhoogde borskankerrisiko dra wat by die sintetiese progestien in WHI gesien is nie. Navorsers wys al hoe meer na die spesifieke sintetiese middel wat in 2002 gebruik is, eerder as estrogeen self."
-      },
-      "t2013": {
-        "headline": "Opvolgdata vertel 'n ander storie oor estrogeen.",
-        "body": "'n Dekade se WHI-opvolg vind dat estrogeen-alleen-HRT geassosieer was met laer borskankervoorkoms en -sterftes by die vroue wat bestudeer is. Dit neem tien jaar om die publiek te bereik."
-      },
-      "t2015": {
-        "headline": "VK NICE beveel liggaam-identiese HRT aan.",
-        "body": "Liggaam-identiese HRT, estradiol-plakkers of -gel met gemikroniseerde progesteroon, word die aanbevole benadering. HRT-voorskrifte in Engeland begin van hierdie punt af styg."
-      },
-      "t2025": {
-        "headline": "FDA verwyder die waarskuwings.",
-        "body": "Die Amerikaanse HHS en FDA kondig die verwydering van breë waarskuwings aan. In sy persverklaring stel die FDA voor dat vroue wat HRT binne 10 jaar ná menopouse begin, aansienlik laer kardiovaskulêre, Alzheimer- en fraktuurrisiko kan sien, syfers wat navorsers nog weeg."
-      },
-      "t2026": {
-        "headline": "Meer as Warm Gloede speel. JoinMandi.com word bekendgestel.",
-        "body": "Elke Suid-Afrikaanse vrou verdien hierdie geskiedenis, in haar taal."
-      }
-    },
-    "sources": {
-      "heading": "Bronne",
-      "disclaimer": "Slegs opvoedkundige inligting, nie mediese advies nie. Bespreek jou individuele omstandighede met 'n gekwalifiseerde gesondheidsorgverskaffer."
-    },
-    "cta": {
-      "heading": "Waar laat dit jou?",
-      "body": "Jy verdien eerlike antwoorde in jou eie taal van praktisyns wat hormonale gesondheid verstaan.",
-      "questionnaire": "Kyk wat jou simptome sê",
-      "doctor": "Vind 'n dokter"
-    }
-  },
-  "mothers": {
-    "eyebrow": "'n Lewende Huldeblyk",
-    "title": "Eer die Moeders",
-    "subhead": "Vir die vroue wat voor ons gekom het, wie se liggame die medisyne gebou het wat ons vandag het, en wie se stemme nie altyd geëer is nie. Hierdie bladsy onthou hulle.",
-    "historical": {
-      "baartman": {
-        "years": "c. 1789 – 1815 · Oos-Kaap, Suid-Afrika",
-        "body": "'n Khoikhoi-vrou wat in 1810 uit Suid-Afrika geneem is en oor Europa as openbare skouspel uitgestal is. Sy is in 1815 in Parys oorlede, 26 jaar oud. Haar liggaam het tot 1974 in Frankryk uitgestal gebly. Nelson Mandela het haar terugkeer in 1994 amptelik versoek. Op 9 Augustus 2002, Nasionale Vrouedag, is sy uiteindelik naby haar geboorteplek begrawe. Sy het tuis gekom. Sy behoort aan ons almal."
-      },
-      "anarcha": {
-        "years": "Montgomery, Alabama · 1840's",
-        "body": "Drie geslaafde Swart vroue wie se name ons ken. Tussen 1845 en 1849 is hulle aan eksperimentele chirurgie onderwerp, Anarcha het minstens 30 operasies sonder narkose ondergaan, terwyl die fondament van moderne ginekologie op hul lyding gebou is. In 2021 is 'n 15-voet monument tot hul eer opgerig. Hul name word nou uitgespreek."
-      }
-    },
-    "finding": {
-      "heading": "Die vroue wat ons steeds vind.",
-      "body": "Afrika-vroue se liggame was plekke van mediese navorsing, koloniale eksperimentering en stelselmatige verwaarlosing oor eeue en oor die kontinent. Die spesifieke stories word steeds ontdek. Soos ons hulle vind, sal ons hulle hier byvoeg. As jy 'n storie ken wat op hierdie bladsy hoort, wil ons daarvan hoor."
-    },
-    "wall": {
-      "eyebrow": "Die Lewende Muur",
-      "heading": "Is jy al ooit van die hand gewys? Jy is nie alleen nie.",
-      "intro": "Stories wat vroue met ons gedeel het. Kort, waar, en anoniem gehou.",
-      "thandi": "Vir drie jaar het ek gedink ek verloor my verstand. My dokter het gesê ek is gestres. Niemand het menopouse genoem nie.",
-      "mariette": "Ek het vyf jaar simptome gehad en nie geweet nie. Ek was nie besig om gek te word nie, my hormoon het verander.",
-      "nomsa": "My ma het nooit hieroor gepraat nie. Haar ma het nooit daaroor gepraat nie. Ek wil hê my dogter moet 'n ander ervaring hê."
-    },
-    "closing": {
-      "names": "Sarah Baartman. Anarcha. Betsey. Lucy. En elke vrou wie se naam nooit opgeskryf is nie.",
-      "body": "Hul liggame het die las gedra van 'n wetenskap wat nog nie geweet het hoe om hulle as menslik te behandel nie. Mandi is in hul eer gebou. Hierdie bladsy sal aanhou groei, want daar is meer name om te vind, en meer vroue om te hoor.",
-      "cta": "Deel 'n storie met Mandi"
-    },
-    "founder": {
-      "quote": "Hierdie platform is uit my eie storie gebore, jare van simptome wat niemand aan my hormone gekoppel het nie. Sodra jy beter weet, kan jy beter doen. En jy kan ander help om dieselfde te doen.",
-      "role": "Stigter · MrsKing Productions"
     }
   },
   "journey": {
@@ -1108,8 +893,6 @@
     "getInvolved": "Vrae, 'n storie om te deel, of wil jy betrokke raak? Skryf aan ons by"
   },
   "exhibition": {
-    "prevQuestion": "Vorige vraag",
-    "restart": "Begin oor",
     "mode": {
       "title": "Hoe wil jy antwoord?",
       "taps": "Vinnige tikke",
@@ -1118,112 +901,13 @@
       "chatSub": "'n Sagte gesprek, sy antwoord terug"
     },
     "capture": {
-      "pageGate": "Antwoord al vier om voort te gaan.",
       "whatsapp": "WhatsApp-nommer (opsioneel)",
       "whatsappPlaceholder": "082 000 0000",
-      "age": "Jou ouderdom (opsioneel)",
-      "ages": {
-        "30-39": "30–39",
-        "20-29": "20–29",
-        "40-44": "40–44",
-        "45-49": "45–49",
-        "50-54": "50–54",
-        "55-59": "55–59",
-        "60plus": "60+",
-        "none": "Verkies om nie te sê nie"
-      },
       "marketing": "Hou my op hoogte, nuus, geleenthede en die Mandi-reis.",
       "finePrint": "Ons deel nooit jou besonderhede nie. Jy kan enige tyd vra dat ons alles uitvee."
     },
-    "chat": {
-      "greeting": "Hallo, ek is Mandi. Ek het agt vinnige vrae oor hoe jy die laaste tyd voel, tik net die antwoord wat pas.",
-      "mind-cognition": {
-        "hi": {
-          "1": "Daai woord-soek gevoel, dis nie jou kop wat jou faal nie.",
-          "2": "Jou geheue is nie stukkend nie. Soveel vroue beskryf presies dit."
-        },
-        "lo": {
-          "1": "Goed so. Jou helderheid hou nog stand.",
-          "2": "Dankie, dis nuttig om te weet."
-        }
-      },
-      "nervous-system": {
-        "hi": {
-          "1": "Slaap is waar dit vir baie vroue begin. Jy is nie alleen nie.",
-          "2": "Jou lyf hou jou snags wakker. Dit tel."
-        },
-        "lo": {
-          "1": "Goed, jou nagte hou nog.",
-          "2": "Dankie."
-        }
-      },
-      "body": {
-        "hi": {
-          "1": "Jou lyf vertel jou iets, en dis die moeite werd om te luister.",
-          "2": "Dit is regtig, en dit is bekend."
-        },
-        "lo": {
-          "1": "Dankie, genoteer.",
-          "2": "Goed so."
-        }
-      },
-      "other": {
-        "hi": {
-          "1": "Ja, daai een verras byna almal.",
-          "2": "Baie vroue maak daardie verband eers baie later."
-        },
-        "lo": {
-          "1": "Goed om te weet.",
-          "2": "Dankie."
-        }
-      },
-      "quality-of-life": {
-        "hi": {
-          "1": "Dit is waar simptome lewens raak. Dit tel die meeste.",
-          "2": "Dankie. Dit is die deel wat mense nie sien nie."
-        },
-        "lo": {
-          "1": "Dankie.",
-          "2": "Genoteer."
-        }
-      }
-    },
-    "story": {
-      "disclaimer": "Slegs opvoedkundige inligting, nie mediese advies nie.",
-      "intro": {
-        "title": "Jou kombers vertel 'n storie",
-        "sub": "Rol af, elke lappie wat jy gestik het, het iets te sê."
-      },
-      "cute": {
-        "context": "Elke storie begin êrens.",
-        "mind-cognition": "Woorde wat wegraak? Hulle is nie weg nie, net gou op 'n teepouse.",
-        "mood": "Gevoelens wat bollemakiesie slaan? Daar is 'n rede.",
-        "nervous-system": "Jou liggaam stuur vir jou poskaarte.",
-        "body": "Pyne wat ongenooid opgedaag het? Ons sien hulle.",
-        "urogenital": "Die dinge waaroor niemand praat nie, ons praat daaroor.",
-        "other": "Die 'wag, is DIT menopouse?'-afdeling.",
-        "quality-of-life": "Dit raak die dinge wat jy liefhet. Dit maak saak.",
-        "mindset": "Jy het opgedaag. Dis die grootste steek van almal."
-      },
-      "factLabel": "Die menopouse-skakel",
-      "hormoneHook": {
-        "title": "Moenie jou hormone uitsluit nie.",
-        "body": "Soveel vroue leef jare lank met simptome soos hierdie, sonder om te weet dat hormone deel van die storie kan wees. Hoe jou kombers ook al lyk, dit is die moeite werd om hulle te verstaan. Dit is wat Mandi bou: doelgerigte, gedestigmatiseerde vrouegesondheid, in jou taal, met 'n Afrika-stem.",
-        "cta": "Loer na die Mandi-reis"
-      },
-      "none": {
-        "title": "Jou kombers lyk rustig, gelukkige jy!",
-        "body": "Geen sterk simptome vandag nie. Menopouse kom vir elke vrou anders, en om te weet waarna om te kyk, is die beste voorsprong wat daar is."
-      }
-    },
     "attract": {
-      "title": "Elke vrou het 'n storie. Stik joune.",
       "cta": "Tik om te begin"
-    },
-    "consent": {
-      "title": "'n Vinnige voorsmakie van Mandi",
-      "body": "Agt sagte vrae, onder twee minute. Niks word gestoor nie, tensy jy kies om jou e-pos aan die einde te los.",
-      "cta": "Kom ons stik"
     },
     "reveal": {
       "heading": "Jou kombers, tot dusver",
@@ -1236,18 +920,7 @@
       "cta": "Kry my kombers"
     },
     "email": {
-      "title": "Neem jou kombers huis toe",
-      "body": "Jy het vandag 'n paar lappies gestik. Los jou e-pos en ons stuur jou resultate en die skakel na die volle 56-vraag-kombers, sodat jy dit in jou eie tyd kan voltooi en meer kan ontdek.",
-      "placeholder": "jou@epos.com",
-      "consent": "Ja, Mandi mag my besonderhede hou en my kombers en resultate vir my stuur.",
-      "cta": "Stuur my kombers",
-      "skip": "Nee dankie"
-    },
-    "thanks": {
-      "title": "Totsiens, vir eers.",
-      "bodyKiosk": "Dankie dat jy jou storie saam met ons gestik het, Mandi bou gedestigmatiseerde vrouegesondheid vir Suid-Afrika, en jy is nou deel daarvan. Gee asseblief die tablet terug.",
-      "bodyPhone": "Hou jou inboks dop. Mandi bou 'n tuiste vir vrouegesondheid in Suid-Afrika, menopouse verstaan, nie verduur nie; elke vrou in haar eie taal. Jou kombers is die eerste steek. Kom voltooi dit by joinmandi.com.",
-      "fullCta": "Sluit aan by die Mandi-reis"
+      "placeholder": "jou@epos.com"
     }
   },
   "splash": {
@@ -1292,21 +965,36 @@
     }
   },
   "book": {
-    "eyebrow": "VRA 'N KONSULTASIE AAN",
-    "title": "Kom ons vind die regte dokter vir jou.",
-    "subhead": "Vertel ons 'n bietjie oor wat jy nodig het. Mandi sal jou op WhatsApp kontak om 'n tyd te bevestig.",
-    "name": "Jou naam",
-    "email": "E-posadres",
-    "whatsapp": "WhatsApp-nommer (opsioneel)",
-    "language": "Taal",
-    "concern": "Waarmee wil jy gehelp word? (opsioneel)",
-    "consent": "Mandi mag my oor hierdie versoek kontak.",
-    "cta": "Vra 'n konsultasie aan",
-    "pending": "Stuur…",
-    "successTitle": "Dankie. Ons het jou versoek.",
-    "successBody": "Mandi sal jou binne een werksdag op WhatsApp kontak om 'n tyd te bevestig.",
-    "whatsappCta": "Stuur vir Mandi 'n boodskap op WhatsApp",
-    "emergency": "Mandi is nie 'n nooddiens nie. As jy in gevaar is, bel 112. SADAG: 0800 567 567.",
     "error": "Iets het verkeerd geloop. Probeer asseblief weer."
+  },
+  "notFound": {
+    "title": "Ons kon nie daardie bladsy kry nie",
+    "body": "Die skakel is dalk oud, of die bladsy het dalk geskuif.",
+    "home": "Neem my terug tuis"
+  },
+  "admin": {
+    "checks": {
+      "title": "Kontroles",
+      "intro": "Die nuutste loodsprojek-rye, net om te lees. Id's wys hul eerste 8 karakters. Geen antwoorde, tellings of e-posse nie.",
+      "loading": "Laai tans…",
+      "error": "Kon nie die kontroles laai nie. Jy het 'n admin-rekening met MFA nodig.",
+      "consents": "Toestemmingsrekords",
+      "runs": "Vraelyslopies",
+      "journey": "Reisgebeure",
+      "empty": "Nog geen rye nie.",
+      "id": "Id",
+      "code": "Kode",
+      "wording": "Bewoordingweergawe",
+      "language": "Taal",
+      "hasVisitor": "Het besoeker",
+      "time": "Tyd",
+      "source": "Bron",
+      "status": "Status",
+      "step": "Stap",
+      "fromStep": "Vanaf stap",
+      "priceGroup": "Prysgroep",
+      "yes": "Ja",
+      "no": "Nee"
+    }
   }
 }

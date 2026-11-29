@@ -9,7 +9,6 @@ import { fetchAdminContext } from "@/server/actions/admin";
 type NavItem = {
   href: string;
   label: string;
-  badgeKey?: "pendingStories" | "pendingEvents";
   /** Phase 13: superadmin-only nav items (audit log) are hidden from
    *  regular admins. */
   requiresSuperadmin?: boolean;
@@ -17,16 +16,13 @@ type NavItem = {
 
 const NAV: NavItem[] = [
   { href: "/admin",          label: "Dashboard" },
-  { href: "/admin/stories",  label: "Stories",  badgeKey: "pendingStories" },
-  { href: "/admin/events",   label: "Events",   badgeKey: "pendingEvents" },
-  { href: "/admin/content",  label: "Content" },
-  { href: "/admin/clinics",  label: "Clinics" },
   { href: "/admin/doctors",  label: "Doctors" },
   { href: "/admin/matching", label: "Matching" },
   { href: "/admin/safety",   label: "Safety" },
   { href: "/admin/checkins", label: "Check-ins" },
   { href: "/admin/funnel",   label: "Funnel" },
   { href: "/admin/alerts",   label: "Alerts" },
+  { href: "/admin/checks",   label: "Checks" },
   { href: "/admin/users",    label: "Users" },
   { href: "/admin/audit",    label: "Audit log", requiresSuperadmin: true },
   // Phase 13: Security tab moved to the sidebar footer (MFA self-management
@@ -49,15 +45,11 @@ type Status =
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [badges, setBadges] = useState<{ pendingStories: number; pendingEvents: number }>({
-    pendingStories: 0,
-    pendingEvents: 0,
-  });
   const [status, setStatus] = useState<Status>({ kind: "loading" });
 
   // Phase 14: fetch admin context ONCE per mount. Previously the deps
   // included `pathname`, which re-ran every server action (and the
-  // accompanying MFA probes + badge counts) on every sidebar click.
+  // accompanying MFA probes) on every sidebar click.
   // The MFA-gap redirect lives in a separate effect below so it can
   // still react to pathname without re-fetching context.
   useEffect(() => {
@@ -66,10 +58,6 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       try {
         const ctx = await fetchAdminContext();
         if (cancelled) return;
-        setBadges({
-          pendingStories: ctx.pendingStories,
-          pendingEvents: ctx.pendingEvents,
-        });
 
         // Not signed in → kick to login. Middleware preserves ?next= and will
         // bounce us back here once we're authenticated.
@@ -235,7 +223,6 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
               item.href === "/admin"
                 ? pathname === "/admin"
                 : pathname?.startsWith(item.href);
-            const badge = item.badgeKey ? badges[item.badgeKey] : 0;
             return (
               <Link
                 key={item.href}
@@ -247,11 +234,6 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                     : "text-cream/75 hover:text-cream hover:bg-brown-deep/40"}`}
               >
                 <span>{item.label}</span>
-                {badge > 0 && (
-                  <span className="text-[10px] bg-terra text-cream rounded-full px-2 py-0.5 font-semibold">
-                    {badge}
-                  </span>
-                )}
               </Link>
             );
           })}
@@ -290,7 +272,6 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         </Link>
         <MobileNav
           pathname={pathname ?? ""}
-          badges={badges}
           isSuperadmin={isSuperadmin}
           onSignOut={signOut}
         />
@@ -306,12 +287,10 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
 function MobileNav({
   pathname,
-  badges,
   isSuperadmin,
   onSignOut,
 }: {
   pathname: string;
-  badges: { pendingStories: number; pendingEvents: number };
   isSuperadmin: boolean;
   onSignOut: () => void;
 }) {
@@ -332,7 +311,6 @@ function MobileNav({
         <div className="absolute top-full left-0 right-0 bg-brown-deep border-t border-cream/10 px-4 py-3 space-y-1">
           {visibleNav.map((item) => {
             const active = pathname.startsWith(item.href) && (item.href !== "/admin" || pathname === "/admin");
-            const badge = item.badgeKey ? badges[item.badgeKey] : 0;
             return (
               <Link
                 key={item.href}
@@ -342,11 +320,6 @@ function MobileNav({
                   ${active ? "bg-brown/60 text-golden" : "text-cream/80"}`}
               >
                 <span>{item.label}</span>
-                {badge > 0 && (
-                  <span className="text-[10px] bg-terra text-cream rounded-full px-2 py-0.5 font-semibold">
-                    {badge}
-                  </span>
-                )}
               </Link>
             );
           })}

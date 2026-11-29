@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Runs db/seeds/public-content.sql against DATABASE_URL. Idempotent. */
+/** Runs db/seeds/public-content.sql (doctors, questionnaire version). Idempotent. */
 import fs from "node:fs";
 import path from "node:path";
 import { Client } from "pg";
@@ -31,7 +31,7 @@ const client = new Client({
 await client.connect();
 try {
   await client.query(sql);
-  console.log("public content seeded");
+  console.log("doctors and questionnaire version seeded");
 } finally {
   await client.end();
 }
