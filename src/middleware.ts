@@ -87,15 +87,9 @@ function route(req: NextRequest): NextResponse {
     return NextResponse.redirect(url);
   }
 
-  if (signedIn && (path === "/auth/login" || path === "/auth/signup")) {
-    const url = req.nextUrl.clone();
-    const next = req.nextUrl.searchParams.get("next");
-    url.pathname =
-      next && next.startsWith("/") && !next.startsWith("//") ? next : "/my-journey";
-    url.search = "";
-    return NextResponse.redirect(url);
-  }
-
+  // /auth/login and /auth/signup are never bounced on cookie presence: the
+  // cookie can hold an expired user or only OAuth state, and bouncing it back
+  // to `next` loops with the server guards. Those routes hand off to SSO.
   return NextResponse.next();
 }
 
