@@ -1015,7 +1015,14 @@
       "fromStep": "From step",
       "priceGroup": "Price group",
       "yes": "Yes",
-      "no": "No"
+      "no": "No",
+      "sesTitle": "Test email",
+      "sesIntro": "Sends one plain email to Busi through Amazon SES. Off unless SES_POC_ENABLED is true.",
+      "sesSend": "Send test email",
+      "sesSending": "Sending…",
+      "sesSent": "Sent. Check Busi's inbox.",
+      "sesOff": "Email sending is switched off.",
+      "sesFailed": "That didn't send. Check the app logs."
     }
   }
 }
