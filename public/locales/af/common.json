@@ -998,7 +998,14 @@
       "fromStep": "Vanaf stap",
       "priceGroup": "Prysgroep",
       "yes": "Ja",
-      "no": "Nee"
+      "no": "Nee",
+      "sesTitle": "Toets-e-pos",
+      "sesIntro": "Stuur een gewone e-pos aan Busi deur Amazon SES. Af tensy SES_POC_ENABLED true is.",
+      "sesSend": "Stuur toets-e-pos",
+      "sesSending": "Stuur tans…",
+      "sesSent": "Gestuur. Kyk in Busi se inkassie.",
+      "sesOff": "E-pos stuur is afgeskakel.",
+      "sesFailed": "Dit is nie gestuur nie. Kyk na die app se logs."
     }
   }
 }

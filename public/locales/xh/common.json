@@ -998,7 +998,14 @@
       "fromStep": "Ukusuka kwinyathelo",
       "priceGroup": "Iqela lexabiso",
       "yes": "Ewe",
-      "no": "Hayi"
+      "no": "Hayi",
+      "sesTitle": "I-imeyile yovavanyo",
+      "sesIntro": "Ithumela i-imeyile enye elula kuBusi nge-Amazon SES. Ivaliwe ngaphandle kokuba i-SES_POC_ENABLED iyi-true.",
+      "sesSend": "Thumela i-imeyile yovavanyo",
+      "sesSending": "Iyathumela…",
+      "sesSent": "Ithunyelwe. Jonga ibhokisi likaBusi.",
+      "sesOff": "Ukuthumela ii-imeyile kuvaliwe.",
+      "sesFailed": "Ayithunyelwanga. Jonga ii-log zenkqubo."
     }
   }
 }
