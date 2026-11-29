@@ -24,6 +24,7 @@ const VERSION = "66666666-6666-4666-8666-666666666666";
 const RUN_A = "77777777-7777-4777-8777-777777777771";
 const RUN_B = "77777777-7777-4777-8777-777777777772";
 const RUN_SUBMITTED = "77777777-7777-4777-8777-777777777773";
+const VISITOR_A = "88888888-8888-4888-8888-888888888881";
 
 function client(url: string) {
   return new Client({ connectionString: url });
@@ -62,6 +63,8 @@ describe.skipIf(!ownerUrl)("database authorisation", () => {
     await owner.connect();
     await owner.query(`
       truncate table
+        research.journey_events,
+        research.visitors,
         care.audit_events,
         care.consent_records,
         web.questionnaire_items,
@@ -113,6 +116,21 @@ describe.skipIf(!ownerUrl)("database authorisation", () => {
       `insert into care.consent_records (user_id, run_id, consent_code, wording_version, wording_hash)
        values ($1,$2,'C1','2026-11','hash')`,
       [A, RUN_A],
+    );
+
+    await owner.query(
+      `insert into care.consent_records (user_id, consent_code, wording_version, wording_hash)
+       values ($1,'C1','2026-11','hash')`,
+      [B],
+    );
+
+    await owner.query(
+      `insert into research.visitors (visitor_id, price_group, source) values ($1,'A','kyknet')`,
+      [VISITOR_A],
+    );
+    await owner.query(
+      `insert into research.journey_events (visitor_id, step, price_group) values ($1,'joined','A')`,
+      [VISITOR_A],
     );
 
     await owner.query(
@@ -195,7 +213,7 @@ describe.skipIf(!ownerUrl)("database authorisation", () => {
   it("an admin reads health rows but not the audit ledger", async () => {
     await as(ADMIN, "admin", async (c) => {
       expect(await count(c, "select count(*)::int as n from web.questionnaire_runs")).toBe(3);
-      expect(await count(c, "select count(*)::int as n from care.consent_records")).toBe(1);
+      expect(await count(c, "select count(*)::int as n from care.consent_records")).toBe(2);
       expect(await count(c, "select count(*)::int as n from care.audit_events")).toBe(0);
     });
   });
@@ -204,6 +222,113 @@ describe.skipIf(!ownerUrl)("database authorisation", () => {
     await as(SUPER, "superadmin", async (c) => {
       expect(await count(c, "select count(*)::int as n from care.audit_events")).toBe(1);
     });
+  });
+
+  it("a member reads only her own consent rows", async () => {
+    await as(A, "member", async (c) => {
+      expect(await count(c, "select count(*)::int as n from care.consent_records")).toBe(1);
+      expect(
+        await count(c, "select count(*)::int as n from care.consent_records where user_id = $1", [B]),
+      ).toBe(0);
+    });
+    await as(B, "member", async (c) => {
+      expect(
+        await count(c, "select count(*)::int as n from care.consent_records where user_id = $1", [A]),
+      ).toBe(0);
+    });
+  });
+
+  it("a member cannot write a consent row for someone else", async () => {
+    await as(A, "member", async (c) => {
+      await expect(
+        c.query(
+          `insert into care.consent_records (user_id, consent_code, wording_version, wording_hash)
+           values ($1,'C1','v','h')`,
+          [B],
+        ),
+      ).rejects.toThrow(/row-level security|violates/);
+    });
+  });
+
+  it("an anonymous visitor can append her C1 but not read it back", async () => {
+    await as(null, null, async (c) => {
+      await c.query(
+        `insert into care.consent_records (consent_code, wording_version, wording_hash, visitor_id)
+         values ('C1','v','h',$1)`,
+        [VISITOR_A],
+      );
+      expect(await count(c, "select count(*)::int as n from care.consent_records")).toBe(0);
+    });
+  });
+
+  it.each([
+    ["a member", A, "member"],
+    ["an anonymous caller", null, null],
+    ["an admin", ADMIN, "admin"],
+    ["a superadmin", SUPER, "superadmin"],
+  ])("%s cannot read journey events or visitors", async (_label, id, role) => {
+    for (const table of ["research.journey_events", "research.visitors"]) {
+      await as(id, role, async (c) => {
+        await expect(c.query(`select count(*) from ${table}`)).rejects.toThrow(
+          /permission denied/,
+        );
+      });
+    }
+  });
+
+  it("the app role cannot write journey events, even claiming to be service", async () => {
+    await as(null, "service", async (c) => {
+      await expect(
+        c.query(
+          "insert into research.journey_events (visitor_id, step, price_group) values ($1,'paid','A')",
+          [VISITOR_A],
+        ),
+      ).rejects.toThrow(/permission denied/);
+    });
+  });
+
+  it("the service role reads and appends journey events, but cannot rewrite them", async () => {
+    const c = client(serviceUrl);
+    await c.connect();
+    try {
+      await c.query("begin");
+      await c.query("select set_config('app.user_role', 'service', true)");
+      await c.query(
+        "insert into research.journey_events (visitor_id, from_step, step, price_group) values ($1,'joined','paywall_seen','A')",
+        [VISITOR_A],
+      );
+      expect(
+        await count(c, "select count(*)::int as n from research.journey_events where visitor_id = $1", [VISITOR_A]),
+      ).toBe(2);
+      await c.query("savepoint cancel_step");
+      await c.query(
+        "insert into research.journey_events (visitor_id, from_step, step, price_group) values ($1,'paid','cancelled','A')",
+        [VISITOR_A],
+      );
+      await expect(
+        c.query(
+          "insert into research.journey_events (visitor_id, step, price_group) values ($1,'refunded','A')",
+          [VISITOR_A],
+        ),
+      ).rejects.toThrow(/check constraint/);
+      await c.query("rollback to savepoint cancel_step");
+      await expect(
+        c.query("update research.journey_events set step = 'paid'"),
+      ).rejects.toThrow(/append-only/);
+    } finally {
+      await c.query("rollback").catch(() => {});
+      await c.end();
+    }
+  });
+
+  it("the service role without the service GUC reads no journey events", async () => {
+    const c = client(serviceUrl);
+    await c.connect();
+    try {
+      expect(await count(c, "select count(*)::int as n from research.journey_events")).toBe(0);
+    } finally {
+      await c.end();
+    }
   });
 
   it("the service role writes audit events", async () => {

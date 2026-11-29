@@ -9,6 +9,11 @@
  * inside components, pages, or the data layer — import them from here.
  */
 
+import type { ConsentCode } from "@/lib/domain/consent";
+import type { JourneyStep } from "@/lib/domain/journey";
+import type { PriceGroup } from "@/lib/domain/price-group";
+import type { Source } from "@/lib/domain/source";
+
 // ── Enum-like string unions (mirror CHECK constraints) ───────────
 export type UserRole = "member" | "clinician" | "admin" | "superadmin";
 export type ContentType = "article" | "video" | "podcast";
@@ -319,4 +324,57 @@ export interface ConsultationRow {
   usefulness: number | null;
   outcome_at: string | null;
   created_at: string;
+}
+
+// ── DB-0003 / DB-0007: questionnaire runs, consent ledger, research ──
+
+/** web.questionnaire_runs */
+export interface QuestionnaireRunRow {
+  id: string;
+  user_id: string | null;
+  version_id: string;
+  status: "in_progress" | "submitted" | "abandoned";
+  idempotency_key: string | null;
+  started_at: string;
+  submitted_at: string | null;
+  created_at: string;
+  visitor_id: string | null;
+  source: Source | null;
+}
+
+/** care.consent_records (append-only) */
+export interface ConsentRecordRow {
+  id: string;
+  user_id: string | null;
+  run_id: string | null;
+  consent_code: ConsentCode;
+  action: "granted" | "withdrawn";
+  wording_version: string;
+  wording_hash: string;
+  ip_hash: string | null;
+  ua_hash: string | null;
+  recorded_at: string;
+  visitor_id: string | null;
+  language_code: string | null;
+}
+
+/** research.visitors — pseudonymous; service role only. */
+export interface VisitorRow {
+  visitor_id: string;
+  price_group: PriceGroup;
+  source: Source;
+  landing_path: string | null;
+  landing_host: string | null;
+  first_seen_at: string;
+}
+
+/** research.journey_events — service role only. */
+export interface JourneyEventRow {
+  id: number;
+  visitor_id: string;
+  from_step: JourneyStep | null;
+  step: JourneyStep;
+  price_group: PriceGroup;
+  meta: Record<string, unknown>;
+  occurred_at: string;
 }

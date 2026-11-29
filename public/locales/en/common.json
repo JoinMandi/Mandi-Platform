@@ -1276,7 +1276,8 @@
       "privacy": "Read the full privacy notice",
       "age": "I am 18 or older.",
       "agree": "I have read this and agree that Mandi uses my answers this way.",
-      "continue": "Continue"
+      "continue": "Continue",
+      "saveError": "We couldn't save that. Please try again."
     }
   },
   "home": {

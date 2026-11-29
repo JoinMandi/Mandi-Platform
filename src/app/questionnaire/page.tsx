@@ -12,6 +12,8 @@ import {
 import { calculateScore } from "@/lib/domain/scoring";
 import { buildQuilt } from "@/lib/domain/quilt";
 import { submitQuestionnaire } from "@/server/actions/questionnaire";
+import { acceptV4Consent } from "@/server/actions/consent";
+import { ensureConsentSynced } from "@/lib/pending-consent";
 import {
   completeRun,
   loadRun,
@@ -54,11 +56,24 @@ function isAnsweredFor(q: Question, v: unknown): boolean {
   return true;
 }
 
+/**
+ * Sends a C1 that was given offline before anything else syncs. Resolves
+ * false while it is still pending; callers then keep answers on the device.
+ */
+function consentReady(): Promise<boolean> {
+  return ensureConsentSynced(localStorage, acceptV4Consent);
+}
+
+async function startRunAfterConsent(): Promise<string | null> {
+  return (await consentReady()) ? startRun() : null;
+}
+
 async function persistResponse(
   answers: Record<number, unknown>,
   responseId: string,
 ) {
   try {
+    if (!(await consentReady())) return;
     const sessionId =
       typeof window !== "undefined" ? localStorage.getItem("mandi-session") : null;
     await submitQuestionnaire({
@@ -163,7 +178,7 @@ export default function QuestionnairePage() {
       setPhase(saved ? "resume" : "welcome");
       if (!saved) {
         track("questionnaire_start", "/questionnaire");
-        void startRun()
+        void startRunAfterConsent()
           .then((newToken) => {
             if (!newToken) return;
             resumeTokenRef.current = newToken;
@@ -180,7 +195,7 @@ export default function QuestionnairePage() {
   /** Creates the server run lazily if the mount call failed or was cleared. */
   const ensureRun = async (): Promise<string | null> => {
     if (resumeTokenRef.current) return resumeTokenRef.current;
-    const token = await startRun().catch(() => null);
+    const token = await startRunAfterConsent().catch(() => null);
     if (token) {
       resumeTokenRef.current = token;
       localStorage.setItem("mandi-resume-token", token);
@@ -221,7 +236,11 @@ export default function QuestionnairePage() {
       if (typeof window !== "undefined") {
         localStorage.removeItem("mandi-resume-token");
       }
-      if (finishedToken) void completeRun(finishedToken);
+      if (finishedToken) {
+        void consentReady().then((ready) => {
+          if (ready) void completeRun(finishedToken);
+        });
+      }
       const responseId = responseIdRef.current ?? crypto.randomUUID();
       responseIdRef.current = responseId;
       void persistResponse(answers, responseId);
@@ -363,7 +382,7 @@ export default function QuestionnairePage() {
               setResumeToken(null);
               localStorage.removeItem("mandi-resume-token");
               setPhase("question");
-              void startRun()
+              void startRunAfterConsent()
                 .then((token) => {
                   if (!token) return;
                   resumeTokenRef.current = token;

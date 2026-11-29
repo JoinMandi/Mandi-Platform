@@ -1,29 +1,48 @@
 "use server";
 
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { getSessionUser } from "@/server/auth";
-import { all, one, run } from "@/server/db/sql";
+import { visitorHasConsent } from "@/server/data/consents";
+import {
+  findRunByToken,
+  insertRun,
+  listRunItems,
+  submitRunByToken,
+  upsertRunItem,
+} from "@/server/data/questionnaire-runs";
+import type { Db } from "@/server/db/pool";
 import { withService } from "@/server/db/withUser";
+import { currentVisitor } from "@/server/visitor";
 
 /** Fixed version row seeded by db/seeds/public-content.sql. */
 const VERSION_ID = "00000000-0000-4000-8000-000000000001";
 
+/** No answers reach the server unless the run's visitor has given C1. */
+async function runHasC1(db: Db, visitorId: string | null): Promise<boolean> {
+  return visitorId !== null && visitorHasConsent(db, visitorId, "C1");
+}
+
 /**
- * Starts a resumable questionnaire run and returns its bearer token.
- * The token is the only secret needed to load it on another device.
+ * Starts a resumable questionnaire run and returns its bearer token, or null.
+ * Refused (null) unless her visitor cookie points at a visitor with C1.
+ * The token is the only secret needed to load it on another device. The run
+ * carries her visitor id and stored first-touch source.
  */
 export async function startRun(): Promise<string | null> {
   const user = await getSessionUser();
   try {
+    const visitor = await currentVisitor();
+    if (!visitor) return null;
     return await withService(async (db) => {
+      if (!(await runHasC1(db, visitor.visitor_id))) return null;
       const token = randomBytes(24).toString("base64url");
-      await run(
-        db,
-        `insert into web.questionnaire_runs
-           (id, user_id, version_id, idempotency_key)
-         values ($1,$2,$3,$4)`,
-        [randomUUID(), user?.id ?? null, VERSION_ID, token],
-      );
+      await insertRun(db, {
+        token,
+        user_id: user?.id ?? null,
+        version_id: VERSION_ID,
+        visitor_id: visitor.visitor_id,
+        source: visitor.source,
+      });
       return token;
     });
   } catch {
@@ -31,7 +50,10 @@ export async function startRun(): Promise<string | null> {
   }
 }
 
-/** Upserts one answer. Best-effort: local progress remains authoritative. */
+/**
+ * Upserts one answer. Refused unless the run's visitor has C1.
+ * Best-effort: local progress remains authoritative.
+ */
 export async function saveRunAnswer(
   token: string,
   questionKey: string,
@@ -40,21 +62,10 @@ export async function saveRunAnswer(
   if (!token) return;
   try {
     await withService(async (db) => {
-      const questionnaireRun = await one<{ id: string; status: string }>(
-        db,
-        `select id, status from web.questionnaire_runs where idempotency_key = $1`,
-        [token],
-      );
+      const questionnaireRun = await findRunByToken(db, token);
       if (!questionnaireRun || questionnaireRun.status !== "in_progress") return;
-      await run(
-        db,
-        `insert into web.questionnaire_items (run_id, question_key, answer)
-         values ($1,$2,$3)
-         on conflict (run_id, question_key) do update set
-           answer = excluded.answer,
-           answered_at = now()`,
-        [questionnaireRun.id, questionKey, answer],
-      );
+      if (!(await runHasC1(db, questionnaireRun.visitor_id))) return;
+      await upsertRunItem(db, questionnaireRun.id, questionKey, answer);
     });
   } catch {
     /* best-effort — never block her answering */
@@ -68,19 +79,11 @@ export async function loadRun(
   if (!token) return null;
   try {
     return await withService(async (db) => {
-      const questionnaireRun = await one<{ id: string; status: string }>(
-        db,
-        `select id, status from web.questionnaire_runs where idempotency_key = $1`,
-        [token],
-      );
+      const questionnaireRun = await findRunByToken(db, token);
       if (!questionnaireRun || questionnaireRun.status !== "in_progress") {
         return null;
       }
-      const items = await all<{ question_key: string; answer: unknown }>(
-        db,
-        `select question_key, answer from web.questionnaire_items where run_id = $1`,
-        [questionnaireRun.id],
-      );
+      const items = await listRunItems(db, questionnaireRun.id);
       const answers: Record<string, unknown> = {};
       for (const item of items) answers[item.question_key] = item.answer;
       return { answers };
@@ -90,19 +93,15 @@ export async function loadRun(
   }
 }
 
-/** Marks a run submitted so its link no longer resumes. */
+/** Marks a run submitted so its link no longer resumes. Refused without C1. */
 export async function completeRun(token: string): Promise<void> {
   if (!token) return;
   try {
-    await withService((db) =>
-      run(
-        db,
-        `update web.questionnaire_runs
-         set status = 'submitted', submitted_at = now()
-         where idempotency_key = $1 and status = 'in_progress'`,
-        [token],
-      ),
-    );
+    await withService(async (db) => {
+      const questionnaireRun = await findRunByToken(db, token);
+      if (!questionnaireRun || !(await runHasC1(db, questionnaireRun.visitor_id))) return;
+      await submitRunByToken(db, token);
+    });
   } catch {
     /* best-effort */
   }
