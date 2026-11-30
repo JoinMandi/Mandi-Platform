@@ -19,14 +19,14 @@ function SeenPill({ label }: { label: string }) {
 /** The language she is reading in; opens /language to change it. */
 function LanguageLink() {
   const { t, i18n } = useTranslation("common");
-  const code = (i18n.language || "en").slice(0, 2).toUpperCase();
+  const tag = (i18n.language?.slice(0, 2) || "en").toUpperCase();
   return (
     <Link
       href="/language"
       aria-label={t("v4.language.title")}
       className="flex-shrink-0 rounded-full bg-brown-warm px-3 py-1.5 text-xs font-bold text-cream-soft transition-opacity hover:opacity-90"
     >
-      {code} <span aria-hidden>▾</span>
+      {tag} ▾
     </Link>
   );
 }
