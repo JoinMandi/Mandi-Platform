@@ -69,7 +69,7 @@ describe("sendSesTestEmail", () => {
     expect(await sendSesTestEmail()).toEqual({ ok: true });
     expect(h.sendSesEmail).toHaveBeenCalledTimes(1);
     expect(h.sendSesEmail).toHaveBeenCalledWith(
-      expect.objectContaining({ from: "hello@joinmandi.com", to: "busi@joinmandi.com" }),
+      expect.objectContaining({ from: "hello@joinmandi.com", to: "dev@joinmandi.com" }),
     );
   });
 
