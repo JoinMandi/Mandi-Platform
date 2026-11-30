@@ -141,10 +141,11 @@ export async function poolRequiresMfa(): Promise<boolean> {
   return poolMfa;
 }
 
-export async function verifyIdToken(
-  idToken: string,
-  nonce: string,
-): Promise<JWTPayload> {
+/**
+ * Signature, issuer, audience and token_use. The native sign-in (Stage 5a)
+ * gets its ID token straight from Cognito's API, so it has no nonce.
+ */
+export async function verifyIdTokenSignature(idToken: string): Promise<JWTPayload> {
   if (!jwks) {
     jwks = createRemoteJWKSet(new URL(`${issuer()}/.well-known/jwks.json`));
   }
@@ -153,6 +154,15 @@ export async function verifyIdToken(
     audience: cognitoConfig().clientId,
   });
   if (payload.token_use !== "id") throw new Error("Not an ID token");
+  return payload;
+}
+
+/** The hosted-UI flow: also checks the nonce from the OAuth request. */
+export async function verifyIdToken(
+  idToken: string,
+  nonce: string,
+): Promise<JWTPayload> {
+  const payload = await verifyIdTokenSignature(idToken);
   if (payload.nonce !== nonce) throw new Error("Nonce mismatch");
   return payload;
 }

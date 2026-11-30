@@ -54,6 +54,22 @@ resource "aws_cognito_user_pool_client" "web" {
 
   prevent_user_existence_errors = "ENABLED"
   enable_token_revocation       = true
+
+  # Stage 5a native sign-in: the app server calls InitiateAuth with
+  # USER_PASSWORD_AUTH (with SECRET_HASH) from Mandi's own /signin page. The
+  # other three are the flows Cognito gave this client when none were listed,
+  # kept so the hosted UI and refresh behave as before. Updated in place.
+  explicit_auth_flows = [
+    "ALLOW_USER_PASSWORD_AUTH",
+    "ALLOW_USER_SRP_AUTH",
+    "ALLOW_REFRESH_TOKEN_AUTH",
+    "ALLOW_CUSTOM_AUTH",
+  ]
+
+  # Minutes a challenge session lasts (default 3). Setting up an authenticator
+  # app at first sign-in takes longer than 3 minutes. Matches the 10-minute
+  # mandi_signin cookie. Updated in place.
+  auth_session_validity = 10
 }
 
 resource "aws_cognito_user_pool_domain" "main" {
