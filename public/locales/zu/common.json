@@ -1091,7 +1091,7 @@
       "sesSending": "Iyathumela…",
       "sesSent": "Ithunyelwe. Hlola ibhokisi le-dev@.",
       "sesOff": "Ukuthumela ama-imeyili kuvaliwe.",
-      "sesFailed": "Ayithunyelwanga. Hlola ama-log ohlelo.",
+      "sesFailed": "Ayithunyelwanga: {{reason}}.",
       "outbox": "Ama-imeyili alindele ukuthunyelwa",
       "template": "Isifanekiso",
       "jobRuns": "Imisebenzi eqhutshiwe",

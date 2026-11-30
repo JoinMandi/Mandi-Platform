@@ -1140,7 +1140,7 @@
       "sesSending": "Sending…",
       "sesSent": "Sent. Check the dev@ inbox.",
       "sesOff": "Email sending is switched off.",
-      "sesFailed": "That didn't send. Check the app logs.",
+      "sesFailed": "That didn't send: {{reason}}.",
       "outbox": "Email outbox",
       "template": "Template",
       "jobRuns": "Job runs",

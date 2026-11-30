@@ -105,7 +105,7 @@ describe("dispatchEmails", () => {
     h.rows = [];
     await queueEmail({} as never, { key: "k2", template: "ses-test", lang: "en", to: "b@x.co" });
     const res = await dispatchEmails({}, { mailer: fakeMailer(false), service });
-    expect(res).toEqual({ claimed: 1, sent: 0, retry: 1, failed: 0 });
+    expect(res).toEqual({ claimed: 1, sent: 0, retry: 1, failed: 0, lastError: "Throttling" });
     expect(h.rows[0]).toMatchObject({ status: "pending", last_error: "Throttling" });
   });
 
@@ -198,7 +198,7 @@ describe("Stage 2c: fields, layout and headers", () => {
       s.mockImplementation(() => {}),
     );
     const mailer = fakeMailer();
-    expect(await dispatchEmails({}, { mailer, service })).toEqual({ claimed: 1, sent: 0, retry: 0, failed: 1 });
+    expect(await dispatchEmails({}, { mailer, service })).toEqual({ claimed: 1, sent: 0, retry: 0, failed: 1, lastError: "InvalidParams" });
     expect(mailer.send).not.toHaveBeenCalled();
     expect(h.rows[0]).toMatchObject({ status: "failed", to_address: null, params: null, last_error: "InvalidParams" });
     const logged = spies.flatMap((s) => s.mock.calls.flat()).join(" ");
@@ -250,7 +250,13 @@ describe("the results email and its PDF", () => {
     vi.stubEnv("APP_URL", origin);
     await queueEmail({} as never, { key: "res-2", template: "results", lang: "en", to: "her@x.co", params: { joinUrl: `${origin}/join` } });
     const mailer = fakeMailer();
-    expect(await dispatchEmails({}, { mailer, service })).toEqual({ claimed: 1, sent: 0, retry: 0, failed: 1 });
+    expect(await dispatchEmails({}, { mailer, service })).toEqual({
+      claimed: 1,
+      sent: 0,
+      retry: 0,
+      failed: 1,
+      lastError: "NoAttachment",
+    });
     expect(mailer.send).not.toHaveBeenCalled();
     expect(h.rows[0]).toMatchObject({ status: "failed", to_address: null, last_error: "NoAttachment" });
     vi.unstubAllEnvs();

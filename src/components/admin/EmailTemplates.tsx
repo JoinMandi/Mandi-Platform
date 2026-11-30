@@ -25,6 +25,7 @@ export default function EmailTemplates() {
   const [lang, setLang] = useState<string>("en");
   const [preview, setPreview] = useState<PreviewState>({ kind: "loading" });
   const [send, setSend] = useState<SendState>("idle");
+  const [reason, setReason] = useState("");
   const [recipient, setRecipient] = useState<"dev" | "extra">("dev");
 
   useEffect(() => {
@@ -43,8 +44,10 @@ export default function EmailTemplates() {
     setSend("sending");
     try {
       const res = await sendSesTestEmail(template, lang, recipient);
+      setReason(!res.ok && res.error !== "off" ? res.reason : "");
       setSend(res.ok ? "sent" : res.error);
     } catch {
+      setReason("RequestFailed");
       setSend("failed");
     }
   }
@@ -57,7 +60,7 @@ export default function EmailTemplates() {
       : send === "off"
         ? t("admin.checks.sesOff")
         : send === "failed" || send === "invalid"
-          ? t("admin.checks.sesFailed")
+          ? t("admin.checks.sesFailed", { reason })
           : null;
 
   return (
