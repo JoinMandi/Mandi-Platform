@@ -42,6 +42,9 @@ const config: Config = {
         "mandi-reveal-wide":  "linear-gradient(160deg,#FFE58A 0%,#FFC04D 45%,#FF934B 100%)",
         "mandi-dark":         "linear-gradient(135deg,#673C33 0%,#8A4A35 100%)",
         "mandi-gold":         "linear-gradient(90deg,#FFD66B 0%,#F2C14E 100%)",
+        // Stage 1d boards: the question side panel, section break and progress fill.
+        "mandi-side":         "linear-gradient(180deg,#FFF3D6 0%,#FFE4CF 100%)",
+        "mandi-bar":          "linear-gradient(90deg,#FFC94F 0%,#F47B4C 100%)",
       },
       fontFamily: {
         sans:    ["var(--font-montserrat)", "Montserrat", "ui-sans-serif", "system-ui", "sans-serif"],

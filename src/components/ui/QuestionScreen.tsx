@@ -1,10 +1,9 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
-import ProgressBar from "./ProgressBar";
 import Quilt from "./Quilt";
+import { CREAM_CARD, Logo } from "@/components/v4/kit";
 import { DOMAIN_ORDER, type QuestionDomain } from "@/lib/domain/questions";
 import type { QuiltPatch } from "@/lib/domain/quilt";
 
@@ -18,10 +17,16 @@ interface QuestionScreenProps {
   patches: QuiltPatch[];
   answeredCount: number;
   onQuiltTap: () => void;
-  /** Hide the "takes about 10 minutes" note (e.g. the 2-minute exhibition demo). */
-  showTime?: boolean;
+  /** Save-and-exit controls, under the blanket. */
+  saveControls?: React.ReactNode;
 }
 
+/**
+ * TP13, Evelien's Stage 1d boards.
+ * Computer (lg): main column (40 px 70 px) with Back, "12 of 56 · area", a
+ * 10 px bar and the question; a 380 px side panel with her blanket so far.
+ * Phone: the same column, her blanket in a cream card at the bottom.
+ */
 export default function QuestionScreen({
   current,
   total,
@@ -32,76 +37,82 @@ export default function QuestionScreen({
   patches,
   answeredCount,
   onQuiltTap,
-  showTime = true,
+  saveControls,
 }: QuestionScreenProps) {
   const { t } = useTranslation("common");
-  const domainNumber = DOMAIN_ORDER.indexOf(domain) + 1;
+  const area = t(`questionnaire.domain.${domain}.title`);
+  const counter = t("questionnaire.layout.counter", { current, total, area });
+  const lastSection = domain === DOMAIN_ORDER[DOMAIN_ORDER.length - 1];
+  const percentage = Math.max(0, Math.min(100, (current / total) * 100));
 
   return (
-    <div className="relative min-h-screen bg-cream overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 bg-mandi-gradient-soft opacity-40" />
-      <div className="pointer-events-none absolute inset-0 bg-cream/60" />
-
-      <ProgressBar variant="top" current={current} total={total} />
-
-      <div className="relative z-10 w-full max-w-2xl mx-auto flex flex-col min-h-screen px-5 pt-6 pb-10">
-        {/* The growing blanket */}
-        <button
-          type="button"
-          onClick={onQuiltTap}
-          className="group block w-full rounded-3xl border border-cream-deep/60 bg-cream-soft/80 p-3 shadow-warm
-            backdrop-blur-sm transition-transform hover:-translate-y-0.5"
-          aria-label={t("questionnaire.quiltHeading")}
-        >
-          <Quilt patches={patches} answered={answeredCount} variant="compact" className="mx-auto" />
-          <p className="mt-2 text-center text-[11px] font-semibold uppercase tracking-[0.16em] text-brown/55">
-            {t("questionnaire.patchesStitched", { done: answeredCount, total })}
-          </p>
-        </button>
-
-        {/* Header row: back + progress counter */}
-        <div className="flex items-center justify-between mt-5 mb-5">
+    <div className="min-h-[100dvh] bg-cream lg:flex">
+      <main className="mx-auto flex min-h-[100dvh] w-full max-w-xl flex-col px-5 pb-6 pt-3 lg:mx-0 lg:max-w-none lg:flex-1 lg:px-[70px] lg:py-10">
+        <div className="flex items-center justify-between gap-4">
           {showBack ? (
             <button
-              onClick={onBack}
               type="button"
-              className="flex items-center gap-1.5 text-sm text-brown/60 hover:text-terra transition-colors font-medium"
+              onClick={onBack}
+              className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brown hover:underline lg:text-[15px]"
             >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
+              <span aria-hidden>←&nbsp;</span>
               {t("questionnaire.back")}
             </button>
           ) : (
-            <span />
+            <span className="min-h-[44px]" />
           )}
-          <span className="text-[11px] uppercase tracking-[0.18em] text-brown/45 font-semibold">
-            {t("questionnaire.progress", { current, total })}
-          </span>
+          <p className="text-right text-[13px] text-brown-soft lg:text-sm">{counter}</p>
         </div>
 
-        {/* Domain label */}
-        <motion.p
-          key={`domain-${domain}`}
-          initial={{ opacity: 0, y: -4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="text-[11px] uppercase tracking-[0.2em] text-terra font-semibold text-center mb-3"
+        <div
+          role="progressbar"
+          aria-label={counter}
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={current}
+          className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-blush lg:mt-3"
         >
-          {t("questionnaire.areaProgress", { current: domainNumber, total: DOMAIN_ORDER.length })}
-          {" · "}
-          {t(`questionnaire.domain.${domain}.title`)}
-        </motion.p>
+          <div
+            className="h-full rounded-full bg-mandi-bar transition-[width] duration-[400ms] ease-in-out"
+            style={{ width: `${percentage}%` }}
+          />
+        </div>
 
-        {/* Content */}
-        <div className="flex-1 flex flex-col justify-center gap-8">{children}</div>
+        <div className="mt-[14px] flex flex-1 flex-col">{children}</div>
 
-        {current === 1 && showTime && (
-          <p className="text-center text-xs text-brown/45 mt-6 font-medium">
-            {t("questionnaire.time")}
-          </p>
-        )}
-      </div>
+        {/* Phone: her blanket so far, at the bottom. */}
+        <div className="mt-6 lg:hidden">
+          <button
+            type="button"
+            onClick={onQuiltTap}
+            className={`${CREAM_CARD} flex w-full items-center gap-4 px-4 py-3 text-left`}
+          >
+            <Quilt patches={patches} answered={answeredCount} patchPx={14} gapPx={4} pendingOutline />
+            <span className="text-sm font-bold text-brown">
+              {lastSection ? t("questionnaire.layout.sideAlmost") : t("questionnaire.layout.sideGrowing")}
+            </span>
+          </button>
+          {saveControls && <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1">{saveControls}</div>}
+        </div>
+      </main>
+
+      {/* Computer: the side panel. */}
+      <aside className="hidden w-[380px] flex-shrink-0 flex-col items-center justify-center bg-mandi-side px-[30px] py-10 text-center lg:flex">
+        <Logo className="h-auto w-[90px]" />
+        <p className="mt-8 text-xs font-bold uppercase tracking-[2px] text-terra">
+          {lastSection ? t("questionnaire.layout.sideAlmost") : t("questionnaire.layout.sideGrowing")}
+        </p>
+        <button
+          type="button"
+          onClick={onQuiltTap}
+          aria-label={t("questionnaire.quiltHeading")}
+          className="mt-5 rounded-lg"
+        >
+          <Quilt patches={patches} answered={answeredCount} patchPx={26} gapPx={5} pendingOutline />
+        </button>
+        <p className="mt-6 text-sm text-brown-soft">{t("questionnaire.layout.sidePause")}</p>
+        {saveControls && <div className="mt-4 flex flex-col items-center gap-1">{saveControls}</div>}
+      </aside>
     </div>
   );
 }

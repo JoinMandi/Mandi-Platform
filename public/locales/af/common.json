@@ -379,10 +379,6 @@
     "quiltClose": "Maak toe",
     "blanketComplete": "Jy het jou kombers vasgestik.",
     "blanketCompleteBody": "Elke lappie is iets wat jy gedeel het. Hierdie kombers is joune, 'n stukkie van die een wat alle Suid-Afrikaanse vroue saam stik.",
-    "resumeTitle": "Welkom terug.",
-    "resumeBody": "Jou kombers wag, {{progress}} reeds vasgestik. Jy kan presies opgaan waar jy gestop het.",
-    "resumeContinue": "Gaan voort met stik",
-    "resumeFresh": "Begin liewer van voor af",
     "facts": {
       "context": "Perimenopouse, die jare van verandering voordat maandstondes ophou, duur meestal ongeveer 4 tot 8 jaar, hoewel dit vir sommige vroue korter of langer is. Menopouse self is net een dag.",
       "mind-cognition": "Breinmist is een van die mees algemene simptome van menopouse, veroorsaak deur veranderende estrogeen, nie deurdat jy jou skerpheid verloor nie. Vir die meeste vroue lig dit op.",
@@ -416,7 +412,6 @@
       "point1": "Geen regte of verkeerde antwoorde nie.",
       "point2": "Antwoord vir hoe die afgelope maand was.",
       "point3": "Wag wanneer jy wil.",
-      "point4": "Jou antwoorde wag vir jou op hierdie toestel.",
       "point5": "Werk sonder sein.",
       "point6": "Ons stoor wanneer jy weer aanlyn is.",
       "point7": "Elke antwoord word 'n lappie in jou eie Mandi-kombers.",
@@ -440,6 +435,28 @@
       "line": "Niemand anders s'n lyk presies soos joune nie.",
       "cta": "Wys my wat dit beteken",
       "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4 boards)."
+    },
+    "layout": {
+      "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 1d boards).",
+      "counter": "{{current}} van {{total}} · {{area}}",
+      "point2Computer": "Jou antwoorde wag vir jou op hierdie rekenaar.",
+      "point2Phone": "Jou antwoorde wag vir jou op hierdie foon.",
+      "sideGrowing": "Jou kombers groei",
+      "sideAlmost": "Amper klaar",
+      "sidePause": "Daar is geen haas nie. Wag wanneer jy wil.",
+      "bandDone": "Klaar met {{area}} · {{done}} van {{total}}",
+      "bandPause": "Wag, ek kom later terug",
+      "resumeTitle": "Welkom terug",
+      "resumeLine": "Jou antwoorde wag vir jou, presies waar jy gestop het.",
+      "resumeAt": "Jy was by vraag {{current}} van {{total}}.",
+      "resumePatches_one": "{{count}} lappie tot dusver",
+      "resumePatches_other": "{{count}} lappies tot dusver",
+      "resumeKeptComputer": "Net op hierdie rekenaar gehou. As jy jou blaaier skoonmaak, is hulle weg.",
+      "resumeKeptPhone": "Net op hierdie foon gehou. As jy jou blaaier skoonmaak, is hulle weg.",
+      "resumeCarryOn": "Gaan voort waar ek gestop het",
+      "resumeStartAgain": "Begin van voor af",
+      "count": "{{done}} van {{total}}",
+      "carryOn": "Gaan voort"
     }
   },
   "units": {

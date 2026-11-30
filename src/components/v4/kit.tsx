@@ -42,6 +42,8 @@ export function Split({
   left,
   rightClassName = "lg:px-16 lg:py-11 lg:gap-4",
   leftClassName = "lg:px-11 lg:py-10",
+  phoneBand = false,
+  titleClassName = "",
   children,
 }: {
   title: React.ReactNode;
@@ -50,17 +52,39 @@ export function Split({
   left?: React.ReactNode;
   rightClassName?: string;
   leftClassName?: string;
+  /**
+   * Phone: logo, heading and line on a full-width gradient band (135deg
+   * #FFD66B, #FFAA4F 48%, #F47B4C; logo 72 px, heading 30 px, line 15 px 600).
+   */
+  phoneBand?: boolean;
+  titleClassName?: string;
   children: React.ReactNode;
 }) {
   return (
     <main className="min-h-[100dvh] bg-cream">
       <div className="mx-auto flex min-h-[100dvh] w-full max-w-xl flex-col px-5 py-5 sm:px-8 sm:py-8 lg:mx-0 lg:max-w-none lg:flex-row lg:p-0">
-        <div className={`lg:w-[440px] lg:flex-shrink-0 lg:bg-mandi-split ${leftClassName}`}>
-          <Logo />
-          <h1 className="mt-8 font-display text-[28px] font-bold leading-tight text-brown sm:text-4xl lg:mt-10 lg:text-[38px]">
+        <div
+          className={`lg:w-[440px] lg:flex-shrink-0 lg:bg-mandi-split ${
+            phoneBand ? "-mx-5 -mt-5 bg-mandi-hero px-5 pb-7 pt-6 sm:-mx-8 sm:-mt-8 sm:px-8 lg:m-0" : ""
+          } ${leftClassName}`}
+        >
+          <Logo className={phoneBand ? "h-auto w-[72px] lg:w-[110px]" : undefined} />
+          <h1
+            className={`font-display font-bold leading-tight text-brown lg:mt-10 lg:text-[38px] ${
+              phoneBand ? "mt-5 text-[30px]" : "mt-8 text-[28px] sm:text-4xl"
+            } ${titleClassName}`}
+          >
             {title}
           </h1>
-          {line && <p className="mt-2 text-sm text-brown-soft lg:text-[17px] lg:font-semibold lg:text-brown">{line}</p>}
+          {line && (
+            <p
+              className={`mt-2 lg:text-[17px] lg:font-semibold lg:text-brown ${
+                phoneBand ? "text-[15px] font-semibold text-brown" : "text-sm text-brown-soft"
+              }`}
+            >
+              {line}
+            </p>
+          )}
           {left}
         </div>
         <div className={`mt-6 flex flex-1 flex-col gap-3 lg:mt-0 lg:justify-center ${rightClassName}`}>{children}</div>

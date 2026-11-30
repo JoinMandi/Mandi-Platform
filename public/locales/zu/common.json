@@ -379,10 +379,6 @@
     "quiltClose": "Vala",
     "blanketComplete": "Useyithungile ingubo yakho.",
     "blanketCompleteBody": "Isitebhe ngasinye yinto oyabelwene nathi. Le ngubo ngeyakho, ingxenye yale eyethungwa ngabo bonke abesifazane baseNingizimu Afrika ndawonye.",
-    "resumeTitle": "Wamukelekile futhi.",
-    "resumeBody": "Ingubo yakho ilindile, {{progress}} sekuthungiwe. Ungaqhubeka kanye lapho ushiya khona.",
-    "resumeContinue": "Qhubeka ukuthunga",
-    "resumeFresh": "Qala kabusha esikhundleni salokho",
     "facts": {
       "context": "I-perimenopause, iminyaka yoshintsho ngaphambi kokuthi izinsuku zenyanga ziphele, ivamise ukuthatha iminyaka engaba mi-4 kuya kwengu-8, nakuba kwabanye besifazane imfushane noma inde. I-menopause uqobo lusuku olulodwa nje.",
       "mind-cognition": "Inkungu yengqondo iyenye yezimpawu ezivame kakhulu ze-menopause, ibangelwa ukushintsha kwe-oestrogen, hhayi ngokuthi ulahlekelwa ububanzi bakho. Eningini labesifazane, iyaphakama.",
@@ -416,7 +412,6 @@
       "point1": "Azikho izimpendulo ezilungile nezimbi.",
       "point2": "Phendula ngendlela inyanga edlule ibe ngayo.",
       "point3": "Yeka noma nini lapho uthanda.",
-      "point4": "Izimpendulo zakho zikulindile kule divayisi.",
       "point5": "Iyasebenza ngaphandle kwesiginali.",
       "point6": "Sigcina uma usuxhunyiwe ku-inthanethi.",
       "point7": "Yonke impendulo iba yisitebhe engutsheni yakho ye-Mandi.",
@@ -440,6 +435,28 @@
       "line": "Akekho omunye onengubo efana ncamashi neyakho.",
       "cta": "Ngibonise ukuthi kusho ukuthini",
       "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4 boards)."
+    },
+    "layout": {
+      "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 1d boards).",
+      "counter": "{{current}} ku {{total}} · {{area}}",
+      "point2Computer": "Izimpendulo zakho zikulindile kule khompyutha.",
+      "point2Phone": "Izimpendulo zakho zikulindile kule foni.",
+      "sideGrowing": "Ingubo yakho iyakhula",
+      "sideAlmost": "Usuzofika",
+      "sidePause": "Akukho ukujaha. Yeka noma nini.",
+      "bandDone": "Uqedile nge-{{area}} · {{done}} ku {{total}}",
+      "bandPause": "Ngizophumula, ngizobuya kamuva",
+      "resumeTitle": "Wamukelekile futhi",
+      "resumeLine": "Izimpendulo zakho zikulindile, kanye lapho uzishiye khona.",
+      "resumeAt": "Ubusembuzweni {{current}} ku {{total}}.",
+      "resumePatches_one": "{{count}} isiqeshana kuze kube manje",
+      "resumePatches_other": "{{count}} iziqeshana kuze kube manje",
+      "resumeKeptComputer": "Kugcinwe kule khompyutha kuphela. Uma usula isiphequluli sakho, ziyalahleka.",
+      "resumeKeptPhone": "Kugcinwe kule foni kuphela. Uma usula isiphequluli sakho, ziyalahleka.",
+      "resumeCarryOn": "Qhubeka lapho ngigcine khona",
+      "resumeStartAgain": "Qala kabusha",
+      "count": "{{done}} ku {{total}}",
+      "carryOn": "Qhubeka"
     }
   },
   "units": {

@@ -379,10 +379,6 @@
     "quiltClose": "Close",
     "blanketComplete": "You have stitched your blanket.",
     "blanketCompleteBody": "Every patch is something you shared. This blanket is yours, a piece of the one all South African women are stitching together.",
-    "resumeTitle": "Welcome back.",
-    "resumeBody": "Your blanket is waiting, {{progress}} already stitched. You can pick up exactly where you left off.",
-    "resumeContinue": "Continue stitching",
-    "resumeFresh": "Start fresh instead",
     "facts": {
       "context": "Perimenopause, the years of change before periods stop, most often lasts around 4 to 8 years, though for some women it is shorter or longer. Menopause itself is just one day.",
       "mind-cognition": "Brain fog is one of the most common menopause symptoms, caused by shifting oestrogen, not by you losing your sharpness. For most women, it lifts.",
@@ -416,7 +412,6 @@
       "point1": "No right or wrong answers.",
       "point2": "Answer for how the last month has been.",
       "point3": "Pause whenever you like.",
-      "point4": "Your answers wait for you on this device.",
       "point5": "Works without signal.",
       "point6": "We save when you're back online.",
       "point7": "Every answer becomes a patch in your own Mandi blanket.",
@@ -440,6 +435,28 @@
       "line": "Nobody else's looks exactly like yours.",
       "cta": "Show me what it means",
       "_status": "Evelien's v4 boards, Stage 4, as written."
+    },
+    "layout": {
+      "_status": "Evelien's v4 boards, Stage 1d, as written.",
+      "counter": "{{current}} of {{total}} · {{area}}",
+      "point2Computer": "Your answers wait for you on this computer.",
+      "point2Phone": "Your answers wait for you on this phone.",
+      "sideGrowing": "Your blanket is growing",
+      "sideAlmost": "Almost there",
+      "sidePause": "There is no rush. Pause any time.",
+      "bandDone": "Done with {{area}} · {{done}} of {{total}}",
+      "bandPause": "Pause, I'll come back later",
+      "resumeTitle": "Welcome back",
+      "resumeLine": "Your answers are waiting for you, right where you left them.",
+      "resumeAt": "You were at question {{current}} of {{total}}.",
+      "resumePatches_one": "{{count}} patch so far",
+      "resumePatches_other": "{{count}} patches so far",
+      "resumeKeptComputer": "Kept on this computer only. If you clear your browser, they're gone.",
+      "resumeKeptPhone": "Kept on this phone only. If you clear your browser, they're gone.",
+      "resumeCarryOn": "Carry on where I stopped",
+      "resumeStartAgain": "Start again",
+      "count": "{{done}} of {{total}}",
+      "carryOn": "Carry on"
     }
   },
   "units": {
