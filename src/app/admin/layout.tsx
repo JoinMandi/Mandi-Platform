@@ -12,12 +12,12 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   const user = await getSessionUser();
-  if (!user) redirect("/auth/sso/login?next=/admin");
+  if (!user) redirect("/auth/login?next=/admin");
   if (user.role !== "admin" && user.role !== "superadmin") {
     redirect("/?denied=admin");
   }
   if (!user.mfa) {
-    redirect("/auth/sso/login?next=/admin");
+    redirect("/auth/login?next=/admin");
   }
   return <AdminShell>{children}</AdminShell>;
 }

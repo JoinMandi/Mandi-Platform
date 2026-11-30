@@ -1,0 +1,355 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PendingSignin } from "@/server/auth/signin-state";
+
+// Cognito, the cookies and the session writer are faked; the real attempt
+// limiter and the real domain rules run.
+const h = vi.hoisted(() => ({
+  forwardedFor: "41.0.0.1" as string | null,
+  pending: null as PendingSignin | null,
+  startPasswordSignIn: vi.fn(),
+  answerTotp: vi.fn(),
+  answerNewPassword: vi.fn(),
+  associateTotp: vi.fn(),
+  verifyTotpAndFinish: vi.fn(),
+  startUserSession: vi.fn(async (_input: { sub: string; email: string | null; amr: string[] }) => {}),
+}));
+
+vi.mock("next/headers", () => ({
+  headers: () => new Headers(h.forwardedFor ? { "x-forwarded-for": h.forwardedFor } : {}),
+}));
+vi.mock("next/navigation", () => ({
+  redirect: (path: string) => {
+    throw Object.assign(new Error("NEXT_REDIRECT"), { path });
+  },
+}));
+vi.mock("@/server/auth/signin-state", () => ({
+  readPendingSignin: async () => h.pending,
+  savePendingSignin: async (pending: PendingSignin) => {
+    h.pending = pending;
+  },
+  clearPendingSignin: async () => {
+    h.pending = null;
+  },
+}));
+vi.mock("@/server/auth/cognito", () => ({
+  verifyIdTokenSignature: async () => ({ sub: "uuid-1", email: "busi@joinmandi.com" }),
+}));
+vi.mock("@/server/auth/user-session", () => ({ startUserSession: h.startUserSession }));
+vi.mock("@/server/auth/cognito-native", () => ({
+  startPasswordSignIn: h.startPasswordSignIn,
+  answerTotp: h.answerTotp,
+  answerNewPassword: h.answerNewPassword,
+  associateTotp: h.associateTotp,
+  verifyTotpAndFinish: h.verifyTotpAndFinish,
+  cognitoErrorName: (e: unknown) => (e instanceof Error ? e.name : "UnknownError"),
+}));
+
+import { resetAttempts } from "@/server/auth/attempts";
+import {
+  chooseNewPassword,
+  finishAppSetup,
+  signInWithPassword,
+  submitSigninCode,
+} from "./signin";
+
+const PASSWORD = "Correct-Horse-9";
+
+function form(fields: Record<string, string>): FormData {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(fields)) data.set(key, value);
+  return data;
+}
+
+function cognitoError(name: string, message = "Incorrect username or password.") {
+  return Object.assign(new Error(message), { name });
+}
+
+/** Runs an action and reports either its returned state or where it redirected. */
+async function run(promise: Promise<unknown>): Promise<{ state?: unknown; redirect?: string }> {
+  try {
+    return { state: await promise };
+  } catch (error) {
+    const path = (error as { path?: string }).path;
+    if (path) return { redirect: path };
+    throw error;
+  }
+}
+
+const password = (email = "busi@joinmandi.com", next = "/admin") =>
+  run(signInWithPassword({}, form({ email, password: PASSWORD, next })));
+
+const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+beforeEach(() => {
+  vi.stubEnv("NATIVE_SIGNIN_ENABLED", "true");
+  resetAttempts();
+  h.pending = null;
+  h.forwardedFor = "41.0.0.1";
+  for (const fn of [
+    h.startPasswordSignIn,
+    h.answerTotp,
+    h.answerNewPassword,
+    h.associateTotp,
+    h.verifyTotpAndFinish,
+    h.startUserSession,
+  ]) {
+    fn.mockReset();
+  }
+  warn.mockClear();
+});
+afterEach(() => vi.unstubAllEnvs());
+
+/** Nothing she typed may reach the logs or the returned state. */
+function expectNoSecretsLeaked(...results: unknown[]) {
+  const logged = JSON.stringify(warn.mock.calls);
+  for (const secret of [PASSWORD, "busi@joinmandi.com", "123456", "Brand-New-Pass-1"]) {
+    expect(logged).not.toContain(secret);
+    expect(JSON.stringify(results)).not.toContain(secret);
+  }
+}
+
+describe("flag", () => {
+  it.each([undefined, "false", "1"])("does nothing when NATIVE_SIGNIN_ENABLED is %s", async (flag) => {
+    vi.stubEnv("NATIVE_SIGNIN_ENABLED", flag as string);
+    expect(await password()).toEqual({ state: { error: "unavailable" } });
+    expect(h.startPasswordSignIn).not.toHaveBeenCalled();
+  });
+});
+
+describe("email and password", () => {
+  it.each(["NotAuthorizedException", "UserNotFoundException", "UserNotConfirmedException"])(
+    "shows one generic message for %s",
+    async (name) => {
+      h.startPasswordSignIn.mockRejectedValue(cognitoError(name));
+      const result = await password();
+      expect(result).toEqual({ state: { error: "invalid" } });
+      expectNoSecretsLeaked(result);
+    },
+  );
+
+  it("refuses a malformed email without asking Cognito, with the same message", async () => {
+    const result = await run(signInWithPassword({}, form({ email: "nope", password: PASSWORD })));
+    expect(result).toEqual({ state: { error: "invalid" } });
+    expect(h.startPasswordSignIn).not.toHaveBeenCalled();
+  });
+
+  it("passes the normalised email to Cognito", async () => {
+    h.startPasswordSignIn.mockRejectedValue(cognitoError("NotAuthorizedException"));
+    await password("  Busi@JoinMandi.com ");
+    expect(h.startPasswordSignIn).toHaveBeenCalledWith("busi@joinmandi.com", PASSWORD);
+  });
+
+  it("reports Cognito's own throttling as too many attempts", async () => {
+    h.startPasswordSignIn.mockRejectedValue(cognitoError("TooManyRequestsException"));
+    expect(await password()).toEqual({ state: { error: "tooMany" } });
+  });
+
+  it("shows a neutral message for anything else", async () => {
+    h.startPasswordSignIn.mockRejectedValue(cognitoError("InternalErrorException"));
+    expect(await password()).toEqual({ state: { error: "unavailable" } });
+  });
+
+  it("refuses a challenge it does not handle", async () => {
+    h.startPasswordSignIn.mockResolvedValue({ challengeName: "SMS_MFA", session: "S1" });
+    expect(await password()).toEqual({ state: { error: "unavailable" } });
+    expect(h.pending).toBeNull();
+    expect(h.startUserSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("attempt limits", () => {
+  it("blocks an email after 5 failures, before asking Cognito", async () => {
+    h.startPasswordSignIn.mockRejectedValue(cognitoError("NotAuthorizedException"));
+    for (let i = 0; i < 5; i += 1) {
+      h.forwardedFor = `41.0.0.${i + 10}`;
+      expect(await password()).toEqual({ state: { error: "invalid" } });
+    }
+    h.forwardedFor = "41.0.0.99";
+    expect(await password()).toEqual({ state: { error: "tooMany" } });
+    expect(h.startPasswordSignIn).toHaveBeenCalledTimes(5);
+    // Another email from the same new address is still allowed.
+    expect(await password("other@joinmandi.com")).toEqual({ state: { error: "invalid" } });
+  });
+
+  it("blocks an unknown email the same way, so the limit says nothing about accounts", async () => {
+    h.startPasswordSignIn.mockRejectedValue(cognitoError("UserNotFoundException"));
+    for (let i = 0; i < 5; i += 1) await password("nobody@example.com");
+    expect(await password("nobody@example.com")).toEqual({ state: { error: "tooMany" } });
+  });
+
+  it("blocks an IP after 20 attempts across emails", async () => {
+    h.startPasswordSignIn.mockRejectedValue(cognitoError("NotAuthorizedException"));
+    for (let i = 0; i < 20; i += 1) await password(`person${i}@example.com`);
+    expect(await password("fresh@example.com")).toEqual({ state: { error: "tooMany" } });
+    h.forwardedFor = "41.0.0.2";
+    expect(await password("fresh@example.com")).toEqual({ state: { error: "invalid" } });
+  });
+
+  it("uses the address Caddy appended, so a forged X-Forwarded-For can't dodge it", async () => {
+    h.startPasswordSignIn.mockRejectedValue(cognitoError("NotAuthorizedException"));
+    for (let i = 0; i < 20; i += 1) {
+      h.forwardedFor = `10.9.${i}.1, 41.0.0.1`;
+      await password(`person${i}@example.com`);
+    }
+    h.forwardedFor = "10.9.99.1, 41.0.0.1";
+    expect(await password("fresh@example.com")).toEqual({ state: { error: "tooMany" } });
+  });
+
+  it("counts wrong codes against the email", async () => {
+    h.startPasswordSignIn.mockResolvedValue({
+      challengeName: "SOFTWARE_TOKEN_MFA",
+      session: "S1",
+      username: "uuid-1",
+    });
+    await password();
+    h.answerTotp.mockRejectedValue(cognitoError("CodeMismatchException", "Invalid code"));
+    for (let i = 0; i < 5; i += 1) {
+      expect(await run(submitSigninCode({}, form({ code: "111111" })))).toEqual({
+        state: { error: "code" },
+      });
+    }
+    expect(await run(submitSigninCode({}, form({ code: "111111" })))).toEqual({
+      state: { error: "tooMany" },
+    });
+    expect(h.answerTotp).toHaveBeenCalledTimes(5);
+  });
+});
+
+describe("SOFTWARE_TOKEN_MFA", () => {
+  beforeEach(() => {
+    h.startPasswordSignIn.mockResolvedValue({
+      challengeName: "SOFTWARE_TOKEN_MFA",
+      session: "S1",
+      username: "uuid-1",
+    });
+  });
+
+  it("asks for the code, then writes the session with MFA recorded", async () => {
+    expect(await password()).toEqual({ redirect: "/signin/code" });
+    expect(h.pending).toEqual({
+      step: "mfa",
+      cognitoSession: "S1",
+      username: "uuid-1",
+      email: "busi@joinmandi.com",
+      next: "/admin",
+    });
+    expect(JSON.stringify(h.pending)).not.toContain(PASSWORD);
+
+    h.answerTotp.mockResolvedValue({ tokens: { idToken: "id.jwt", expiresIn: 3600 } });
+    const result = await run(submitSigninCode({}, form({ code: "123 456" })));
+    expect(result).toEqual({ redirect: "/admin" });
+    expect(h.answerTotp).toHaveBeenCalledWith("S1", "uuid-1", "123456");
+    expect(h.startUserSession).toHaveBeenCalledWith({
+      sub: "uuid-1",
+      email: "busi@joinmandi.com",
+      amr: ["PASSWORD", "SOFTWARE_TOKEN_MFA"],
+    });
+    expect(h.pending).toBeNull();
+    expectNoSecretsLeaked();
+  });
+
+  it("keeps the sign-in open after a wrong code", async () => {
+    await password();
+    h.answerTotp.mockRejectedValue(cognitoError("CodeMismatchException", "Invalid code"));
+    expect(await run(submitSigninCode({}, form({ code: "123456" })))).toEqual({
+      state: { error: "code" },
+    });
+    expect(h.pending?.step).toBe("mfa");
+    expectNoSecretsLeaked();
+  });
+
+  it("refuses a code that isn't 6 digits without asking Cognito", async () => {
+    await password();
+    expect(await run(submitSigninCode({}, form({ code: "12ab" })))).toEqual({
+      state: { error: "code" },
+    });
+    expect(h.answerTotp).not.toHaveBeenCalled();
+  });
+
+  it("starts again when Cognito's session has run out", async () => {
+    await password();
+    h.answerTotp.mockRejectedValue(cognitoError("NotAuthorizedException", "Invalid session"));
+    expect(await run(submitSigninCode({}, form({ code: "123456" })))).toEqual({
+      state: { error: "expired" },
+    });
+    expect(h.pending).toBeNull();
+  });
+
+  it("refuses a code with no sign-in in progress", async () => {
+    expect(await run(submitSigninCode({}, form({ code: "123456" })))).toEqual({
+      state: { error: "expired" },
+    });
+    expect(h.answerTotp).not.toHaveBeenCalled();
+  });
+
+  it("only goes to a same-site path afterwards", async () => {
+    await run(signInWithPassword({}, form({ email: "a@b.co", password: PASSWORD, next: "//evil.example" })));
+    expect(h.pending?.next).toBe("/my-journey");
+  });
+});
+
+describe("invited staff: NEW_PASSWORD_REQUIRED, then MFA_SETUP", () => {
+  beforeEach(async () => {
+    h.startPasswordSignIn.mockResolvedValue({
+      challengeName: "NEW_PASSWORD_REQUIRED",
+      session: "S1",
+      username: "uuid-1",
+    });
+    expect(await password()).toEqual({ redirect: "/signin/new-password" });
+  });
+
+  it("checks the two passwords match and meet the policy before asking Cognito", async () => {
+    expect(
+      await run(chooseNewPassword({}, form({ password: "Brand-New-Pass-1", confirm: "other" }))),
+    ).toEqual({ state: { error: "passwordMismatch" } });
+    expect(await run(chooseNewPassword({}, form({ password: "short", confirm: "short" })))).toEqual({
+      state: { error: "weakPassword" },
+    });
+    expect(h.answerNewPassword).not.toHaveBeenCalled();
+  });
+
+  it("sets the password, sets up the app from our QR page, then signs in with MFA", async () => {
+    h.answerNewPassword.mockResolvedValue({ challengeName: "MFA_SETUP", session: "S2" });
+    h.associateTotp.mockResolvedValue({ secret: "TOTPSECRET", session: "S3" });
+
+    const chosen = await run(
+      chooseNewPassword({}, form({ password: "Brand-New-Pass-1", confirm: "Brand-New-Pass-1" })),
+    );
+    expect(chosen).toEqual({ redirect: "/signin/set-up-app" });
+    expect(h.answerNewPassword).toHaveBeenCalledWith("S1", "uuid-1", "Brand-New-Pass-1");
+    expect(h.associateTotp).toHaveBeenCalledWith("S2");
+    expect(h.pending).toMatchObject({
+      step: "setupMfa",
+      cognitoSession: "S3",
+      totpSecret: "TOTPSECRET",
+      username: "uuid-1",
+    });
+    expect(JSON.stringify(h.pending)).not.toContain("Brand-New-Pass-1");
+
+    h.verifyTotpAndFinish.mockResolvedValue({ tokens: { idToken: "id.jwt", expiresIn: 3600 } });
+    expect(await run(finishAppSetup({}, form({ code: "654321" })))).toEqual({ redirect: "/admin" });
+    expect(h.verifyTotpAndFinish).toHaveBeenCalledWith("S3", "uuid-1", "654321");
+    expect(h.startUserSession).toHaveBeenCalledWith(
+      expect.objectContaining({ amr: ["PASSWORD", "SOFTWARE_TOKEN_MFA"] }),
+    );
+    expect(h.pending).toBeNull();
+    expectNoSecretsLeaked();
+  });
+
+  it("reports a password Cognito refuses as weak, without counting it as a failure", async () => {
+    h.answerNewPassword.mockRejectedValue(cognitoError("InvalidPasswordException", "Password policy"));
+    for (let i = 0; i < 6; i += 1) {
+      expect(
+        await run(chooseNewPassword({}, form({ password: "Brand-New-Pass-1", confirm: "Brand-New-Pass-1" }))),
+      ).toEqual({ state: { error: "weakPassword" } });
+    }
+  });
+});
+
+describe("without an MFA challenge", () => {
+  it("does not record MFA, so the admin gate still refuses", async () => {
+    h.startPasswordSignIn.mockResolvedValue({ tokens: { idToken: "id.jwt", expiresIn: 3600 } });
+    expect(await password()).toEqual({ redirect: "/admin" });
+    expect(h.startUserSession).toHaveBeenCalledWith(expect.objectContaining({ amr: ["PASSWORD"] }));
+  });
+});

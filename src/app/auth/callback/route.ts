@@ -6,8 +6,7 @@ import {
   verifyIdToken,
 } from "@/server/auth/cognito";
 import { getSession } from "@/server/auth/session";
-import { withUser } from "@/server/db/withUser";
-import { seedUser } from "@/server/data/users";
+import { startUserSession } from "@/server/auth/user-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,19 +37,7 @@ export async function GET(req: Request) {
     const amr =
       tokenAmr.length > 0 ? tokenAmr : (await poolRequiresMfa()) ? ["mfa"] : [];
 
-    // First login creates the member profile; existing rows keep their role.
-    await withUser({ id: sub, role: "member" }, (db) =>
-      seedUser(db, { id: sub, email, language_code: null }),
-    );
-
-    session.user = {
-      sub,
-      email,
-      amr,
-      expiresAt: Math.floor(Date.now() / 1000) + 3600,
-    };
-    delete session.oauth;
-    await session.save();
+    await startUserSession({ sub, email, amr });
 
     return NextResponse.redirect(new URL(pending.next, appUrl));
   } catch (error) {
