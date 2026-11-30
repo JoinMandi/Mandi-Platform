@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import AlertTest from "@/components/admin/AlertTest";
 import EmailTemplates from "@/components/admin/EmailTemplates";
 import { fetchAdminChecks } from "@/server/actions/admin-checks";
 import type { AdminChecks } from "@/lib/types/models";
@@ -50,6 +51,10 @@ export default function AdminChecksPage() {
 
       <div className="mt-8">
         <EmailTemplates />
+      </div>
+
+      <div className="mt-10">
+        <AlertTest />
       </div>
 
       {state.kind === "loading" && (

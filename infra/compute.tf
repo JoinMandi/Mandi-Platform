@@ -88,6 +88,13 @@ data "aws_iam_policy_document" "instance" {
     resources = [aws_secretsmanager_secret.paystack.arn]
   }
 
+  # Make webhook URL for #pilot-alerts (infra/alerts.tf).
+  statement {
+    sid       = "ReadMakeAlertsSecret"
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = [aws_secretsmanager_secret.make_alerts.arn]
+  }
+
   # seed-staff runs on the instance; staging test accounts are synthetic.
   statement {
     sid = "StaffAccounts"
