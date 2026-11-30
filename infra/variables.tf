@@ -16,7 +16,7 @@ variable "app_domain" {
 variable "alert_email" {
   type        = string
   description = "Email for budget and CloudWatch alarm notifications"
-  default     = "info@joinmandi.com"
+  default     = "dev@joinmandi.com"
 }
 
 variable "jobs_alert_email" {
