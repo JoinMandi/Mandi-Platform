@@ -280,7 +280,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
           <div>
             <label htmlFor="password" className={LABEL}>
               {t("auth.native.newPassword")}
-            </label>
+            </label>https://github.com/JoinMandi/Mandi-Platform/pull/48/conflict?name=src%252Fcomponents%252Fsignin%252FSigninForms.tsx&ancestor_oid=8ba4a8c3e029258e480c5ba2d36cb9997671d91d&base_oid=5d1bc8c8267dacbf4854bc8ae245c4cdb003436e&head_oid=16cb41e0ce5f8a9fe49df8f34871c55147c340b1
             <input id="password" name="password" type="password" autoComplete="new-password" minLength={12} required className={FIELD} />
           </div>
           <div>
