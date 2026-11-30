@@ -22,7 +22,7 @@ variable "alert_email" {
 variable "jobs_alert_email" {
   type        = string
   description = "Who the scheduled-jobs dead-letter alarm emails"
-  default     = "busi@joinmandi.com"
+  default     = "dev@joinmandi.com"
 }
 
 variable "budget_limit_usd" {
