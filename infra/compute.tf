@@ -142,7 +142,7 @@ resource "aws_instance" "app" {
   # A newer AL2023 AMI would otherwise replace the running instance on the
   # next apply. Replacing it is a deliberate step, not a side effect.
   lifecycle {
-    ignore_changes = [ami]
+    ignore_changes = [ami, user_data, associate_public_ip_address]
   }
 
   depends_on = [
