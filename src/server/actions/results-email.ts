@@ -46,11 +46,11 @@ function today(lang: string): string {
 export async function emailMyResults(input: {
   email: string;
   lang: string;
-  tickSend: boolean;
+  tickResearch: boolean;
   tickHear: boolean;
   answers: unknown;
 }): Promise<ResultsEmailResult> {
-  if (input.tickSend !== true || input.tickHear !== true) return { ok: false, error: "ticks" };
+  if (input.tickResearch !== true || input.tickHear !== true) return { ok: false, error: "ticks" };
   const to = normalisePayerEmail(input.email);
   if (!to) return { ok: false, error: "email" };
   const answers = sanitiseAnswers(input.answers);

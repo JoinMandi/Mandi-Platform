@@ -15,11 +15,11 @@ const PINNED: Record<string, Record<string, string>> = {
     xh: "4eeebf7465a92dab2fadb163a5f31bc65868bc15b91afc7c9552deb501a9d14a",
     af: "4490a127783ff14d43c672a32e3fdadafb52dc42ecd6ebd71f2afa59d7572f68",
   },
-  "C6-2026-11-30": {
-    en: "3684800b9be8bd3ff51e08ae5079fbf40b886f3d9e5f5176e81e2de57b34ac77",
-    zu: "390ac7b8227be4ce3c41e6c43efffef51983367879a80c1b6afb8d68e20528ec",
-    xh: "f40694be2a09d38f4c5bf5d23318f4c26d15d36fbfb87507b375cf2055ec3174",
-    af: "173cba18efa7bc5b3f9f7565e7d6b58a310947739eabbe005cb894624fbb1227",
+  "C6-2026-11-30b": {
+    en: "42aa544ad760d46bcbe75db693513e9b196b933ffae92c52835e3d6ff6e03b0d",
+    zu: "b1134f9232b990d739ba5e480d1f9bc37a58a92670165bf101a119fe2a9cbbb0",
+    xh: "94f66779f7de3c80ce1d07c2d9e1366c44c664cb8334399293a9553cbb5d16c1",
+    af: "5b240c948c3a5ce3da353adf014e3c64cb1a879788f8393ec4821b273f809a7f",
   },
 };
 
@@ -80,14 +80,14 @@ describe("writeConsent", () => {
     await writeConsent(db, { code: "C6", language: "zu", visitorId: "v-1" });
     const [, code, , version, hash, lang] = calls[0].values;
     expect(code).toBe("C6");
-    expect(version).toBe("C6-2026-11-30");
-    expect(hash).toBe(PINNED["C6-2026-11-30"].zu);
+    expect(version).toBe("C6-2026-11-30b");
+    expect(hash).toBe(PINNED["C6-2026-11-30b"].zu);
     expect(lang).toBe("zu");
   });
 
   it("C6's wording is the email form she ticked: both ticks are in it", () => {
     const keys = CONSENT_WORDING.C6!.keys;
-    expect(keys).toContain("roadmap.emailForm.tickSend");
+    expect(keys).toContain("roadmap.emailForm.tickResearch");
     expect(keys).toContain("roadmap.emailForm.tickHear");
   });
 

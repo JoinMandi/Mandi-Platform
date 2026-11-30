@@ -52,7 +52,7 @@ export default function EmailResultsForm({
 }) {
   const { t } = useTranslation("common");
   const [email, setEmail] = useState("");
-  const [tickSend, setTickSend] = useState(false);
+  const [tickResearch, setTickResearch] = useState(false);
   const [tickHear, setTickHear] = useState(false);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<ResultsEmailResult | null>(null);
@@ -68,13 +68,13 @@ export default function EmailResultsForm({
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!tickSend || !tickHear) {
+    if (!tickResearch || !tickHear) {
       setResult({ ok: false, error: "ticks" });
       return;
     }
     setPending(true);
     try {
-      setResult(await emailMyResults({ email, lang: pdfLang, tickSend, tickHear, answers }));
+      setResult(await emailMyResults({ email, lang: pdfLang, tickResearch, tickHear, answers }));
     } catch {
       setResult({ ok: false, error: "failed" });
     } finally {
@@ -124,8 +124,8 @@ export default function EmailResultsForm({
         </p>
       </div>
 
-      <Tick checked={tickSend} onChange={setTickSend}>
-        {t("roadmap.emailForm.tickSend")}
+      <Tick checked={tickResearch} onChange={setTickResearch}>
+        {t("roadmap.emailForm.tickResearch")}
       </Tick>
       <Tick checked={tickHear} onChange={setTickHear}>
         {t("roadmap.emailForm.tickHear")}
@@ -139,7 +139,7 @@ export default function EmailResultsForm({
 
       <button
         type="submit"
-        disabled={pending || !tickSend || !tickHear}
+        disabled={pending || !tickResearch || !tickHear}
         className="self-start rounded-full border-2 border-brown px-6 py-3 text-sm font-semibold text-brown disabled:opacity-50"
       >
         {pending ? t("roadmap.emailForm.sending") : `${t("roadmap.emailCta")} →`}

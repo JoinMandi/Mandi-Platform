@@ -590,11 +590,11 @@
       "soon": "Coming soon"
     },
     "emailForm": {
-      "_status": "Stage 4: drafted in English for the board check; not yet from Evelien's board. C6 wording: changing tickSend, tickHear, roadmap.emailTitle or roadmap.emailBody means bumping C6's version.",
+      "_status": "Ticks are the board's words (C6). The rest: drafted in English for the board check. C6 wording: changing tickResearch, tickHear, roadmap.emailTitle or roadmap.emailBody means bumping C6's version.",
       "emailLabel": "Your email",
       "emailHint": "Your results go to this address only.",
-      "tickSend": "Send my results PDF to this address. I know it holds my answers.",
-      "tickHear": "Mandi may email me about my results and about joining Mandi. I can stop this any time.",
+      "tickResearch": "Mandi may use my answers, without my name, for research into women's health.",
+      "tickHear": "Mandi may email me about my results, joining Mandi and what's new. I can stop this any time.",
       "sending": "Sending…",
       "sentTitle": "Your results are on their way",
       "sentBody": "Look in your inbox in a few minutes. If they are not there, look in your spam folder.",

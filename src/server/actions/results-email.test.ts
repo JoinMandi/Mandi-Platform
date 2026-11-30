@@ -54,7 +54,7 @@ function answers(): Record<string, unknown> {
   return out;
 }
 
-const ok = { email: "Her@Example.com ", lang: "af", tickSend: true, tickHear: true, answers: answers() };
+const ok = { email: "Her@Example.com ", lang: "af", tickResearch: true, tickHear: true, answers: answers() };
 
 beforeEach(() => {
   h.jar.clear();
@@ -73,7 +73,7 @@ describe("Email me my results", () => {
     expect(h.consents).toHaveLength(1);
     expect(h.consents[0]).toMatchObject({
       consent_code: "C6",
-      wording_version: "C6-2026-11-30",
+      wording_version: "C6-2026-11-30b",
       language_code: "af",
       visitor_id: VISITOR,
     });
@@ -98,7 +98,7 @@ describe("Email me my results", () => {
   });
 
   it.each([
-    ["the first tick missing", { tickSend: false }, "ticks"],
+    ["the first tick missing", { tickResearch: false }, "ticks"],
     ["the second tick missing", { tickHear: false }, "ticks"],
     ["a bad address", { email: "not-an-address" }, "email"],
     ["no answers", { answers: {} }, "answers"],
