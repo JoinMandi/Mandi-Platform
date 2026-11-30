@@ -17,6 +17,8 @@ const h = vi.hoisted(() => ({
   latestJourneyEvents: vi.fn(async () => [
     { id: "42", step: "joined", from_step: null, price_group: "A", at: "2026-12-14T08:00:01Z" },
   ]),
+  latestOutbox: vi.fn(async () => [{ template: "ses-test", status: "sent", at: "2026-12-14T08:30:00Z" }]),
+  latestJobRuns: vi.fn(async () => [{ job: "sweep", result: "ok", at: "2026-12-14T08:30:00Z" }]),
 }));
 
 vi.mock("@/server/auth/session", () => ({
@@ -35,6 +37,8 @@ vi.mock("@/server/data/admin-checks", () => ({
   latestConsents: h.latestConsents,
   latestRuns: h.latestRuns,
   latestJourneyEvents: h.latestJourneyEvents,
+  latestOutbox: h.latestOutbox,
+  latestJobRuns: h.latestJobRuns,
 }));
 
 import { fetchAdminChecks } from "./admin-checks";
@@ -47,7 +51,7 @@ function signIn(role: string, mfa: boolean) {
 beforeEach(() => {
   h.session.claims = null;
   h.account.role = "member";
-  for (const fn of [h.withService, h.latestConsents, h.latestRuns, h.latestJourneyEvents]) {
+  for (const fn of [h.withService, h.latestConsents, h.latestRuns, h.latestJourneyEvents, h.latestOutbox, h.latestJobRuns]) {
     fn.mockClear();
   }
 });
@@ -57,6 +61,8 @@ function expectNoRead() {
   expect(h.latestConsents).not.toHaveBeenCalled();
   expect(h.latestRuns).not.toHaveBeenCalled();
   expect(h.latestJourneyEvents).not.toHaveBeenCalled();
+  expect(h.latestOutbox).not.toHaveBeenCalled();
+  expect(h.latestJobRuns).not.toHaveBeenCalled();
 }
 
 describe("fetchAdminChecks", () => {
@@ -93,5 +99,9 @@ describe("fetchAdminChecks", () => {
     expect(checks.consents[0]).toMatchObject({ code: "C1", has_visitor: true });
     expect(checks.runs[0]).toMatchObject({ source: "kyknet", status: "submitted" });
     expect(checks.journey[0]).toMatchObject({ step: "joined", price_group: "A" });
+    expect(h.latestOutbox).toHaveBeenCalledWith({ service: true });
+    expect(h.latestJobRuns).toHaveBeenCalledWith({ service: true });
+    expect(checks.outbox[0]).toEqual({ template: "ses-test", status: "sent", at: "2026-12-14T08:30:00Z" });
+    expect(checks.jobRuns[0]).toEqual({ job: "sweep", result: "ok", at: "2026-12-14T08:30:00Z" });
   });
 });

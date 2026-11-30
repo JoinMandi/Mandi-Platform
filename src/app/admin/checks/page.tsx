@@ -121,6 +121,18 @@ export default function AdminChecksPage() {
               when(r.at),
             ])}
           />
+          <CheckTable
+            title={t("admin.checks.outbox")}
+            empty={t("admin.checks.empty")}
+            head={[t("admin.checks.template"), t("admin.checks.status"), t("admin.checks.time")]}
+            rows={state.data.outbox.map((r) => [r.template, r.status, when(r.at)])}
+          />
+          <CheckTable
+            title={t("admin.checks.jobRuns")}
+            empty={t("admin.checks.empty")}
+            head={[t("admin.checks.job"), t("admin.checks.result"), t("admin.checks.time")]}
+            rows={state.data.jobRuns.map((r) => [r.job, r.result, when(r.at)])}
+          />
         </div>
       )}
     </div>

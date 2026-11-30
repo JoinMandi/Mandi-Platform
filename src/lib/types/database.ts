@@ -10,6 +10,7 @@
  */
 
 import type { ConsentCode } from "@/lib/domain/consent";
+import type { EmailLanguage, EmailTemplate } from "@/lib/domain/email-templates";
 import type { JourneyStep } from "@/lib/domain/journey";
 import type { PriceGroup } from "@/lib/domain/price-group";
 import type { Source } from "@/lib/domain/source";
@@ -377,4 +378,36 @@ export interface JourneyEventRow {
   price_group: PriceGroup;
   meta: Record<string, unknown>;
   occurred_at: string;
+}
+
+export type EmailOutboxStatus = "pending" | "sending" | "sent" | "failed";
+
+/** web.email_outbox — app role may insert a pending row only; service role does the rest. */
+export interface EmailOutboxRow {
+  id: number;
+  idempotency_key: string;
+  template: EmailTemplate;
+  language_code: EmailLanguage;
+  /** Cleared once the row is sent or has finally failed. */
+  to_address: string | null;
+  status: EmailOutboxStatus;
+  attempts: number;
+  /** AWS error code only, never the message. */
+  last_error: string | null;
+  provider_message_id: string | null;
+  created_at: string;
+  claimed_at: string | null;
+  sent_at: string | null;
+}
+
+export type JobRunResult = "running" | "ok" | "error";
+
+/** web.job_runs — service role only. */
+export interface JobRunRow {
+  id: number;
+  job: string;
+  result: JobRunResult;
+  detail: Record<string, unknown>;
+  started_at: string;
+  finished_at: string | null;
 }

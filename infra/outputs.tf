@@ -45,3 +45,15 @@ output "deploy_role_arn" {
 output "alert_topic_arn" {
   value = aws_sns_topic.alerts.arn
 }
+
+output "cron_secret_arn" {
+  value = aws_secretsmanager_secret.cron.arn
+}
+
+output "cron_trigger_function" {
+  value = aws_lambda_function.cron_trigger.function_name
+}
+
+output "jobs_dlq_url" {
+  value = aws_sqs_queue.jobs_dlq.url
+}

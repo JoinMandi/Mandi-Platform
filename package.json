@@ -21,6 +21,8 @@
   "dependencies": {
     "@aws-sdk/client-cognito-identity-provider": "^3.1176.0",
     "@aws-sdk/client-s3": "^3.1176.0",
+    "@aws-sdk/client-secrets-manager": "^3.1176.0",
+    "@aws-sdk/client-sesv2": "^3.1176.0",
     "framer-motion": "^12.38.0",
     "i18next": "^23.11.3",
     "i18next-browser-languagedetector": "^8.0.0",

@@ -28,8 +28,5 @@ resource "aws_secretsmanager_secret_version" "app" {
     APP_DOMAIN = var.app_domain
     AWS_REGION = var.region
     S3_BUCKET  = aws_s3_bucket.media.bucket
-
-    RESEND_API_KEY = ""
-    RESEND_FROM    = ""
   })
 }

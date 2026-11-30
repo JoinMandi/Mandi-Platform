@@ -1,6 +1,15 @@
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { latestConsents, latestJourneyEvents, latestRuns } from "./admin-checks";
+import {
+  latestConsents,
+  latestJobRuns,
+  latestJourneyEvents,
+  latestOutbox,
+  latestRuns,
+} from "./admin-checks";
+import { enqueueEmail } from "./email-outbox";
+import { finishJobRun, startJobRun } from "./job-runs";
+import { dispatchEmails } from "@/server/email";
 
 /**
  * Database authorisation tests. These run only when TEST_DATABASE_URL is set
@@ -76,6 +85,8 @@ describe.skipIf(!ownerUrl)("database authorisation", () => {
         care.clinical_screenings,
         care.checkins,
         web.exhibition_signups,
+        web.email_outbox,
+        web.job_runs,
         web.engagement_events,
         web.admin_audit_log,
         web.users
@@ -378,5 +389,130 @@ describe.skipIf(!ownerUrl)("database authorisation", () => {
     } finally {
       await c.end();
     }
+  });
+});
+
+/** A `withService`-shaped runner on its own client: one transaction per call. */
+async function asService<T>(fn: (c: Client) => Promise<T>): Promise<T> {
+  const c = client(serviceUrl);
+  await c.connect();
+  try {
+    await c.query("begin");
+    await c.query("select set_config('app.user_id', '', true), set_config('app.user_role', 'service', true)");
+    const out = await fn(c);
+    await c.query("commit");
+    return out;
+  } catch (err) {
+    await c.query("rollback").catch(() => {});
+    throw err;
+  } finally {
+    await c.end();
+  }
+}
+
+describe.skipIf(!ownerUrl)("email outbox and job runs", () => {
+  const owner = ownerUrl ? client(ownerUrl) : null;
+
+  beforeAll(async () => {
+    await owner!.connect();
+    await owner!.query("truncate table web.email_outbox, web.job_runs restart identity");
+  });
+  afterAll(async () => {
+    await owner?.query("truncate table web.email_outbox, web.job_runs restart identity");
+    await owner?.end();
+  });
+
+  const pending = (key: string) => ({
+    idempotency_key: key,
+    template: "blanket-kept" as const,
+    language_code: "en" as const,
+    to_address: "her@example.test",
+  });
+
+  it("an anonymous caller can queue a pending row, once per key, and cannot read it back", async () => {
+    const c = client(appUrl);
+    await c.connect();
+    try {
+      await c.query("select set_config('app.user_id', '', false), set_config('app.user_role', '', false)");
+      expect(await enqueueEmail(c, pending("rls:anon"))).toBe(true);
+      expect(await enqueueEmail(c, pending("rls:anon"))).toBe(false);
+      await expect(c.query("select count(*) from web.email_outbox")).rejects.toThrow(/permission denied/);
+      await expect(c.query("update web.email_outbox set status = 'sent'")).rejects.toThrow(/permission denied/);
+      await expect(c.query("delete from web.email_outbox")).rejects.toThrow(/permission denied/);
+    } finally {
+      await c.end();
+    }
+    expect(Number((await owner!.query("select count(*) from web.email_outbox where idempotency_key = 'rls:anon'")).rows[0].count)).toBe(1);
+  });
+
+  it("the app role cannot insert a row that is already sent", async () => {
+    await as(A, "member", async (c) => {
+      await expect(
+        c.query(
+          "insert into web.email_outbox (idempotency_key, template, to_address, status) values ('rls:sent','ses-test','x@example.test','sent')",
+        ),
+      ).rejects.toThrow(/row-level security|violates/);
+    });
+  });
+
+  it.each([["member", A], ["admin", ADMIN], ["superadmin", SUPER]])(
+    "a %s on the app role cannot read the outbox or job runs",
+    async (role, id) => {
+      await as(id, role, async (c) => {
+        await expect(latestOutbox(c)).rejects.toThrow(/permission denied/);
+      });
+      await as(id, role, async (c) => {
+        await expect(latestJobRuns(c)).rejects.toThrow(/permission denied/);
+      });
+    },
+  );
+
+  it("2.5: the sweep run twice (and twice at once) sends one outbox row once", async () => {
+    await owner!.query("truncate table web.email_outbox restart identity");
+    await asService((c) => enqueueEmail(c, pending("rls:once")));
+
+    const sends: string[] = [];
+    const mailer = {
+      send: async (email: { to: string }) => {
+        sends.push(email.to);
+        await new Promise((r) => setTimeout(r, 50));
+        return { ok: true as const, messageId: "m-1" };
+      },
+    };
+    const deps = { mailer, service: asService as never };
+
+    const [a, b] = await Promise.all([dispatchEmails({}, deps), dispatchEmails({}, deps)]);
+    const c2 = await dispatchEmails({}, deps);
+    expect(sends).toEqual(["her@example.test"]);
+    expect(a.sent + b.sent + c2.sent).toBe(1);
+
+    const row = (await owner!.query("select status, to_address, attempts, provider_message_id from web.email_outbox")).rows[0];
+    expect(row).toEqual({ status: "sent", to_address: null, attempts: 1, provider_message_id: "m-1" });
+  });
+
+  it("a failed send waits for a later sweep, then stops as failed with its address cleared", async () => {
+    await owner!.query("truncate table web.email_outbox restart identity");
+    await asService((c) => enqueueEmail(c, pending("rls:fail")));
+    const deps = {
+      mailer: { send: async () => ({ ok: false as const, code: "MessageRejected" }) },
+      service: asService as never,
+    };
+    expect(await dispatchEmails({}, deps)).toEqual({ claimed: 1, sent: 0, retry: 1, failed: 0 });
+    // Still inside the ten-minute wait: not claimed again.
+    expect(await dispatchEmails({}, deps)).toEqual({ claimed: 0, sent: 0, retry: 0, failed: 0 });
+
+    await owner!.query("update web.email_outbox set attempts = 4, claimed_at = now() - interval '11 minutes'");
+    expect(await dispatchEmails({}, deps)).toEqual({ claimed: 1, sent: 0, retry: 0, failed: 1 });
+    const row = (await owner!.query("select status, to_address, last_error from web.email_outbox")).rows[0];
+    expect(row).toEqual({ status: "failed", to_address: null, last_error: "MessageRejected" });
+  });
+
+  it("the service role records job runs and /admin/checks shows template, status, job, result and time only", async () => {
+    const id = await asService((c) => startJobRun(c, "sweep"));
+    await asService((c) => finishJobRun(c, id, "ok", { sent: 1 }));
+    const [outbox, runs] = await asService(async (c) => [await latestOutbox(c), await latestJobRuns(c)] as const);
+    expect(Object.keys(outbox[0]).sort()).toEqual(["at", "status", "template"]);
+    expect(runs[0]).toMatchObject({ job: "sweep", result: "ok" });
+    expect(Object.keys(runs[0]).sort()).toEqual(["at", "job", "result"]);
   });
 });

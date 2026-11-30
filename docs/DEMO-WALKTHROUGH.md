@@ -35,8 +35,8 @@ running; **do not run `npm run build` while it is running** (it clobbers `.next`
 
 - Cross-device resume is on PR #9 (local only until merged/deployed).
 - WhatsApp handoff needs the Mandi number; the form only stores the lead.
-- Email sending is not wired (Resend is unset); the “email me my results” form
-  stores the consent and contact, but no email leaves.
+- The “email me my results” form stores the consent and contact; its email
+  (no results in it) is queued in the outbox and sent by the 15-minute sweep.
 - The PDF is browser print-to-PDF, not a server-generated four-language file.
 - Payments, member-area rebuild, booking/Calendly/Teams, check-ins, clinician
   portal, WhatsApp reminders and SES are Phase 2–4.

@@ -55,6 +55,32 @@ data "aws_iam_policy_document" "instance" {
     resources = [aws_ecr_repository.app.arn]
   }
 
+  # SES v2 SendEmail as hello@joinmandi.com only. ses:FromAddress is the bare
+  # address (the display name has its own key, ses:FromDisplayName), so it
+  # matches MAIL_FROM = "Mandi <hello@joinmandi.com>". SES authorises the
+  # identities (sender, and recipients while in the sandbox) and the
+  # configuration set (joinmandi.com's default, my-first-configuration-set).
+  statement {
+    sid     = "SendEmail"
+    actions = ["ses:SendEmail"]
+    resources = [
+      "arn:aws:ses:${var.region}:${data.aws_caller_identity.current.account_id}:identity/*",
+      "arn:aws:ses:${var.region}:${data.aws_caller_identity.current.account_id}:configuration-set/*",
+    ]
+    condition {
+      test     = "StringEquals"
+      variable = "ses:FromAddress"
+      values   = ["hello@joinmandi.com"]
+    }
+  }
+
+  # The app checks /api/cron/[job] against this secret (infra/jobs.tf).
+  statement {
+    sid       = "ReadCronSecret"
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = [aws_secretsmanager_secret.cron.arn]
+  }
+
   # seed-staff runs on the instance; staging test accounts are synthetic.
   statement {
     sid = "StaffAccounts"
@@ -112,6 +138,12 @@ resource "aws_instance" "app" {
   }
 
   tags = { Name = "mandi-${var.environment}" }
+
+  # A newer AL2023 AMI would otherwise replace the running instance on the
+  # next apply. Replacing it is a deliberate step, not a side effect.
+  lifecycle {
+    ignore_changes = [ami]
+  }
 
   depends_on = [
     aws_secretsmanager_secret_version.app,

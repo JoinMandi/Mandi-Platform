@@ -20,13 +20,13 @@ Symptom and health answers are **special personal information** under POPIA s26.
 flowchart LR
   B[Visitor's browser<br/>localStorage] -->|server action, HTTPS| N[Netlify function<br/>Next.js server]
   N -->|anon key + RLS| S[(Supabase Postgres)]
-  N -->|exhibition only:<br/>email + symptom domains| R[Resend<br/>email API, US]
+  N -->|email address + template only<br/>via the outbox| R[Amazon SES<br/>af-south-1]
   A[Admin, MFA] -->|admin RLS| S
   A -->|service role| S
   S -. CSV export .-> A
 ```
 
-Hops: browser → Netlify (functions run the server actions) → Supabase. The only outbound third-party flow is Resend, and only for exhibition signups.
+Hops: browser → Netlify (functions run the server actions) → Supabase. Email goes through Amazon SES in af-south-1 (Cape Town), so it stays in South Africa. Only the address and a template name leave; no score, symptom, medicine or answer is ever in an email.
 
 ## 2. Inventory — tables holding special PI or PII
 
@@ -68,9 +68,9 @@ The roadmap renders from `mandi-score` / `mandi-answers`, not from the database.
 |---|---|---|---|---|
 | Netlify | hosting + server functions | everything in transit | function region not pinned in `netlify.toml` | **Open:** confirm region; DPA |
 | Supabase | database, auth | all tables above | **Open:** read the project region from the Supabase dashboard | **Open:** DPA; s72 cross-border if outside SA |
-| Resend | transactional email (exhibition results) | recipient email + the symptom *domains* she reported (not scores, not answers) | US | **Open:** DPA; currently not configured (`RESEND_API_KEY` unset), so no data flows today |
+| Amazon SES | transactional email, sent from the `web.email_outbox` table | recipient address and the fixed text of one template (no scores, symptoms, medicines or answers); the address is cleared from the outbox once sent | South Africa (af-south-1) | Covered by the AWS DPA, as for the rest of the stack |
 
-Env vars involved: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `RESEND_API_KEY`, `RESEND_FROM`.
+Env vars involved: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only). Email needs no keys: SES uses the instance role.
 
 ## 5. Retention and deletion
 
@@ -89,7 +89,7 @@ Env vars involved: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, 
 ## 7. Open items for Legal / POPIA
 
 1. Supabase project region and Netlify function region → cross-border transfer status (s72).
-2. DPAs with Supabase, Netlify, Resend.
+2. DPAs with Supabase, Netlify.
 3. Retention periods per table (especially anonymous `questionnaire_responses`, `exhibition_signups`, `engagement_events`).
 4. Privacy policy page (required by the brief; `footer.privacy` key exists, page does not).
 5. Self-service erasure and "clear this device" control — nice-to-have.

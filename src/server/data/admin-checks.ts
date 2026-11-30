@@ -1,14 +1,21 @@
 /**
- * Data access — /admin/checks. The last rows of the three pilot tables, cut
- * down to what an admin needs to see the flow is writing: no answers, scores,
- * emails or visitor ids, and ids trimmed to 8 characters in SQL.
+ * Data access — /admin/checks. The last rows of the pilot tables, cut down to
+ * what an admin needs to see the flow is writing: no answers, scores, emails
+ * or visitor ids, and ids trimmed to 8 characters in SQL. The outbox shows
+ * template, status and time only, never the address.
  *
  * research.journey_events is reachable by the service role only, so callers
  * pass a `withService` client.
  */
 import type { Db } from "@/server/db/pool";
 import { all } from "@/server/db/sql";
-import type { ConsentCheckRow, JourneyCheckRow, RunCheckRow } from "@/lib/types/models";
+import type {
+  ConsentCheckRow,
+  JobRunCheckRow,
+  JourneyCheckRow,
+  OutboxCheckRow,
+  RunCheckRow,
+} from "@/lib/types/models";
 
 export const CHECK_ROWS = 10;
 
@@ -53,6 +60,32 @@ export function latestJourneyEvents(db: Db): Promise<JourneyCheckRow[]> {
             occurred_at               as at
        from research.journey_events
       order by occurred_at desc, id desc
+      limit $1`,
+    [CHECK_ROWS],
+  );
+}
+
+export function latestOutbox(db: Db): Promise<OutboxCheckRow[]> {
+  return all<OutboxCheckRow>(
+    db,
+    `select template,
+            status,
+            coalesce(sent_at, claimed_at, created_at) as at
+       from web.email_outbox
+      order by created_at desc, id desc
+      limit $1`,
+    [CHECK_ROWS],
+  );
+}
+
+export function latestJobRuns(db: Db): Promise<JobRunCheckRow[]> {
+  return all<JobRunCheckRow>(
+    db,
+    `select job,
+            result,
+            started_at as at
+       from web.job_runs
+      order by started_at desc, id desc
       limit $1`,
     [CHECK_ROWS],
   );
