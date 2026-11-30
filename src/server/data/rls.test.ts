@@ -14,7 +14,8 @@ import { attachmentsFor, insertEmailAttachment } from "./email-attachments";
 import { finishJobRun, startJobRun } from "./job-runs";
 import { claimVisitorRuns, listRunItems, upsertRunItem } from "./questionnaire-runs";
 import { findMemberContact, saveMemberPhone } from "./member-contact";
-import { deleteUserRow } from "./users";
+import { markResetLinkUsed } from "./password-resets";
+import { deleteUserRow, findUserByEmail } from "./users";
 import { findVisitorByUser, linkVisitorToUser, setPaidReason } from "./visitors";
 import { writeConsent } from "@/server/consents";
 import { dispatchEmails, emailContext } from "@/server/email";
@@ -1092,5 +1093,54 @@ describe.skipIf(!ownerUrl)("joining (Stage 5): member contact, visitor link, C5 
     const visitor = await owner!.query(`select user_id from research.visitors where visitor_id = $1`, [HER_VISITOR]);
     expect(visitor.rows[0].user_id).toBeNull();
     expect(Number((await owner!.query(`select count(*)::int as n from web.member_contact where user_id = $1`, [HER])).rows[0].n)).toBe(0);
+  });
+});
+
+describe.skipIf(!ownerUrl)("password reset links (Stage 5)", () => {
+  const owner = ownerUrl ? client(ownerUrl) : null;
+  const HER = "99999999-9999-4999-8999-999999999995";
+  const NONCE = "AbCdEfGhIjKlMnOpQrStUvWx";
+
+  beforeAll(async () => {
+    if (!owner) return;
+    await owner.connect();
+    await owner.query(`delete from web.users where id = $1`, [HER]);
+    await owner.query(`insert into web.users (id, email, role) values ($1,'Reset@Example.test','member')`, [HER]);
+  });
+  afterAll(async () => {
+    if (!owner) return;
+    await owner.query(`delete from web.users where id = $1`, [HER]);
+    await owner.end();
+  });
+
+  it("the service role finds her by email whatever the case, and uses a link once", async () => {
+    await asService(async (c) => {
+      expect(await findUserByEmail(c, "reset@example.TEST")).toMatchObject({ id: HER });
+      expect(await findUserByEmail(c, "nobody@example.test")).toBeNull();
+      expect(await markResetLinkUsed(c, NONCE, HER)).toBe(true);
+      expect(await markResetLinkUsed(c, NONCE, HER)).toBe(false);
+    });
+  });
+
+  it.each([[null, null], ["member", HER], ["admin", ADMIN]])("the app role (%s) can neither read nor write used links", async (role, id) => {
+    await as(id, role, async (c) => {
+      await expect(c.query("select * from web.password_reset_uses")).rejects.toThrow(/permission denied/);
+    });
+    await as(id, role, async (c) => {
+      await expect(markResetLinkUsed(c, "ZyXwVuTsRqPoNmLkJiHgFeDc", HER)).rejects.toThrow(/permission denied/);
+    });
+  });
+
+  it("the outbox takes the password-reset template", async () => {
+    await asService((c) =>
+      enqueueEmail(c, { idempotency_key: `password-reset:${NONCE}`, template: "password-reset", language_code: "af", to_address: "reset@example.test", params: { resetUrl: "https://staging.joinmandi.co.za/signin/reset?token=AbcDef123456" } }),
+    );
+    expect(Number((await owner!.query(`select count(*)::int n from web.email_outbox where template = 'password-reset'`)).rows[0].n)).toBe(1);
+    await owner!.query(`delete from web.email_outbox where template = 'password-reset'`);
+  });
+
+  it("erasing her account removes her used links", async () => {
+    await asService((c) => deleteUserRow(c, HER));
+    expect(Number((await owner!.query(`select count(*)::int n from web.password_reset_uses where user_id = $1`, [HER])).rows[0].n)).toBe(0);
   });
 });

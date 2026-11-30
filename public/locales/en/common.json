@@ -748,16 +748,18 @@
         "weakPassword": "Your password needs at least 12 characters, with a capital letter, a small letter and a number.",
         "passwordMismatch": "The two passwords don't match yet.",
         "unavailable": "We couldn't sign you in just now. Please try again in a moment.",
-        "email": "Please check your email address."
+        "email": "Please check your email address.",
+        "link": "That link has expired or has already been used. Please ask for a new one."
       },
       "forgotLink": "Forgot your password?",
       "forgotTitle": "Forgot your password?",
-      "forgotSend": "Send me a code",
-      "forgotSentBody": "If there's a Mandi account for that email, we've sent it a 6-digit code. It can take a minute to arrive.",
-      "forgotCode": "Code from the email",
+      "forgotSend": "Send me a link",
+      "forgotSentBody": "If there's a Mandi account for that email, we've sent it a link to choose a new password. It works once, for one hour. It can take a minute to arrive.",
       "forgotSave": "Save my new password",
       "forgotDone": "Your new password is saved. Please sign in.",
-      "forgotOtherEmail": "Use another email"
+      "resetTitle": "Choose a new password",
+      "resetBody": "At least 12 characters, with a capital letter, a small letter and a number.",
+      "forgotAgain": "Send me a new link"
     }
   },
   "about": {

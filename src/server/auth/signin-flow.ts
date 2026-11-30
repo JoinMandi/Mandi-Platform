@@ -26,6 +26,8 @@ export type SigninError =
   | "passwordMismatch"
   /** Forgot password: that isn't an email address. */
   | "email"
+  /** Forgot password: the reset link is old, changed or already used. */
+  | "link"
   | "unavailable";
 
 /**

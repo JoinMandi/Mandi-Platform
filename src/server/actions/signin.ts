@@ -16,13 +16,18 @@ import {
   answerNewPassword,
   answerTotp,
   cognitoErrorName,
-  resetPasswordWithCode,
-  sendPasswordResetCode,
+  confirmMemberEmail,
+  setMemberPassword,
   startPasswordSignIn,
   verifyTotpAndFinish,
 } from "@/server/auth/cognito-native";
+import { passwordResetToken, readPasswordResetToken } from "@/server/auth/password-reset-link";
 import { advanceSignin, type SigninError } from "@/server/auth/signin-flow";
 import { clearPendingSignin, readPendingSignin, type PendingSignin } from "@/server/auth/signin-state";
+import { markResetLinkUsed } from "@/server/data/password-resets";
+import { findUserByEmail } from "@/server/data/users";
+import { withService } from "@/server/db/withUser";
+import { dispatchEmails, emailContext, queueEmail } from "@/server/email";
 
 /**
  * Native sign-in (Stage 5a), behind NATIVE_SIGNIN_ENABLED. Each action takes
@@ -35,7 +40,7 @@ export type { SigninError };
 
 export interface SigninFormState {
   error?: SigninError;
-  /** Forgot password: the code has been asked for (never says whether the account exists). */
+  /** Forgot password: the link has been asked for (never says whether the account exists). */
   sent?: boolean;
 }
 
@@ -218,8 +223,10 @@ export async function chooseNewPassword(
 }
 
 /**
- * Forgot password, part 1. Always answers "sent", whether or not there is an
- * account for that email, so the page never tells anyone who is a member.
+ * Forgot password, part 1: Mandi's own reset link, through the outbox in her
+ * language. Always answers "sent", whether or not there is an account, so the
+ * page never tells anyone who is a member. Works whether or not she has
+ * confirmed her email. At most a few links per address per 15 minutes.
  */
 export async function requestPasswordReset(
   _previous: SigninFormState,
@@ -231,53 +238,73 @@ export async function requestPasswordReset(
   if (attemptsBlocked({ email, ip })) return { error: "tooMany" };
   noteAttempt(ip);
   if (!looksLikeEmail(email)) return { error: "email" };
+  // Each request counts against the address, so nobody can flood her inbox.
+  noteFailure(email);
 
   try {
-    await sendPasswordResetCode(email);
+    const key = await withService(async (db) => {
+      const user = await findUserByEmail(db, email);
+      if (!user) return null;
+      const { token, nonce } = passwordResetToken(user.id);
+      const key = `password-reset:${nonce}`;
+      await queueEmail(db, {
+        key,
+        template: "password-reset",
+        lang: user.language_code,
+        to: user.email,
+        params: { resetUrl: `${emailContext().origin}/signin/reset?token=${token}` },
+      });
+      return key;
+    });
+    // Send now; if that fails the row stays pending for the sweep.
+    if (key) await dispatchEmails({ key }).catch(() => undefined);
   } catch (error) {
-    logFailure("reset code", error);
-    const name = cognitoErrorName(error);
-    if (THROTTLED.has(name)) return { error: "tooMany" };
-    // No account, or an address not yet confirmed: the same answer as success.
-    if (!NO_RESET.has(name)) return { error: "unavailable" };
+    logFailure("reset link", error);
+    return { error: "unavailable" };
   }
   return { sent: true };
 }
 
-const NO_RESET = new Set(["UserNotFoundException", "InvalidParameterException", "NotAuthorizedException"]);
-
-/** Forgot password, part 2: the emailed code and her new password. */
+/**
+ * Forgot password, part 2, on /signin/reset: the signed link and her new
+ * password. The link works once: its use is recorded in the same transaction
+ * that sets the password, so a failed save leaves it usable.
+ */
 export async function resetPassword(
   _previous: SigninFormState,
   form: FormData,
 ): Promise<SigninFormState> {
-  if (!enabled()) return { error: "unavailable", sent: true };
-  const email = normaliseEmail(form.get("email"));
+  if (!enabled()) return { error: "unavailable" };
+  const link = readPasswordResetToken(form.get("token"));
+  if (!link) return { error: "link" };
   const ip = ipAddress();
-  if (attemptsBlocked({ email, ip })) return { error: "tooMany", sent: true };
+  if (attemptsBlocked({ email: link.sub, ip })) return { error: "tooMany" };
   noteAttempt(ip);
 
-  const code = cleanTotpCode(form.get("code"));
   const password = form.get("password");
   const confirm = form.get("confirm");
-  if (!looksLikeEmail(email) || !code) return { error: "code", sent: true };
-  if (typeof password !== "string" || typeof confirm !== "string") return { error: "weakPassword", sent: true };
-  if (password !== confirm) return { error: "passwordMismatch", sent: true };
-  if (passwordProblems(password).length > 0) return { error: "weakPassword", sent: true };
+  if (typeof password !== "string" || typeof confirm !== "string") return { error: "weakPassword" };
+  if (password !== confirm) return { error: "passwordMismatch" };
+  if (passwordProblems(password).length > 0) return { error: "weakPassword" };
 
   try {
-    await resetPasswordWithCode(email, code, password);
+    const fresh = await withService(async (db) => {
+      if (!(await markResetLinkUsed(db, link.nonce, link.sub))) return false;
+      await setMemberPassword(link.sub, password);
+      return true;
+    });
+    if (!fresh) return { error: "link" };
   } catch (error) {
     logFailure("reset", error);
     const name = cognitoErrorName(error);
-    if (THROTTLED.has(name)) return { error: "tooMany", sent: true };
-    if (name === "InvalidPasswordException") return { error: "weakPassword", sent: true };
-    if (["CodeMismatchException", "ExpiredCodeException", "UserNotFoundException"].includes(name)) {
-      noteFailure(email);
-      return { error: "code", sent: true };
-    }
-    return { error: "unavailable", sent: true };
+    if (THROTTLED.has(name)) return { error: "tooMany" };
+    if (name === "InvalidPasswordException") return { error: "weakPassword" };
+    // Her account is gone (in Cognito, or the row's foreign key refused it): the link is no good.
+    if (name === "UserNotFoundException" || (error as { code?: string }).code === "23503") return { error: "link" };
+    return { error: "unavailable" };
   }
+  // She opened the link from her inbox, so her address is hers.
+  await confirmMemberEmail(link.sub).catch((error) => logFailure("reset confirm", error));
   redirect("/signin?reset=1");
 }
 

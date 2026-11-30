@@ -5,8 +5,6 @@ import {
   AdminSetUserPasswordCommand,
   AdminUpdateUserAttributesCommand,
   AssociateSoftwareTokenCommand,
-  ConfirmForgotPasswordCommand,
-  ForgotPasswordCommand,
   CognitoIdentityProviderClient,
   InitiateAuthCommand,
   RespondToAuthChallengeCommand,
@@ -203,29 +201,14 @@ export async function confirmMemberEmail(sub: string): Promise<void> {
   );
 }
 
-/** Forgot password, part 1: Cognito emails her a code (when the account exists). */
-export async function sendPasswordResetCode(email: string): Promise<void> {
-  const { clientId, clientSecret } = cognitoConfig();
+/**
+ * Forgot password: her new password, set by our server once she has opened
+ * Mandi's own signed reset link. Cognito sends no email of its own.
+ */
+export async function setMemberPassword(sub: string, password: string): Promise<void> {
+  const { userPoolId } = cognitoConfig();
   await cognito().send(
-    new ForgotPasswordCommand({
-      ClientId: clientId,
-      Username: email,
-      SecretHash: secretHash(email, clientId, clientSecret),
-    }),
-  );
-}
-
-/** Forgot password, part 2: the code from that email and her new password. */
-export async function resetPasswordWithCode(email: string, code: string, password: string): Promise<void> {
-  const { clientId, clientSecret } = cognitoConfig();
-  await cognito().send(
-    new ConfirmForgotPasswordCommand({
-      ClientId: clientId,
-      Username: email,
-      ConfirmationCode: code,
-      Password: password,
-      SecretHash: secretHash(email, clientId, clientSecret),
-    }),
+    new AdminSetUserPasswordCommand({ UserPoolId: userPoolId, Username: sub, Password: password, Permanent: true }),
   );
 }
 

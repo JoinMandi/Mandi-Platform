@@ -9,9 +9,8 @@ import {
   confirmMemberEmail,
   createMemberAccount,
   deleteMemberAccount,
-  resetPasswordWithCode,
   secretHash,
-  sendPasswordResetCode,
+  setMemberPassword,
   startPasswordSignIn,
   verifyTotpAndFinish,
 } from "./cognito-native";
@@ -176,22 +175,15 @@ describe("her account (Stage 5)", () => {
     });
   });
 
-  it("sends and uses a reset code with a SECRET_HASH", async () => {
-    await sendPasswordResetCode("her@example.com");
-    await resetPasswordWithCode("her@example.com", "123456", "NewPassword12");
-    expect(sent[0].constructor.name).toBe("ForgotPasswordCommand");
+  it("sets her new password by her sub, with no Cognito email", async () => {
+    await setMemberPassword("uuid-9", "NewPassword12");
+    expect(sent).toHaveLength(1);
+    expect(sent[0].constructor.name).toBe("AdminSetUserPasswordCommand");
     expect(sent[0].input).toEqual({
-      ClientId: "client123",
-      Username: "her@example.com",
-      SecretHash: hash("her@example.com"),
-    });
-    expect(sent[1].constructor.name).toBe("ConfirmForgotPasswordCommand");
-    expect(sent[1].input).toEqual({
-      ClientId: "client123",
-      Username: "her@example.com",
-      ConfirmationCode: "123456",
+      UserPoolId: "af-south-1_pool",
+      Username: "uuid-9",
       Password: "NewPassword12",
-      SecretHash: hash("her@example.com"),
+      Permanent: true,
     });
   });
 });

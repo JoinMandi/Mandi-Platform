@@ -749,16 +749,18 @@
         "weakPassword": "Jou wagwoord moet ten minste 12 karakters hê, met 'n hoofletter, 'n kleinletter en 'n syfer.",
         "passwordMismatch": "Die twee wagwoorde pas nog nie bymekaar nie.",
         "unavailable": "Ons kon jou nie nou aanmeld nie. Probeer asseblief oor 'n oomblik weer.",
-        "email": "Kyk asseblief weer na jou e-posadres."
+        "email": "Kyk asseblief weer na jou e-posadres.",
+        "link": "Daardie skakel het verval of is reeds gebruik. Vra asseblief vir 'n nuwe een."
       },
       "forgotLink": "Wagwoord vergeet?",
       "forgotTitle": "Wagwoord vergeet?",
-      "forgotSend": "Stuur vir my 'n kode",
-      "forgotSentBody": "As daar 'n Mandi-rekening vir daardie e-pos is, het ons 'n 6-syferkode daarheen gestuur. Dit kan 'n minuut neem.",
-      "forgotCode": "Kode uit die e-pos",
+      "forgotSend": "Stuur vir my 'n skakel",
+      "forgotSentBody": "As daar 'n Mandi-rekening vir daardie e-pos is, het ons 'n skakel gestuur om 'n nuwe wagwoord te kies. Dit werk een keer, vir een uur. Dit kan 'n minuut neem.",
       "forgotSave": "Stoor my nuwe wagwoord",
       "forgotDone": "Jou nuwe wagwoord is gestoor. Meld asseblief aan.",
-      "forgotOtherEmail": "Gebruik 'n ander e-pos"
+      "resetTitle": "Kies 'n nuwe wagwoord",
+      "resetBody": "Ten minste 12 karakters, met 'n hoofletter, 'n kleinletter en 'n syfer.",
+      "forgotAgain": "Stuur vir my 'n nuwe skakel"
     }
   },
   "about": {
