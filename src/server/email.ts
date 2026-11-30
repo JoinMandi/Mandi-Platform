@@ -30,10 +30,28 @@ import {
   markEmailFailed,
   markEmailSent,
 } from "@/server/data/email-outbox";
-import { replyToAddress, type MailHeader, type Mailer } from "@/server/integrations/mailer";
+import { isPlainAddress, replyToAddress, type MailHeader, type Mailer } from "@/server/integrations/mailer";
 import { getMailer } from "@/server/integrations/ses-mailer";
 
 const LANGS = new Set<string>(["en", "af", "zu", "xh"]);
+
+/** Admin test sends go here by default. */
+export const DEFAULT_TEST_TO = "dev@joinmandi.com";
+
+export type TestRecipient = "dev" | "extra";
+
+/**
+ * Where an admin test send may go: dev@, and the one extra address in
+ * EMAIL_TEST_TO if it is a plain address. That address must be verified in SES:
+ * while SES is in sandbox mode, a send to anyone else is rejected.
+ */
+export function testRecipients(value: string | undefined = process.env.EMAIL_TEST_TO): { dev: string; extra: string | null } {
+  const extra = value?.trim();
+  return {
+    dev: DEFAULT_TEST_TO,
+    extra: extra && isPlainAddress(extra) && extra.toLowerCase() !== DEFAULT_TEST_TO ? extra : null,
+  };
+}
 
 /** Staging, where the logo is hosted, unless APP_URL says otherwise. */
 export const DEFAULT_EMAIL_ORIGIN = "https://staging.joinmandi.co.za";

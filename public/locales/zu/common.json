@@ -1009,8 +1009,8 @@
       "job": "Umsebenzi",
       "result": "Umphumela",
       "emailsTitle": "Izifanekiso zama-imeyili",
-      "emailsIntro": "I-imeyili ngayinye ebhodini lika-Evelien, enezinkambu eziyisampula, njengoba i-outbox iyithumela. Inkinobho ithumela ekhonjiswayo ku-dev@ kuphela. Ivaliwe ngaphandle uma i-SES_POC_ENABLED iyi-true.",
-      "emailsSend": "Thumela le ku-dev@",
+      "emailsIntro": "I-imeyili ngayinye ebhodini lika-Evelien, enezinkambu eziyisampula, njengoba i-outbox iyithumela. Inkinobho ithumela ekhonjiswayo ku-dev@, noma ekhelini elikwi-EMAIL_TEST_TO uma lisethiwe. Ivaliwe ngaphandle uma i-SES_POC_ENABLED iyi-true.",
+      "emailsSend": "Thumela le",
       "emailsError": "Ayikwazanga ukukhombisa le imeyili. Udinga i-akhawunti ye-admin ene-MFA.",
       "emailFrom": "Kusuka ku",
       "emailReplyTo": "Phendula ku",
@@ -1040,7 +1040,9 @@
         "af": "IsiBhunu",
         "zu": "isiZulu",
         "xh": "isiXhosa"
-      }
+      },
+      "emailSendTo": "Thumela ku",
+      "emailSentTo": "Ithunyelwe ku-{{to}}."
     }
   },
   "emailPreferences": {

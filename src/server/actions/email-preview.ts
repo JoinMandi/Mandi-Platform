@@ -8,7 +8,7 @@ import {
 } from "@/lib/domain/email-templates";
 import type { EmailPreview } from "@/lib/types/models";
 import { requireAdminAal2 } from "@/server/auth";
-import { emailContext } from "@/server/email";
+import { emailContext, testRecipients } from "@/server/email";
 import { fromHeader, replyToAddress } from "@/server/integrations/mailer";
 
 /**
@@ -30,6 +30,7 @@ export async function previewEmail(template: string, lang: string): Promise<Emai
     status: email.status,
     from: fromHeader(email.fromName),
     replyTo: replyToAddress(),
+    testTo: testRecipients(),
     subject: email.subject,
     preheader: email.preheader,
     html: email.html,

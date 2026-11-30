@@ -15,9 +15,9 @@
  * - Gmail's apps invert text and background-color but not background-image,
  *   which would leave light text on a light gradient. So in Gmail only
  *   (`u + .m-body`) the background images are dropped and Gmail inverts text
- *   and background together, which keeps the text readable. The pill
- *   button and step numbers sit on a light apricot fallback (under the
- *   gradient everywhere else), which inverts to a dark fill under light text.
+ *   and background together, which keeps the text readable. The banner,
+ *   pill button and step numbers are Mandi brown with cream text in Gmail
+ *   (light mode too: Gmail can't tell an email which mode it is in).
  *
  * Copy may carry **bold** and line breaks ("\n"). Everything else is escaped.
  */
@@ -32,15 +32,17 @@ export const COLOURS = {
   line: "#F6E0CC",
   footer: "#FFF9F1",
   white: "#FFFFFF",
-  /** Under the banner gradients; light, like the buttons', so Gmail's dark mode inverts them to dark. */
-  bannerSolid: "#FFD9A8",
-  thanksSolid: "#FFEDB8",
-  /** Under the button and step gradients; light so Gmail's dark mode inverts it to dark. */
-  buttonSolid: "#FFD9A8",
+  /** The board's orange under the banner, button and step gradients (Outlook shows the solid colour). */
+  bannerSolid: "#FFAA4F",
+  thanksSolid: "#FFD66B",
+  buttonSolid: "#FFAA4F",
   outline: "#F7A267",
   outlineText: "#A63A1F",
   card: "#FFF1CF",
   badge: "#FFFBF3",
+  /** Mandi brown: Gmail's banner, buttons and step numbers, with cream text. */
+  brown: "#673C33",
+  cream: "#FFFBF3",
 } as const;
 
 /** A flat colour as a gradient, so dark modes that recolour background-color leave it alone. */
@@ -81,9 +83,16 @@ const OUTLOOK_DARK = [
 /**
  * Gmail (its apps invert text and background-color in dark mode, never
  * background-image): drop the images so text and background invert together.
- * Gmail puts <u></u> just before the body, which is what `u + .m-body` finds.
+ * The orange banner, buttons and step numbers are mid-light and fall below AA
+ * once inverted, so they are Mandi brown with cream text in Gmail. Gmail puts
+ * <u></u> just before the body, which is what `u + .m-body` finds; Gmail has no
+ * dark-mode media query, so this applies in Gmail's light mode too.
  */
-const GMAIL_DARK = "u + .m-body .m-gi{background-image:none !important;}";
+const GMAIL_DARK = [
+  "u + .m-body .m-gi{background-image:none !important;}",
+  `u + .m-body .m-bg-banner,u + .m-body .m-bg-thanks,u + .m-body .m-bg-btn,u + .m-body .m-bg-step{background-color:${COLOURS.brown} !important;}`,
+  `u + .m-body .m-bg-btn a,u + .m-body .m-bg-step,u + .m-body .m-banner-label{color:${COLOURS.cream} !important;}`,
+].join("");
 
 export type Block =
   | { kind: "heading"; text: string }
@@ -234,7 +243,7 @@ export function renderLayoutHtml(e: LayoutEmail): string {
   const bannerGradient = e.banner.variant === "thanks" ? THANKS_GRADIENT : BANNER_GRADIENT;
   const bannerClass = e.banner.variant === "thanks" ? "m-bg-thanks" : "m-bg-banner";
   const label = e.banner.label
-    ? `<td align="right" valign="middle" class="m-ink" style="font-family:${FONT};font-size:13px;font-weight:700;line-height:1.3;color:${COLOURS.ink};">${escapeHtml(e.banner.label)}</td>`
+    ? `<td align="right" valign="middle" class="m-ink m-banner-label" style="font-family:${FONT};font-size:13px;font-weight:700;line-height:1.3;color:${COLOURS.ink};">${escapeHtml(e.banner.label)}</td>`
     : "";
   const footerParts = [
     ...(e.footer.lead ? [inlineHtml(e.footer.lead, COLOURS.soft)] : []),

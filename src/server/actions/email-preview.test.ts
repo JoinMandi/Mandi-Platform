@@ -58,13 +58,16 @@ describe("previewEmail", () => {
     });
     expect(p.html).toContain('src="https://staging.joinmandi.co.za/brand/mandi-v4-logo.png"');
     expect(p.text).toContain("In May 2027");
+    expect(p.testTo).toEqual({ dev: "dev@joinmandi.com", extra: null });
   });
 
   it("shows the Afrikaans as machine-drafted, and EMAIL_REPLY_TO as the reply address", async () => {
     vi.stubEnv("EMAIL_REPLY_TO", "team@joinmandi.com");
+    vi.stubEnv("EMAIL_TEST_TO", "busi@joinmandi.com");
     signIn("admin", true);
     const p = await previewEmail("welcome", "af");
     expect(p).toMatchObject({ written: "af", status: "machine-drafted", replyTo: "team@joinmandi.com" });
+    expect(p.testTo).toEqual({ dev: "dev@joinmandi.com", extra: "busi@joinmandi.com" });
   });
 
   it("refuses an unknown template or language", async () => {
