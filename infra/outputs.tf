@@ -50,6 +50,10 @@ output "cron_secret_arn" {
   value = aws_secretsmanager_secret.cron.arn
 }
 
+output "paystack_secret_arn" {
+  value = aws_secretsmanager_secret.paystack.arn
+}
+
 output "cron_trigger_function" {
   value = aws_lambda_function.cron_trigger.function_name
 }

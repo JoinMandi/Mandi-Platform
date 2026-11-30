@@ -81,6 +81,13 @@ data "aws_iam_policy_document" "instance" {
     resources = [aws_secretsmanager_secret.cron.arn]
   }
 
+  # Paystack test key and plan code (infra/payments.tf).
+  statement {
+    sid       = "ReadPaystackSecret"
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = [aws_secretsmanager_secret.paystack.arn]
+  }
+
   # seed-staff runs on the instance; staging test accounts are synthetic.
   statement {
     sid = "StaffAccounts"
