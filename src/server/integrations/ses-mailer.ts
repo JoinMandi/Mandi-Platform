@@ -3,12 +3,14 @@
  * server only (the same way the app already talks to S3 and Cognito).
  * Credentials come from the default chain: the instance role on staging.
  *
- * Plain text only. The custom MAIL FROM domain (mail.joinmandi.com) and the
+ * HTML with a plain-text part. The display name is per template; the address
+ * is always MAIL_FROM_ADDRESS, so the IAM ses:FromAddress condition holds. No
+ * open or click tracking is asked for here. The custom MAIL FROM domain (mail.joinmandi.com) and the
  * default configuration set are attached to the joinmandi.com identity in SES,
  * not set per message.
  */
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
-import { MAIL_FROM, redactAddresses, type Mailer, type OutgoingEmail, type SendResult } from "@/server/integrations/mailer";
+import { fromHeader, redactAddresses, type Mailer, type OutgoingEmail, type SendResult } from "@/server/integrations/mailer";
 
 export const SES_REGION = "af-south-1";
 
@@ -25,12 +27,19 @@ export function createSesMailer(send: SESv2Client["send"] = (cmd) => ses().send(
       try {
         const out = await send(
           new SendEmailCommand({
-            FromEmailAddress: MAIL_FROM,
+            FromEmailAddress: fromHeader(email.fromName),
             Destination: { ToAddresses: [email.to] },
+            ...(email.replyTo ? { ReplyToAddresses: [email.replyTo] } : {}),
             Content: {
               Simple: {
                 Subject: { Data: email.subject, Charset: "UTF-8" },
-                Body: { Text: { Data: email.text, Charset: "UTF-8" } },
+                Body: {
+                  Text: { Data: email.text, Charset: "UTF-8" },
+                  ...(email.html ? { Html: { Data: email.html, Charset: "UTF-8" } } : {}),
+                },
+                ...(email.headers?.length
+                  ? { Headers: email.headers.map((h) => ({ Name: h.name, Value: h.value })) }
+                  : {}),
               },
             },
           }),

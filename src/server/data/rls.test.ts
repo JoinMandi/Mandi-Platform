@@ -507,6 +507,101 @@ describe.skipIf(!ownerUrl)("email outbox and job runs", () => {
     expect(row).toEqual({ status: "failed", to_address: null, last_error: "MessageRejected" });
   });
 
+  const meet = {
+    doctorName: "Naidoo",
+    doctorFullName: "Priya Naidoo",
+    town: "Durbanville",
+    doctorLanguages: "English",
+    doctorIntro: "I have worked with women in midlife for twelve years.",
+    feeFrom: "650",
+    bookingUrl: "https://calendly.com/mandi-naidoo/30min",
+  };
+
+  it("2c.4: a sent row has its address and params cleared", async () => {
+    await owner!.query("truncate table web.email_outbox restart identity");
+    await asService((c) => enqueueEmail(c, { ...pending("rls:params"), template: "meet-doctor", params: meet }));
+    expect((await owner!.query("select params from web.email_outbox")).rows[0].params).toEqual(meet);
+
+    const sent: { fromName?: string; html?: string }[] = [];
+    const deps = {
+      mailer: {
+        send: async (email: { fromName?: string; html?: string }) => {
+          sent.push(email);
+          return { ok: true as const, messageId: "m-2c" };
+        },
+      },
+      service: asService as never,
+    };
+    expect(await dispatchEmails({}, deps)).toEqual({ claimed: 1, sent: 1, retry: 0, failed: 0 });
+    expect(sent[0].fromName).toBe("Hermi at Mandi");
+    expect(sent[0].html).toContain("Dr Priya Naidoo");
+    const row = (await owner!.query("select status, to_address, params from web.email_outbox")).rows[0];
+    expect(row).toEqual({ status: "sent", to_address: null, params: null });
+  });
+
+  it("2c.4: a row that finally fails has its address and params cleared", async () => {
+    await owner!.query("truncate table web.email_outbox restart identity");
+    await asService((c) => enqueueEmail(c, { ...pending("rls:params-fail"), template: "meet-doctor", params: meet }));
+    await owner!.query("update web.email_outbox set attempts = 4");
+    const deps = {
+      mailer: { send: async () => ({ ok: false as const, code: "MessageRejected" }) },
+      service: asService as never,
+    };
+    expect(await dispatchEmails({}, deps)).toEqual({ claimed: 1, sent: 0, retry: 0, failed: 1 });
+    const row = (await owner!.query("select status, to_address, params from web.email_outbox")).rows[0];
+    expect(row).toEqual({ status: "failed", to_address: null, params: null });
+  });
+
+  it("2c.4: a stored row with a health-looking field is never sent, and is cleared", async () => {
+    await owner!.query("truncate table web.email_outbox restart identity");
+    // Written past the domain check on purpose, as a bad caller might.
+    await owner!.query(
+      "insert into web.email_outbox (idempotency_key, template, to_address, params) values ('rls:bad','meet-doctor','her@example.test',$1::jsonb)",
+      [JSON.stringify({ ...meet, score: "64" })],
+    );
+    let sends = 0;
+    const deps = {
+      mailer: { send: async () => (sends++, { ok: true as const, messageId: "never" }) },
+      service: asService as never,
+    };
+    expect(await dispatchEmails({}, deps)).toEqual({ claimed: 1, sent: 0, retry: 0, failed: 1 });
+    expect(sends).toBe(0);
+    const row = (await owner!.query("select status, to_address, params, last_error from web.email_outbox")).rows[0];
+    expect(row).toEqual({ status: "failed", to_address: null, params: null, last_error: "InvalidParams" });
+  });
+
+  it("the table refuses a sent or failed row that still holds params, and params that aren't an object", async () => {
+    await owner!.query("truncate table web.email_outbox restart identity");
+    await expect(
+      owner!.query(
+        `insert into web.email_outbox (idempotency_key, template, status, params) values ('rls:kept','results','sent','{"joinUrl":"x"}')`,
+      ),
+    ).rejects.toThrow(/email_outbox_params_cleared/);
+    await expect(
+      owner!.query(
+        `insert into web.email_outbox (idempotency_key, template, to_address, params) values ('rls:arr','results','a@b.c','["x"]')`,
+      ),
+    ).rejects.toThrow(/email_outbox_params_object/);
+    await expect(
+      owner!.query(`insert into web.email_outbox (idempotency_key, template, to_address) values ('rls:t','score-report','a@b.c')`),
+    ).rejects.toThrow(/email_outbox_template_check/);
+  });
+
+  it("an anonymous caller can queue a row with params but still cannot read any back", async () => {
+    await owner!.query("truncate table web.email_outbox restart identity");
+    const c = client(appUrl);
+    await c.connect();
+    try {
+      await c.query("select set_config('app.user_id', '', false), set_config('app.user_role', '', false)");
+      expect(
+        await enqueueEmail(c, { ...pending("rls:anon-params"), template: "results", params: { joinUrl: "https://staging.joinmandi.co.za/join" } }),
+      ).toBe(true);
+      await expect(c.query("select params from web.email_outbox")).rejects.toThrow(/permission denied/);
+    } finally {
+      await c.end();
+    }
+  });
+
   it("the service role records job runs and /admin/checks shows template, status, job, result and time only", async () => {
     const id = await asService((c) => startJobRun(c, "sweep"));
     await asService((c) => finishJobRun(c, id, "ok", { sent: 1 }));

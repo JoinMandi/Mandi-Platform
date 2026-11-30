@@ -1016,18 +1016,54 @@
       "priceGroup": "Price group",
       "yes": "Yes",
       "no": "No",
-      "sesTitle": "Test email",
-      "sesIntro": "Sends one plain email to Busi through Amazon SES. Off unless SES_POC_ENABLED is true.",
-      "sesSend": "Send test email",
       "sesSending": "Sending…",
-      "sesSent": "Sent. Check Busi's inbox.",
+      "sesSent": "Sent. Check the dev@ inbox.",
       "sesOff": "Email sending is switched off.",
       "sesFailed": "That didn't send. Check the app logs.",
       "outbox": "Email outbox",
       "template": "Template",
       "jobRuns": "Job runs",
       "job": "Job",
-      "result": "Result"
+      "result": "Result",
+      "emailsTitle": "Email templates",
+      "emailsIntro": "Each email from Evelien's board, with sample fields, as the outbox sends it. The button sends the one shown to dev@ only. Off unless SES_POC_ENABLED is true.",
+      "emailsSend": "Send this one to dev@",
+      "emailsError": "Could not show this email. You need an admin account with MFA.",
+      "emailFrom": "From",
+      "emailReplyTo": "Reply-To",
+      "emailSubject": "Subject",
+      "emailPreheader": "Preview line",
+      "emailStatus": "Translation",
+      "emailText": "Plain-text part",
+      "emailStatusValue": {
+        "written": "As written",
+        "machine-drafted": "Machine-drafted, waiting for the translator",
+        "english-only": "English only (Hermi writes it)",
+        "fallback": "Falls back to English"
+      },
+      "emailTemplate": {
+        "ses-test": "SES test",
+        "blanket-kept": "Blanket kept (exhibition)",
+        "results": "Your results",
+        "welcome": "Welcome and confirm your email",
+        "meet-doctor": "Meet your doctor",
+        "reminder-offer": "Reminder offer",
+        "checkin-6week": "Six-week check-in",
+        "checkin-4month": "Four-month check-in",
+        "thank-you": "Thank you"
+      },
+      "emailLang": {
+        "en": "English",
+        "af": "Afrikaans",
+        "zu": "isiZulu",
+        "xh": "isiXhosa"
+      }
     }
+  },
+  "emailPreferences": {
+    "title": "What we send you",
+    "body": "Soon you'll be able to choose here which emails and reminders Mandi sends you.",
+    "how": "Until then, reply to any of our emails, or write to hello@joinmandi.com, and we'll stop them for you.",
+    "back": "Back to Mandi"
   }
 }

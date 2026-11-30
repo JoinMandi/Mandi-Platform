@@ -390,6 +390,11 @@ export interface EmailOutboxRow {
   language_code: EmailLanguage;
   /** Cleared once the row is sent or has finally failed. */
   to_address: string | null;
+  /**
+   * The template's allowlisted fields (src/lib/domain/email-fields.ts), never
+   * health data. Cleared with the address. Never logged.
+   */
+  params: Record<string, string> | null;
   status: EmailOutboxStatus;
   attempts: number;
   /** AWS error code only, never the message. */

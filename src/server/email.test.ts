@@ -5,9 +5,10 @@ import { describe, expect, it, vi } from "vitest";
 type Row = {
   id: number;
   idempotency_key: string;
-  template: "ses-test" | "blanket-kept";
+  template: string;
   language_code: string;
   to_address: string | null;
+  params?: Record<string, string> | null;
   status: string;
   attempts: number;
   last_error?: string;
@@ -32,10 +33,14 @@ vi.mock("@/server/data/email-outbox", () => ({
   },
   markEmailSent: async (_db: unknown, id: number) => {
     const r = h.rows.find((x) => x.id === id)!;
-    if (r.status === "sending") Object.assign(r, { status: "sent", to_address: null });
+    if (r.status === "sending") Object.assign(r, { status: "sent", to_address: null, params: null });
   },
-  markEmailFailed: async (_db: unknown, id: number, code: string) => {
+  markEmailFailed: async (_db: unknown, id: number, code: string, opts: { final?: boolean } = {}) => {
     const r = h.rows.find((x) => x.id === id)!;
+    if (opts.final) {
+      Object.assign(r, { status: "failed", to_address: null, params: null, last_error: code });
+      return "failed";
+    }
     Object.assign(r, { status: "pending", last_error: code });
     return "retry";
   },
@@ -44,10 +49,14 @@ vi.mock("@/server/db/withUser", () => ({ withService: (fn: (db: unknown) => unkn
 vi.mock("@/server/integrations/ses-mailer", () => ({ getMailer: () => ({ send: vi.fn() }) }));
 
 import { dispatchEmails, queueEmail } from "./email";
+import { EmailParamsError } from "@/lib/domain/email-fields";
+import type { OutgoingEmail } from "@/server/integrations/mailer";
+
+const origin = "https://staging.joinmandi.co.za";
 
 function fakeMailer(ok = true) {
   return {
-    send: vi.fn(async (_email: { to: string; subject: string; text: string }) =>
+    send: vi.fn(async (_email: OutgoingEmail) =>
       ok ? ({ ok: true, messageId: "m" } as const) : ({ ok: false, code: "Throttling" } as const),
     ),
   };
@@ -95,5 +104,92 @@ describe("dispatchEmails", () => {
     expect(mailer.send).toHaveBeenCalledTimes(1);
     expect(mailer.send.mock.calls[0][0].to).toBe("b@x.co");
     expect(h.rows[0].status).toBe("pending");
+  });
+});
+
+describe("Stage 2c: fields, layout and headers", () => {
+  const meet = {
+    doctorName: "Naidoo",
+    doctorFullName: "Priya Naidoo",
+    town: "Durbanville",
+    doctorLanguages: "English",
+    doctorIntro: "I have worked with women in midlife for twelve years.",
+    feeFrom: "650",
+    bookingUrl: "https://calendly.com/mandi-naidoo/30min",
+  };
+
+  it("refuses to queue an unknown or health-looking field", async () => {
+    h.rows = [];
+    vi.stubEnv("APP_URL", origin);
+    await expect(
+      queueEmail({} as never, { key: "x1", template: "meet-doctor", lang: "en", to: "a@x.co", params: { ...meet, score: "64" } }),
+    ).rejects.toThrow(EmailParamsError);
+    await expect(
+      queueEmail({} as never, { key: "x2", template: "meet-doctor", lang: "en", to: "a@x.co", params: { ...meet, town: "Night sweats" } }),
+    ).rejects.toThrow(EmailParamsError);
+    expect(h.rows).toHaveLength(0);
+    vi.unstubAllEnvs();
+  });
+
+  it("check 2c.4: sends HTML and text with the sender name, Reply-To and List-Unsubscribe, then clears address and params", async () => {
+    h.rows = [];
+    vi.stubEnv("APP_URL", origin);
+    await queueEmail({} as never, { key: "m1", template: "meet-doctor", lang: "en", to: "her@x.co", params: meet });
+    expect(h.rows[0].params).toEqual(meet);
+    const mailer = fakeMailer();
+    expect(await dispatchEmails({}, { mailer, service })).toEqual({ claimed: 1, sent: 1, retry: 0, failed: 0 });
+    const sent = mailer.send.mock.calls[0][0];
+    expect(sent).toMatchObject({
+      to: "her@x.co",
+      fromName: "Hermi at Mandi",
+      replyTo: "hello@joinmandi.com",
+      subject: "Meet your Mandi doctor, Dr Naidoo",
+    });
+    expect(sent.html).toContain("<!DOCTYPE html>");
+    expect(sent.text).toContain("I'm Hermi from Mandi. I've matched you with Dr Priya Naidoo");
+    expect(sent.headers).toEqual([
+      {
+        name: "List-Unsubscribe",
+        value: `<mailto:hello@joinmandi.com?subject=Stop%20these%20emails>, <${origin}/email-preferences>`,
+      },
+    ]);
+    expect(h.rows[0]).toMatchObject({ status: "sent", to_address: null, params: null });
+    vi.unstubAllEnvs();
+  });
+
+  it("takes Reply-To from EMAIL_REPLY_TO", async () => {
+    h.rows = [];
+    vi.stubEnv("EMAIL_REPLY_TO", "team@joinmandi.com");
+    await queueEmail({} as never, { key: "r1", template: "ses-test", lang: "en", to: "a@x.co" });
+    const mailer = fakeMailer();
+    await dispatchEmails({}, { mailer, service });
+    expect(mailer.send.mock.calls[0][0].replyTo).toBe("team@joinmandi.com");
+    vi.unstubAllEnvs();
+  });
+
+  it("a row whose fields can't render fails at once, cleared, and nothing of it is logged", async () => {
+    h.rows = [
+      {
+        id: 1,
+        idempotency_key: "bad",
+        template: "meet-doctor",
+        language_code: "en",
+        to_address: "her@x.co",
+        params: { ...meet, doctorIntro: "We will talk about your HRT dose." },
+        status: "pending",
+        attempts: 0,
+      },
+    ];
+    const spies = [vi.spyOn(console, "error"), vi.spyOn(console, "log"), vi.spyOn(console, "warn")].map((s) =>
+      s.mockImplementation(() => {}),
+    );
+    const mailer = fakeMailer();
+    expect(await dispatchEmails({}, { mailer, service })).toEqual({ claimed: 1, sent: 0, retry: 0, failed: 1 });
+    expect(mailer.send).not.toHaveBeenCalled();
+    expect(h.rows[0]).toMatchObject({ status: "failed", to_address: null, params: null, last_error: "InvalidParams" });
+    const logged = spies.flatMap((s) => s.mock.calls.flat()).join(" ");
+    expect(logged).not.toContain("HRT");
+    expect(logged).not.toContain("her@x.co");
+    spies.forEach((s) => s.mockRestore());
   });
 });

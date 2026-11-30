@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import SesTestEmail from "@/components/admin/SesTestEmail";
+import EmailTemplates from "@/components/admin/EmailTemplates";
 import { fetchAdminChecks } from "@/server/actions/admin-checks";
 import type { AdminChecks } from "@/lib/types/models";
 
@@ -49,7 +49,7 @@ export default function AdminChecksPage() {
       <p className="mt-1 max-w-2xl text-sm text-brown-soft">{t("admin.checks.intro")}</p>
 
       <div className="mt-8">
-        <SesTestEmail />
+        <EmailTemplates />
       </div>
 
       {state.kind === "loading" && (

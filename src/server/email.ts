@@ -2,15 +2,26 @@
  * Email, through the outbox. Server only.
  *
  * - `queueEmail` runs inside the caller's transaction, beside the change that
- *   needs the email, so the email is queued only if that change commits.
- * - `dispatchEmails` (the sweep job) claims pending rows, sends each through
- *   the mailer port once, and marks it sent. Claiming commits before sending,
- *   so a second sweep can't pick the same row up.
+ *   needs the email, so the email is queued only if that change commits. It
+ *   checks the template's fields first and throws EmailParamsError (fields and
+ *   reasons only) if any is unknown, missing or looks like health data.
+ * - `dispatchEmails` (the sweep job) claims pending rows, renders each (the
+ *   fields are checked again), sends it through the mailer port once, and
+ *   marks it sent. Claiming commits before sending, so a second sweep can't
+ *   pick the same row up. Sent or finally failed, the address and fields are
+ *   cleared.
  *
- * Templates take only a language (src/lib/domain/email-templates.ts): no
- * score, symptom or medicine can reach an email.
+ * Fields are never logged: not here, not in the mailer.
  */
-import { renderEmail, type EmailLanguage, type EmailTemplate } from "@/lib/domain/email-templates";
+import {
+  renderEmail,
+  type EmailContext,
+  type EmailLanguage,
+  type EmailTemplate,
+  type RenderedEmail,
+  TEMPLATE_FIELDS,
+} from "@/lib/domain/email-templates";
+import { assertFields, EmailParamsError, type EmailParams } from "@/lib/domain/email-fields";
 import type { Db } from "@/server/db/pool";
 import { withService } from "@/server/db/withUser";
 import {
@@ -19,21 +30,41 @@ import {
   markEmailFailed,
   markEmailSent,
 } from "@/server/data/email-outbox";
-import type { Mailer } from "@/server/integrations/mailer";
+import { replyToAddress, type MailHeader, type Mailer } from "@/server/integrations/mailer";
 import { getMailer } from "@/server/integrations/ses-mailer";
 
 const LANGS = new Set<string>(["en", "af", "zu", "xh"]);
 
-export function queueEmail(
+/** Staging, where the logo is hosted, unless APP_URL says otherwise. */
+export const DEFAULT_EMAIL_ORIGIN = "https://staging.joinmandi.co.za";
+
+export function emailContext(): EmailContext {
+  const origin = (process.env.APP_URL?.trim() || DEFAULT_EMAIL_ORIGIN).replace(/\/$/, "");
+  return { origin };
+}
+
+/**
+ * List-Unsubscribe: a reply to the shared mailbox (a person stops them) and
+ * the preferences page. No List-Unsubscribe-Post: one-click needs Stage 8's
+ * My reminders to actually stop anything.
+ */
+export function unsubscribeHeaders(email: RenderedEmail, replyTo: string): MailHeader[] {
+  const mailto = `mailto:${replyTo}?subject=${encodeURIComponent("Stop these emails")}`;
+  return [{ name: "List-Unsubscribe", value: `<${mailto}>, <${email.unsubscribeUrl}>` }];
+}
+
+export async function queueEmail(
   db: Db,
-  args: { key: string; template: EmailTemplate; lang: string | null; to: string },
+  args: { key: string; template: EmailTemplate; lang: string | null; to: string; params?: EmailParams },
 ): Promise<boolean> {
   const lang = (args.lang && LANGS.has(args.lang) ? args.lang : "en") as EmailLanguage;
+  const params = assertFields(TEMPLATE_FIELDS[args.template], args.params ?? {}, emailContext());
   return enqueueEmail(db, {
     idempotency_key: args.key,
     template: args.template,
     language_code: lang,
     to_address: args.to,
+    params,
   });
 }
 
@@ -59,6 +90,8 @@ export async function dispatchEmails(
 ): Promise<DispatchResult> {
   const mailer = deps.mailer ?? getMailer();
   const service = deps.service ?? withService;
+  const ctx = emailContext();
+  const replyTo = replyToAddress();
   const result: DispatchResult = { claimed: 0, sent: 0, retry: 0, failed: 0 };
 
   while (result.claimed < MAX_PER_RUN) {
@@ -69,9 +102,28 @@ export async function dispatchEmails(
     result.claimed += batch.length;
 
     for (const row of batch) {
-      const email = renderEmail(row.template, row.language_code);
+      let email: RenderedEmail;
+      try {
+        email = renderEmail(row.template, row.language_code, row.params ?? {}, ctx);
+      } catch (err) {
+        // A row that can't render never will: stop it now and clear it. The
+        // error is ours (fields and reasons), but nothing of it is logged.
+        const code = err instanceof EmailParamsError ? "InvalidParams" : "RenderFailed";
+        const outcome = await service((db) => markEmailFailed(db, row.id, code, { final: true }));
+        result[outcome]++;
+        continue;
+      }
+
       const sent = row.to_address
-        ? await mailer.send({ to: row.to_address, subject: email.subject, text: email.text })
+        ? await mailer.send({
+            to: row.to_address,
+            fromName: email.fromName,
+            replyTo,
+            subject: email.subject,
+            text: email.text,
+            html: email.html,
+            headers: unsubscribeHeaders(email, replyTo),
+          })
         : ({ ok: false, code: "NoAddress" } as const);
 
       if (sent.ok) {

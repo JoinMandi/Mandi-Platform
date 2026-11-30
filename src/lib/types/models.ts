@@ -57,3 +57,19 @@ export type AdminChecks = {
   outbox: OutboxCheckRow[];
   jobRuns: JobRunCheckRow[];
 };
+
+/** /admin/checks email preview: one template rendered with sample fields. */
+export type EmailPreview = {
+  template: string;
+  /** The language asked for, and the one it is written in. */
+  lang: string;
+  written: string;
+  /** written | machine-drafted | english-only | fallback */
+  status: string;
+  from: string;
+  replyTo: string;
+  subject: string;
+  preheader: string;
+  html: string;
+  text: string;
+};
