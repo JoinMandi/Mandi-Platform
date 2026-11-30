@@ -582,7 +582,31 @@
     "print": "Printa / gcina njenge-PDF",
     "summaryTitle": "Isifinyezo sami sikadokotela",
     "summaryNote": "Kuzibikile ngokwakho ngomphenyo we-Mandi wemibuzo engu-56. Akusona isiqondiso sokuxilonga.",
-    "resultsDate": "Umphumela wakho"
+    "resultsDate": "Umphumela wakho",
+    "articles": {
+      "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4).",
+      "lead": "Uthe lokhu kunzima kakhulu kakhulu. Funda kabanzi:",
+      "title": "{{symptom}}: okungasiza",
+      "soon": "Kuyeza maduze"
+    },
+    "emailForm": {
+      "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4). C6 wording: bump C6's version when this changes.",
+      "emailLabel": "I-imeyili yakho",
+      "emailHint": "Imiphumela yakho iya kuleli kheli kuphela.",
+      "tickSend": "Thumela i-PDF yemiphumela yami kuleli kheli. Ngiyazi ukuthi inezimpendulo zami.",
+      "tickHear": "UMandi angangithumelela ama-imeyili mayelana nemiphumela yami nokujoyina uMandi. Ngingakumisa lokhu noma nini.",
+      "sending": "Kuyathunyelwa…",
+      "sentTitle": "Imiphumela yakho isendleleni",
+      "sentBody": "Bheka ebhokisini lakho le-imeyili emizuzwini embalwa. Uma ingekho, bheka kufolda ye-spam.",
+      "error": {
+        "ticks": "Sicela umake womabili amabhokisi ukuze sikwazi ukuyithumela.",
+        "email": "Sicela uhlole ikheli lakho le-imeyili.",
+        "answers": "Asizitholanga izimpendulo zakho kule divayisi. Sicela uphendule imibuzo futhi.",
+        "visitor": "Asiyitholanga indawo yakho kuhlelo lokuhlola. Sicela uqale kabusha kusukela ekuqaleni.",
+        "limit": "Sesiyithumele imiphumela yakho izikhathi ezimbalwa namuhla. Sicela uzame futhi kusasa.",
+        "failed": "Asikwazanga ukuyithumela manje. Sicela uzame futhi maduze."
+      }
+    }
   },
   "nav": {
     "gather": "Hlangana",
@@ -997,6 +1021,7 @@
       "step": "Isinyathelo",
       "fromStep": "Kusuka esinyathelweni",
       "priceGroup": "Iqembu lentengo",
+      "reason": "Isizathu",
       "yes": "Yebo",
       "no": "Cha",
       "sesSending": "Iyathumela…",
@@ -1050,5 +1075,82 @@
     "body": "Maduze uzokwazi ukukhetha lapha ukuthi yimaphi ama-imeyili nezikhumbuzo uMandi akuthumelela zona.",
     "how": "Kuze kube yileso sikhathi, phendula noma iyiphi i-imeyili yethu, noma ubhalele ku-hello@joinmandi.com, sizozimisa.",
     "back": "Buyela kuMandi"
+  },
+  "articles": {
+    "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4).",
+    "eyebrow": "Isihloko sikaMandi",
+    "soonTitle": "Sisabhala lesi sihloko",
+    "soonBody": "Odokotela bakaMandi babhala lesi sihloko manje. Sizoba lapha maduze.",
+    "back": "Buyela emiphumeleni yami"
+  },
+  "join": {
+    "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4). Only the language check is in isiZulu: from the paywall on, Mandi is in English or Afrikaans.",
+    "language": {
+      "title": "Singaqhubeka ngaluphi ulimi?",
+      "sub": "Kusukela lapha, uMandi usesiNgisini noma isiBhunu okwamanje.",
+      "comingSoon": "Kuyeza maduze",
+      "note": "Imiphumela yakho ihlala ngolimi lwakho. Izinyathelo ezimbalwa zisesiNgisini kuphela okwamanje: ikhasi lokukhokha, ikhalenda yokubhuka nemiyalezo yayo, ne-Teams.",
+      "continue": "Qhubeka"
+    }
+  },
+  "pdf": {
+    "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4).",
+    "title": "Imiphumela yami kaMandi",
+    "footer": "Mandi · joinmandi.com · {{date}} · Akukona ukuxilongwa. Uma usenkingeni: SADAG 0800 567 567",
+    "blanket": {
+      "eyebrow": "Ikhasi 1 · Ingubo yakho",
+      "title": "Ingubo yami kaMandi",
+      "notDiagnosis": "Akukona ukuxilongwa. Kuyindawo enhle yokuqala ingxoxo.",
+      "caption": "Isitebhe esisodwa sempendulo ngayinye. Izitebhe ezimnyama kakhulu yilapho izimpawu zisinda khona kakhulu. Uma uphendula futhi, izitebhe ezithuthukayo ziba zigolide."
+    },
+    "doctor": {
+      "eyebrow": "Ikhasi 2 · Kadokotela wakho",
+      "title": "Isifinyezo sikadokotela wami",
+      "intro": "Kulungiswe ngemibuzo engu-56 kaMandi mayelana nokunqamuka kokuya esikhathini ngomhla ka-{{date}}. Kubikwe nguye uqobo; akukona ukuxilongwa.",
+      "age": "Iminyaka",
+      "periods": "Ukuya esikhathini",
+      "score": "I-MenoScore",
+      "areas": "Izindawo ezinzima kakhulu",
+      "symptomsTitle": "Okusinda kakhulu",
+      "none": "Akukho phawu olumakwe ngokuthi kakhulu noma kakhulu kakhulu.",
+      "note": "Uphawu ngalunye lukalwe kusukela ku-nhlobo cha kuya ku-kakhulu kakhulu. UMandi akakona ukuxilongwa noma esikhundleni sokunakekelwa ngudokotela."
+    },
+    "guidance": {
+      "eyebrow": "Ikhasi 3 · Isiqondiso",
+      "title": "Ingxoxo yami nodokotela wami",
+      "intro": "Wena nodokotela wakho nifuna into efanayo: ukuthi uphinde uzizwe unguwe. Lawa manothi akusiza ukuthi usebenzise kahle isikhathi senu ndawonye.",
+      "bringTitle": "Ngaphambi kokuba uhambe",
+      "bring1": "Le PDF, iphrintiwe noma isefonini yakho",
+      "bring2": "Imithi yakho nezithasiselo, noma izithombe zamabhokisi",
+      "bring3": "Usuku owagcina ngalo ukuya esikhathini, cishe kulungile",
+      "bring4": "Iminyaka umama wakho ayeneminyaka ngayo lapho eqeda ukuya esikhathini, uma ungambuza",
+      "sayTitle": "Izinto ezintathu zokuzisho ngokuzwakalayo",
+      "say1": "Engicabanga ukuthi kwenzekani",
+      "say2": "Indlela engathanda ukuthi sikwelaphe ngayo, ndawonye",
+      "say3": "Okubaluleke kakhulu kimi manje",
+      "askTitle": "Imibuzo ongayibuza",
+      "ask1": "Kungaba ngamahomoni yini, ngisho noma ukuhlolwa kwegazi kwakujwayelekile?",
+      "ask2": "Yiziphi izinketho zami, nge-HRT nangaphandle kwayo?",
+      "ask3": "Yiziphi izinzuzo nezingozi kumuntu onjengami?",
+      "ask4": "Kufanele sihlole nini ukuthi kuhamba kanjani?",
+      "ask5": "Ungangisiza ukufaka isicelo kusikimu sami sezokwelapha? Likhona ifomu?"
+    },
+    "asks": {
+      "eyebrow": "Ikhasi 4 · Isiqondiso",
+      "title": "Lokho udokotela wakho angakubuza khona",
+      "mayAskTitle": "Zilungiselele",
+      "mayAsk1": "Ukuya kwakho esikhathini kwaqala nini ukushintsha, futhi wagcina nini?",
+      "mayAsk2": "Yiziphi izimpawu ezikuhlupha kakhulu, futhi kusukela nini?",
+      "mayAsk3": "Yimiphi imithi, izithasiselo noma amahomoni owasebenzisayo?",
+      "mayAsk4": "Ukhona emndenini wakho owake waba nomdlavuza webele, amahlule egazi noma isifo senhliziyo?",
+      "mayAsk5": "Uyabhema, futhi uphuza utshwala obungakanani?",
+      "afterTitle": "Ngemuva kokubonana nodokotela",
+      "after1": "Bhala phansi lokho enivumelene ngakho, nokuthi nizohlola nini ukuthi kuhamba kanjani.",
+      "after2": "Buza ukuthi ungafaka kanjani isicelo kusikimu sakho sezokwelapha.",
+      "after3": "Phendula imibuzo kaMandi futhi emavikini ayisithupha bese uqhathanisa izingubo zakho.",
+      "notRightTitle": "Uma kungazizwa kulungile",
+      "notRightBody": "Uzizwa uphuthunyiswa? “Lokhu kubalulekile kimi. Singabheka isithombe sonke?” Utshelwa ukuthi yiminyaka yakho nje? “Kuthinta impilo yami. Yini esingayenza?” Ungahlala ucela umbono wesibili."
+    },
+    "crisis": "Uma usengozini, shayela u-112. I-SADAG, noma nini: 0800 567 567."
   }
 }

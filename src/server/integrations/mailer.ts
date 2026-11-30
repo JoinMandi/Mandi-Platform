@@ -47,6 +47,12 @@ export interface MailHeader {
   value: string;
 }
 
+export interface MailAttachment {
+  filename: string;
+  contentType: string;
+  content: Uint8Array;
+}
+
 export interface OutgoingEmail {
   to: string;
   subject: string;
@@ -56,6 +62,8 @@ export interface OutgoingEmail {
   fromName?: string;
   replyTo?: string;
   headers?: MailHeader[];
+  /** Files to attach (the results PDF). Never logged. */
+  attachments?: MailAttachment[];
 }
 
 export type SendResult =

@@ -52,23 +52,26 @@ export async function startRun(): Promise<string | null> {
 
 /**
  * Upserts one answer. Refused unless the run's visitor has C1.
- * Best-effort: local progress remains authoritative.
+ * Best-effort: local progress remains authoritative. True when the answer is
+ * stored, or can never be (the run is gone or already submitted), so the
+ * device stops retrying it; false when it should be sent again later.
  */
 export async function saveRunAnswer(
   token: string,
   questionKey: string,
   answer: unknown,
-): Promise<void> {
-  if (!token) return;
+): Promise<boolean> {
+  if (!token) return true;
   try {
-    await withService(async (db) => {
+    return await withService(async (db) => {
       const questionnaireRun = await findRunByToken(db, token);
-      if (!questionnaireRun || questionnaireRun.status !== "in_progress") return;
-      if (!(await runHasC1(db, questionnaireRun.visitor_id))) return;
+      if (!questionnaireRun || questionnaireRun.status !== "in_progress") return true;
+      if (!(await runHasC1(db, questionnaireRun.visitor_id))) return false;
       await upsertRunItem(db, questionnaireRun.id, questionKey, answer);
+      return true;
     });
   } catch {
-    /* best-effort — never block her answering */
+    return false; // never block her answering; the device tries again
   }
 }
 
@@ -93,16 +96,21 @@ export async function loadRun(
   }
 }
 
-/** Marks a run submitted so its link no longer resumes. Refused without C1. */
-export async function completeRun(token: string): Promise<void> {
-  if (!token) return;
+/**
+ * Marks a run submitted so its link no longer resumes. Refused without C1.
+ * True when done (or nothing is left to do); false to try again later.
+ */
+export async function completeRun(token: string): Promise<boolean> {
+  if (!token) return true;
   try {
-    await withService(async (db) => {
+    return await withService(async (db) => {
       const questionnaireRun = await findRunByToken(db, token);
-      if (!questionnaireRun || !(await runHasC1(db, questionnaireRun.visitor_id))) return;
+      if (!questionnaireRun) return true;
+      if (!(await runHasC1(db, questionnaireRun.visitor_id))) return false;
       await submitRunByToken(db, token);
+      return true;
     });
   } catch {
-    /* best-effort */
+    return false;
   }
 }

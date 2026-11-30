@@ -16,7 +16,8 @@ describe("consent wording", () => {
 
   it("refuses a code with no registered wording", () => {
     expect(wordingFor("C1").version).toMatch(/^C1-/);
-    expect(() => wordingFor("C6")).toThrow(/no registered wording/);
+    expect(wordingFor("C6").version).toMatch(/^C6-/);
+    expect(() => wordingFor("C5")).toThrow(/no registered wording/);
   });
 
   it("falls back to English for unknown languages", () => {

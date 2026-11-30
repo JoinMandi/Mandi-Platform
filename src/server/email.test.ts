@@ -13,7 +13,19 @@ type Row = {
   attempts: number;
   last_error?: string;
 };
-const h = vi.hoisted(() => ({ rows: [] as Row[] }));
+type Attachment = { filename: string; content_type: "application/pdf"; content: Uint8Array };
+const h = vi.hoisted(() => ({ rows: [] as Row[], attachments: new Map<string, Attachment[]>() }));
+
+// Like the table: attachments only for a waiting results email; the trigger
+// that deletes them on sent/failed is mirrored in markEmailSent/Failed.
+vi.mock("@/server/data/email-attachments", () => ({
+  insertEmailAttachment: async (_db: unknown, key: string, _position: number, a: Attachment) => {
+    const row = h.rows.find((r) => r.idempotency_key === key);
+    if (!row || row.template !== "results" || row.status !== "pending") throw new Error("attachment refused");
+    h.attachments.set(key, [...(h.attachments.get(key) ?? []), a]);
+  },
+  attachmentsFor: async (_db: unknown, key: string) => h.attachments.get(key) ?? [],
+}));
 
 vi.mock("@/server/data/email-outbox", () => ({
   enqueueEmail: async (_db: unknown, r: Omit<Row, "id" | "status" | "attempts">) => {
@@ -34,11 +46,13 @@ vi.mock("@/server/data/email-outbox", () => ({
   markEmailSent: async (_db: unknown, id: number) => {
     const r = h.rows.find((x) => x.id === id)!;
     if (r.status === "sending") Object.assign(r, { status: "sent", to_address: null, params: null });
+    h.attachments.delete(r.idempotency_key);
   },
   markEmailFailed: async (_db: unknown, id: number, code: string, opts: { final?: boolean } = {}) => {
     const r = h.rows.find((x) => x.id === id)!;
     if (opts.final) {
       Object.assign(r, { status: "failed", to_address: null, params: null, last_error: code });
+      h.attachments.delete(r.idempotency_key);
       return "failed";
     }
     Object.assign(r, { status: "pending", last_error: code });
@@ -191,6 +205,55 @@ describe("Stage 2c: fields, layout and headers", () => {
     expect(logged).not.toContain("HRT");
     expect(logged).not.toContain("her@x.co");
     spies.forEach((s) => s.mockRestore());
+  });
+});
+
+describe("the results email and its PDF", () => {
+  const pdf = { filename: "My-Mandi-results.pdf", content_type: "application/pdf" as const, content: new Uint8Array([37, 80, 68, 70]) };
+
+  it("check 4.4: sends the PDF as an attachment, with no health data in the body, then deletes the PDF", async () => {
+    h.rows = [];
+    h.attachments.clear();
+    vi.stubEnv("APP_URL", origin);
+    await queueEmail({} as never, {
+      key: "res-1",
+      template: "results",
+      lang: "af",
+      to: "her@x.co",
+      params: { joinUrl: `${origin}/join/language` },
+      attachments: [pdf],
+    });
+    expect(h.attachments.get("res-1")).toHaveLength(1);
+    const mailer = fakeMailer();
+    expect(await dispatchEmails({ key: "res-1" }, { mailer, service })).toMatchObject({ sent: 1 });
+    const sent = mailer.send.mock.calls[0][0];
+    expect(sent.subject).toBe("Jou Mandi-uitslae is hier");
+    expect(sent.attachments).toEqual([{ filename: "My-Mandi-results.pdf", contentType: "application/pdf", content: pdf.content }]);
+    // Fixed copy only: no score, percentage or symptom (the HTML has CSS widths in %).
+    expect(sent.text).not.toMatch(/MenoScore|\d%|hot flush|warm gloede/i);
+    expect(sent.html).not.toMatch(/MenoScore|hot flush|warm gloede/i);
+    expect(h.attachments.has("res-1")).toBe(false);
+    vi.unstubAllEnvs();
+  });
+
+  it("no other template takes an attachment", async () => {
+    h.rows = [];
+    await expect(
+      queueEmail({} as never, { key: "w-1", template: "blanket-kept", lang: "en", to: "a@x.co", attachments: [pdf] }),
+    ).rejects.toThrow(/takes no attachments/);
+    expect(h.rows).toHaveLength(0);
+  });
+
+  it("a results email whose PDF is missing is never sent", async () => {
+    h.rows = [];
+    h.attachments.clear();
+    vi.stubEnv("APP_URL", origin);
+    await queueEmail({} as never, { key: "res-2", template: "results", lang: "en", to: "her@x.co", params: { joinUrl: `${origin}/join` } });
+    const mailer = fakeMailer();
+    expect(await dispatchEmails({}, { mailer, service })).toEqual({ claimed: 1, sent: 0, retry: 0, failed: 1 });
+    expect(mailer.send).not.toHaveBeenCalled();
+    expect(h.rows[0]).toMatchObject({ status: "failed", to_address: null, last_error: "NoAttachment" });
+    vi.unstubAllEnvs();
   });
 });
 

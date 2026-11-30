@@ -38,6 +38,19 @@ export const CONSENT_WORDING: Partial<Record<ConsentCode, ConsentWording>> = {
       "v4.consent.agree",
     ],
   },
+  /**
+   * C6, email me my results: the "Email me my results" form on /roadmap. Both
+   * ticks are required. Her address goes to the outbox only, never into this row.
+   */
+  C6: {
+    version: "C6-2026-11-30",
+    keys: [
+      "roadmap.emailTitle",
+      "roadmap.emailBody",
+      "roadmap.emailForm.tickSend",
+      "roadmap.emailForm.tickHear",
+    ],
+  },
 };
 
 export const CONSENT_LANGUAGES = ["en", "zu", "xh", "af"] as const;

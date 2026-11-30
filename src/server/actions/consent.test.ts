@@ -182,8 +182,8 @@ describe("saveRunAnswer and completeRun", () => {
   it("store answers and submit for a run whose visitor has C1", async () => {
     await acceptV4Consent("en");
     h.runs.set("tok", { id: "run-1", status: "in_progress", visitor_id: h.jar.get("mandi_vid")! });
-    await saveRunAnswer("tok", "1", 3);
-    await completeRun("tok");
+    expect(await saveRunAnswer("tok", "1", 3)).toBe(true);
+    expect(await completeRun("tok")).toBe(true);
     expect(runData.upsertRunItem).toHaveBeenCalledWith({}, "run-1", "1", 3);
     expect(runData.submitRunByToken).toHaveBeenCalledWith({}, "tok");
   });
@@ -193,8 +193,9 @@ describe("saveRunAnswer and completeRun", () => {
     ["a visitor without C1", STRANGER],
   ])("refuse a run with %s", async (_label, visitorId) => {
     h.runs.set("tok", { id: "run-1", status: "in_progress", visitor_id: visitorId });
-    await saveRunAnswer("tok", "1", 3);
-    await completeRun("tok");
+    // Not stored yet: the device keeps them and tries again once C1 is there.
+    expect(await saveRunAnswer("tok", "1", 3)).toBe(false);
+    expect(await completeRun("tok")).toBe(false);
     expect(runData.upsertRunItem).not.toHaveBeenCalled();
     expect(runData.submitRunByToken).not.toHaveBeenCalled();
   });

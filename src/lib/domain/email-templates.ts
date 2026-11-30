@@ -274,7 +274,7 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
     },
   },
 
-  // TP22b · M10. The PDF attachment comes in Stage 4: do not trigger this before then.
+  // TP22b · M10. Sent from /roadmap with her four-page PDF attached (Stage 4, src/server/actions/results-email.ts).
   results: {
     en: {
       subject: "Your Mandi results are here",

@@ -3,7 +3,8 @@
  * server only (the same way the app already talks to S3 and Cognito).
  * Credentials come from the default chain: the instance role on staging.
  *
- * HTML with a plain-text part. The display name is per template; the address
+ * HTML with a plain-text part, and attachments where an email has them
+ * (SES v2 Simple content). The display name is per template; the address
  * is always MAIL_FROM_ADDRESS, so the IAM ses:FromAddress condition holds. No
  * open or click tracking is asked for here. The custom MAIL FROM domain (mail.joinmandi.com) and the
  * default configuration set are attached to the joinmandi.com identity in SES,
@@ -39,6 +40,17 @@ export function createSesMailer(send: SESv2Client["send"] = (cmd) => ses().send(
                 },
                 ...(email.headers?.length
                   ? { Headers: email.headers.map((h) => ({ Name: h.name, Value: h.value })) }
+                  : {}),
+                ...(email.attachments?.length
+                  ? {
+                      Attachments: email.attachments.map((a) => ({
+                        FileName: a.filename,
+                        ContentType: a.contentType,
+                        ContentDisposition: "ATTACHMENT" as const,
+                        ContentTransferEncoding: "BASE64" as const,
+                        RawContent: a.content,
+                      })),
+                    }
                   : {}),
               },
             },

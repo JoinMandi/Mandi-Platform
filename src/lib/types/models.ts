@@ -35,8 +35,15 @@ export type JourneyCheckRow = {
   step: string;
   from_step: string | null;
   price_group: string;
+  /** "Not now" reason code (too_expensive, not_sure, later, other), else null. */
+  reason: string | null;
   at: string;
 };
+
+/** "Email me my results": `ok` means C6 is stored and the email is queued. */
+export type ResultsEmailResult =
+  | { ok: true }
+  | { ok: false; error: "ticks" | "email" | "answers" | "visitor" | "limit" | "failed" };
 
 export type OutboxCheckRow = {
   template: string;

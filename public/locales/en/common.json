@@ -582,7 +582,31 @@
     "print": "Print / save as PDF",
     "summaryTitle": "My doctor summary",
     "summaryNote": "Self-reported with Mandi's 56-question check-in. Not a diagnosis.",
-    "resultsDate": "Your check-in"
+    "resultsDate": "Your check-in",
+    "articles": {
+      "_status": "Stage 4 placeholder titles until the articles are written.",
+      "lead": "You said these are extreme. Read more:",
+      "title": "{{symptom}}: what can help",
+      "soon": "Coming soon"
+    },
+    "emailForm": {
+      "_status": "Stage 4: drafted in English for the board check; not yet from Evelien's board. C6 wording: changing tickSend, tickHear, roadmap.emailTitle or roadmap.emailBody means bumping C6's version.",
+      "emailLabel": "Your email",
+      "emailHint": "Your results go to this address only.",
+      "tickSend": "Send my results PDF to this address. I know it holds my answers.",
+      "tickHear": "Mandi may email me about my results and about joining Mandi. I can stop this any time.",
+      "sending": "Sending…",
+      "sentTitle": "Your results are on their way",
+      "sentBody": "Look in your inbox in a few minutes. If they are not there, look in your spam folder.",
+      "error": {
+        "ticks": "Please tick both boxes so we can send it.",
+        "email": "Please check your email address.",
+        "answers": "We couldn't find your answers on this device. Please answer the questions again.",
+        "visitor": "We couldn't find your place in the pilot. Please start again from the beginning.",
+        "limit": "We have sent your results a few times today. Please try again tomorrow.",
+        "failed": "We couldn't send it just now. Please try again in a moment."
+      }
+    }
   },
   "nav": {
     "gather": "Gather",
@@ -1046,6 +1070,7 @@
       "step": "Step",
       "fromStep": "From step",
       "priceGroup": "Price group",
+      "reason": "Reason",
       "yes": "Yes",
       "no": "No",
       "sesSending": "Sending…",
@@ -1136,5 +1161,132 @@
       "body": "This usually takes a few seconds. Please keep this page open.",
       "slow": "This is taking longer than usual. Please refresh this page in a minute."
     }
+  },
+  "articles": {
+    "_status": "Stage 4: drafted in English for the board check; not yet from Evelien's board.",
+    "eyebrow": "Mandi article",
+    "soonTitle": "We are still writing this one",
+    "soonBody": "Mandi's doctors are writing this article now. It will be here soon.",
+    "back": "Back to my results"
+  },
+  "join": {
+    "_status": "TP27, TP28, TP29: the paywall, Not now and Keep, as on the earlier screens. Language check: Stage 4: drafted in English for the board check; not yet from Evelien's board.",
+    "language": {
+      "title": "Which language shall we continue in?",
+      "sub": "From here on, Mandi is in English or Afrikaans for now.",
+      "comingSoon": "Coming soon",
+      "note": "Your results stay in your language. A few steps are in English only for now: the payment page, the booking calendar and its texts, and Teams.",
+      "continue": "Continue"
+    },
+    "paywall": {
+      "eyebrow": "What you get when you join Mandi",
+      "title": "A doctor who has read your story before you even say hello",
+      "sub": "We match you with a GP trained in menopause who speaks your language, and we stay with you for the months after.",
+      "monthsTitle": "Your first four months",
+      "month1": "Within 48 hours: we match you with your doctor.",
+      "month2": "First appointment: 30 unhurried minutes, from 5 January.",
+      "month3": "Six weeks later: a follow-up appointment, and your blanket again.",
+      "month4": "Four months: look back at how far you have come.",
+      "benefitsTitle": "What your monthly fee keeps paying for",
+      "benefit1": "A Mandi doctor, passionate about your hormone health",
+      "benefit2": "Plain help with what your medical aid covers and how to claim",
+      "benefit3": "A real person at Mandi you can WhatsApp",
+      "benefit4": "Reminders for appointments and treatment, if you want them",
+      "benefit5": "A quick 15-minute appointment to see your doctor sooner",
+      "benefit6": "Your daily diary, which your doctor sees too",
+      "benefit7": "Menopause 101, a short course in plain words",
+      "benefit8": "A short guide to share with your partner or family",
+      "benefit9": "Your data kept safe, with every check-in side by side",
+      "voiceTitle": "Your story helps the next woman.",
+      "voiceBody": "Mandi is in its pilot, so every appointment is voice-recorded, never video. It lets us check quality and learn what helps. Only a small research team sees the transcript, without your name.",
+      "price": "R{{price}}",
+      "perMonth": "a month",
+      "fee": "Cancel any time. Your doctor's own fee is separate: about R1,200 to R1,800 for the first 30 minutes.",
+      "join": "Join Mandi",
+      "notNow": "Not now"
+    },
+    "decline": {
+      "title": "Not now. That's fine.",
+      "body": "May we ask why? It helps us make Mandi better. You don't have to answer.",
+      "reasonsLabel": "Why not now?",
+      "reason": {
+        "too_expensive": "Too expensive",
+        "not_sure": "Not sure it's for me",
+        "later": "I'll come back later",
+        "other": "Something else"
+      },
+      "send": "Send",
+      "skip": "Skip"
+    },
+    "keep": {
+      "title": "Thank you for telling us",
+      "body": "What you already have is still yours, here on this device.",
+      "have1": "Your blanket, MenoScore, results and tips",
+      "have2": "Your doctor summary, to download and take to any doctor",
+      "have3": "Answer again any time and compare",
+      "changeMind": "Change your mind? You can join from your results whenever you're ready.",
+      "back": "Back to my blanket",
+      "download": "Download my summary"
+    }
+  },
+  "pdf": {
+    "_status": "Stage 4: drafted in English for the board check; not yet from Evelien's board. Pages 3 and 4 need a clinical read before launch.",
+    "title": "My Mandi results",
+    "footer": "Mandi · joinmandi.com · {{date}} · Not a diagnosis. In crisis: SADAG 0800 567 567",
+    "blanket": {
+      "eyebrow": "Page 1 · Your blanket",
+      "title": "My Mandi blanket",
+      "notDiagnosis": "Not a diagnosis. A good place to start a conversation.",
+      "caption": "One patch for every answer. Darker patches are where symptoms weigh more. When you answer again, patches that improve turn golden."
+    },
+    "doctor": {
+      "eyebrow": "Page 2 · For your doctor",
+      "title": "Summary for my doctor",
+      "intro": "Prepared with Mandi's 56-question menopause check-in on {{date}}. Self-reported; not a diagnosis.",
+      "age": "Age",
+      "periods": "Periods",
+      "score": "MenoScore",
+      "areas": "Hardest areas",
+      "symptomsTitle": "What weighs most",
+      "none": "No symptom was marked quite a bit or extremely.",
+      "note": "Each symptom was rated from not at all to extremely. Mandi is not a diagnosis or a substitute for medical care."
+    },
+    "guidance": {
+      "eyebrow": "Page 3 · Guidance",
+      "title": "My conversation with my doctor",
+      "intro": "You and your doctor want the same thing: for you to feel like yourself again. These notes help you make the most of your time together.",
+      "bringTitle": "Before you go",
+      "bring1": "This PDF, printed or on your phone",
+      "bring2": "Your medicines and supplements, or photos of the boxes",
+      "bring3": "The date of your last period, roughly is fine",
+      "bring4": "The age your mother reached menopause, if you can ask her",
+      "sayTitle": "Three things to say out loud",
+      "say1": "What I think is going on",
+      "say2": "How I would like us to treat it, together",
+      "say3": "What matters most to me right now",
+      "askTitle": "Questions you can ask",
+      "ask1": "Could this be hormonal, even if a blood test was normal?",
+      "ask2": "What are my options, with and without HRT?",
+      "ask3": "What are the benefits and risks for someone like me?",
+      "ask4": "When should we check how it is going?",
+      "ask5": "Can you help me claim from my medical aid? Is there a form?"
+    },
+    "asks": {
+      "eyebrow": "Page 4 · Guidance",
+      "title": "What your doctor may ask you",
+      "mayAskTitle": "Be ready for",
+      "mayAsk1": "When did your periods start to change, and when was your last one?",
+      "mayAsk2": "Which symptoms bother you most, and since when?",
+      "mayAsk3": "Which medicines, supplements or hormones do you take?",
+      "mayAsk4": "Has anyone in your family had breast cancer, blood clots or heart disease?",
+      "mayAsk5": "Do you smoke, and how much alcohol do you drink?",
+      "afterTitle": "After your appointment",
+      "after1": "Write down what you agreed, and when you will check how it is going.",
+      "after2": "Ask how to claim from your medical aid.",
+      "after3": "Answer the Mandi questions again in six weeks and compare your blankets.",
+      "notRightTitle": "If it does not feel right",
+      "notRightBody": "Feeling rushed? “This matters to me. Can we look at the whole picture?” Told it is just your age? “It is affecting my life. What can we do?” You can always ask for a second opinion."
+    },
+    "crisis": "If you are in danger, call 112. SADAG, any time: 0800 567 567."
   }
 }

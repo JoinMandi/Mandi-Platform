@@ -582,7 +582,31 @@
     "print": "Druk / stoor as PDF",
     "summaryTitle": "My doktersopsomming",
     "summaryNote": "Self gerapporteer met Mandi se 56-vraag-innamings. Nie 'n diagnose nie.",
-    "resultsDate": "Jou inname"
+    "resultsDate": "Jou inname",
+    "articles": {
+      "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4).",
+      "lead": "Jy het gesê hierdie is uiters erg. Lees meer:",
+      "title": "{{symptom}}: wat kan help",
+      "soon": "Kom binnekort"
+    },
+    "emailForm": {
+      "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4). C6 wording: bump C6's version when this changes.",
+      "emailLabel": "Jou e-posadres",
+      "emailHint": "Jou resultate gaan net na hierdie adres.",
+      "tickSend": "Stuur my resultate-PDF na hierdie adres. Ek weet dit bevat my antwoorde.",
+      "tickHear": "Mandi mag my e-pos oor my resultate en oor aansluiting by Mandi. Ek kan dit enige tyd stop.",
+      "sending": "Besig om te stuur…",
+      "sentTitle": "Jou resultate is op pad",
+      "sentBody": "Kyk oor 'n paar minute in jou inkassie. As dit nie daar is nie, kyk in jou gemorspos.",
+      "error": {
+        "ticks": "Merk asseblief albei blokkies sodat ons dit kan stuur.",
+        "email": "Kyk asseblief jou e-posadres na.",
+        "answers": "Ons kon nie jou antwoorde op hierdie toestel kry nie. Beantwoord asseblief weer die vrae.",
+        "visitor": "Ons kon nie jou plek in die loodsprojek kry nie. Begin asseblief weer van voor af.",
+        "limit": "Ons het vandag al 'n paar keer jou resultate gestuur. Probeer asseblief môre weer.",
+        "failed": "Ons kon dit nie nou stuur nie. Probeer asseblief binnekort weer."
+      }
+    }
   },
   "nav": {
     "gather": "Kom Saam",
@@ -997,6 +1021,7 @@
       "step": "Stap",
       "fromStep": "Vanaf stap",
       "priceGroup": "Prysgroep",
+      "reason": "Rede",
       "yes": "Ja",
       "no": "Nee",
       "sesSending": "Stuur tans…",
@@ -1083,5 +1108,132 @@
       "body": "Dit neem gewoonlik 'n paar sekondes. Hou asseblief hierdie bladsy oop.",
       "slow": "Dit neem langer as gewoonlik. Herlaai asseblief hierdie bladsy oor 'n minuut."
     }
+  },
+  "articles": {
+    "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4).",
+    "eyebrow": "Mandi-artikel",
+    "soonTitle": "Ons skryf nog aan hierdie een",
+    "soonBody": "Mandi se dokters skryf hierdie artikel nou. Dit sal binnekort hier wees.",
+    "back": "Terug na my resultate"
+  },
+  "join": {
+    "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4).",
+    "language": {
+      "title": "In watter taal gaan ons voort?",
+      "sub": "Van hier af is Mandi vir eers in Engels of Afrikaans.",
+      "comingSoon": "Kom binnekort",
+      "note": "Jou resultate bly in jou taal. 'n Paar stappe is vir eers net in Engels: die betaalblad, die besprekingskalender en sy boodskappe, en Teams.",
+      "continue": "Gaan voort"
+    },
+    "paywall": {
+      "eyebrow": "Wat jy kry as jy by Mandi aansluit",
+      "title": "'n Dokter wat jou storie gelees het nog voor jy hallo sê",
+      "sub": "Ons koppel jou aan 'n huisdokter wat in menopouse opgelei is en jou taal praat, en ons bly by jou in die maande daarna.",
+      "monthsTitle": "Jou eerste vier maande",
+      "month1": "Binne 48 uur: ons koppel jou aan jou dokter.",
+      "month2": "Eerste afspraak: 30 rustige minute, vanaf 5 Januarie.",
+      "month3": "Ses weke later: 'n opvolgafspraak, en weer jou kombers.",
+      "month4": "Vier maande: kyk terug hoe ver jy gekom het.",
+      "benefitsTitle": "Waarvoor jou maandelikse fooi aanhou betaal",
+      "benefit1": "'n Mandi-dokter wat passievol is oor jou hormoongesondheid",
+      "benefit2": "Eenvoudige hulp met wat jou mediese fonds dek en hoe om te eis",
+      "benefit3": "'n Regte mens by Mandi vir wie jy kan WhatsApp",
+      "benefit4": "Herinneringe vir afsprake en behandeling, as jy dit wil hê",
+      "benefit5": "'n Vinnige afspraak van 15 minute om jou dokter gouer te sien",
+      "benefit6": "Jou daaglikse dagboek, wat jou dokter ook sien",
+      "benefit7": "Menopouse 101, 'n kort kursus in eenvoudige woorde",
+      "benefit8": "'n Kort gids om met jou lewensmaat of familie te deel",
+      "benefit9": "Jou data veilig bewaar, met elke opvolgsessie langs mekaar",
+      "voiceTitle": "Jou storie help die volgende vrou.",
+      "voiceBody": "Mandi is in sy loodsfase, so elke afspraak se klank word opgeneem, nooit video nie. Dit help ons om gehalte na te gaan en te leer wat help. Net 'n klein navorsingspan sien die transkripsie, sonder jou naam.",
+      "price": "R{{price}}",
+      "perMonth": "per maand",
+      "fee": "Kanselleer enige tyd. Jou dokter se eie fooi is apart: omtrent R1 200 tot R1 800 vir die eerste 30 minute.",
+      "join": "Sluit by Mandi aan",
+      "notNow": "Nie nou nie"
+    },
+    "decline": {
+      "title": "Nie nou nie. Dis reg so.",
+      "body": "Mag ons vra hoekom? Dit help ons om Mandi beter te maak. Jy hoef nie te antwoord nie.",
+      "reasonsLabel": "Hoekom nie nou nie?",
+      "reason": {
+        "too_expensive": "Te duur",
+        "not_sure": "Nie seker dit is vir my nie",
+        "later": "Ek kom later terug",
+        "other": "Iets anders"
+      },
+      "send": "Stuur",
+      "skip": "Slaan oor"
+    },
+    "keep": {
+      "title": "Dankie dat jy ons laat weet het",
+      "body": "Wat jy reeds het, bly joune, hier op hierdie toestel.",
+      "have1": "Jou kombers, MenoScore, resultate en wenke",
+      "have2": "Jou dokter-opsomming, om af te laai en na enige dokter te neem",
+      "have3": "Antwoord enige tyd weer en vergelyk",
+      "changeMind": "Van plan verander? Jy kan van jou resultate af aansluit wanneer jy gereed is.",
+      "back": "Terug na my kombers",
+      "download": "Laai my opsomming af"
+    }
+  },
+  "pdf": {
+    "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4).",
+    "title": "My Mandi-uitslae",
+    "footer": "Mandi · joinmandi.com · {{date}} · Nie 'n diagnose nie. In nood: SADAG 0800 567 567",
+    "blanket": {
+      "eyebrow": "Bladsy 1 · Jou kombers",
+      "title": "My Mandi-kombers",
+      "notDiagnosis": "Nie 'n diagnose nie. 'n Goeie plek om 'n gesprek te begin.",
+      "caption": "Een lappie vir elke antwoord. Donkerder lappies is waar simptome swaarder weeg. As jy weer antwoord, word lappies wat verbeter goudkleurig."
+    },
+    "doctor": {
+      "eyebrow": "Bladsy 2 · Vir jou dokter",
+      "title": "Opsomming vir my dokter",
+      "intro": "Opgestel met Mandi se menopouse-vraelys van 56 vrae op {{date}}. Self gerapporteer; nie 'n diagnose nie.",
+      "age": "Ouderdom",
+      "periods": "Maandstonde",
+      "score": "MenoScore",
+      "areas": "Moeilikste areas",
+      "symptomsTitle": "Wat die swaarste weeg",
+      "none": "Geen simptoom is as redelik baie of uiters gemerk nie.",
+      "note": "Elke simptoom is gegradeer van glad nie tot uiters. Mandi is nie 'n diagnose of 'n plaasvervanger vir mediese sorg nie."
+    },
+    "guidance": {
+      "eyebrow": "Bladsy 3 · Leiding",
+      "title": "My gesprek met my dokter",
+      "intro": "Jy en jou dokter wil dieselfde hê: dat jy weer soos jouself voel. Hierdie notas help jou om die meeste uit julle tyd saam te kry.",
+      "bringTitle": "Voor jy gaan",
+      "bring1": "Hierdie PDF, gedruk of op jou foon",
+      "bring2": "Jou medisyne en aanvullings, of foto's van die bokse",
+      "bring3": "Die datum van jou laaste maandstonde, by benadering is goed",
+      "bring4": "Die ouderdom waarop jou ma menopouse bereik het, as jy haar kan vra",
+      "sayTitle": "Drie dinge om hardop te sê",
+      "say1": "Wat ek dink aangaan",
+      "say2": "Hoe ek graag wil hê ons dit saam behandel",
+      "say3": "Wat nou vir my die belangrikste is",
+      "askTitle": "Vrae wat jy kan vra",
+      "ask1": "Kan dit hormonaal wees, selfs al was 'n bloedtoets normaal?",
+      "ask2": "Wat is my opsies, met en sonder HVT?",
+      "ask3": "Wat is die voordele en risiko's vir iemand soos ek?",
+      "ask4": "Wanneer moet ons kyk hoe dit gaan?",
+      "ask5": "Kan u my help om van my mediese fonds te eis? Is daar 'n vorm?"
+    },
+    "asks": {
+      "eyebrow": "Bladsy 4 · Leiding",
+      "title": "Wat jou dokter jou dalk sal vra",
+      "mayAskTitle": "Wees gereed vir",
+      "mayAsk1": "Wanneer het jou maandstonde begin verander, en wanneer was jou laaste een?",
+      "mayAsk2": "Watter simptome pla jou die meeste, en van wanneer af?",
+      "mayAsk3": "Watter medisyne, aanvullings of hormone gebruik jy?",
+      "mayAsk4": "Het iemand in jou familie borskanker, bloedklonte of hartsiekte gehad?",
+      "mayAsk5": "Rook jy, en hoeveel alkohol drink jy?",
+      "afterTitle": "Ná jou afspraak",
+      "after1": "Skryf neer waarop julle ooreengekom het, en wanneer julle gaan kyk hoe dit gaan.",
+      "after2": "Vra hoe om van jou mediese fonds te eis.",
+      "after3": "Beantwoord die Mandi-vrae weer oor ses weke en vergelyk jou komberse.",
+      "notRightTitle": "As dit nie reg voel nie",
+      "notRightBody": "Voel jy gejaag? “Dit is vir my belangrik. Kan ons na die hele prentjie kyk?” Word jy vertel dis net jou ouderdom? “Dit raak my lewe. Wat kan ons doen?” Jy kan altyd 'n tweede mening vra."
+    },
+    "crisis": "As jy in gevaar is, bel 112. SADAG, enige tyd: 0800 567 567."
   }
 }

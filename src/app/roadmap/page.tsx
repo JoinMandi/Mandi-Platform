@@ -12,9 +12,38 @@ import Reveal from "@/components/ui/Reveal";
 import StitchDivider from "@/components/ui/StitchDivider";
 import KeepBlanketCard from "@/components/ui/KeepBlanketCard";
 import Footer from "@/components/Footer";
+import EmailResultsForm from "@/components/results/EmailResultsForm";
 import { questions } from "@/lib/domain/questions";
 import { buildQuilt } from "@/lib/domain/quilt";
-import { domainScores } from "@/lib/domain/scoring";
+import { articlePath, extremeSymptoms, hardestAreas, symptomName } from "@/lib/domain/results";
+import { syncAnswers } from "@/lib/answer-sync";
+import { ensureConsentSynced } from "@/lib/pending-consent";
+import { acceptV4Consent } from "@/server/actions/consent";
+import { completeRun, saveRunAnswer } from "@/server/actions/questionnaire-run";
+
+/**
+ * She may have finished the questions without signal: once she is online
+ * here, her last answers and the run's completion go up (C1 first).
+ */
+function syncLeftoverAnswers() {
+  return syncAnswers(
+    localStorage,
+    () => {
+      try {
+        return JSON.parse(localStorage.getItem("mandi-answers") ?? "{}") as Record<string, unknown>;
+      } catch {
+        return {};
+      }
+    },
+    {
+      online: () => navigator.onLine,
+      consentReady: () => ensureConsentSynced(localStorage, acceptV4Consent),
+      runToken: async () => null,
+      saveAnswer: saveRunAnswer,
+      completeRun,
+    },
+  );
+}
 import type { ScoreBand, Persona, RoadmapSlot } from "@/lib/domain/scoring";
 
 interface RoadmapData {
@@ -27,20 +56,29 @@ interface RoadmapData {
   topDomains?: string[];
 }
 
-// Section accent colour per slot (matches brief — different brand colour per card)
+// Band colour on the card's ring and wash; the number and label stay in
+// ink dark enough for WCAG AA on that wash (golden and coral text weren't).
 const BAND_COLOR: Record<ScoreBand, { fg: string; bg: string; ring: string }> = {
-  mild:        { fg: "text-golden", bg: "bg-golden/15", ring: "ring-golden/30" },
-  moderate:    { fg: "text-coral",  bg: "bg-coral/15",  ring: "ring-coral/30" },
-  significant: { fg: "text-terra",  bg: "bg-terra/15",  ring: "ring-terra/30" },
+  mild:        { fg: "text-brown",      bg: "bg-golden/15", ring: "ring-golden/30" },
+  moderate:    { fg: "text-terra-dark", bg: "bg-coral/15",  ring: "ring-coral/30" },
+  significant: { fg: "text-terra-dark", bg: "bg-terra/15",  ring: "ring-terra/30" },
 };
 
 export default function RoadmapPage() {
   const router = useRouter();
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const [data, setData] = useState<RoadmapData | null>(null);
   const [answers, setAnswers] = useState<Record<number, unknown> | null>(null);
   const [previousAnswers, setPreviousAnswers] = useState<Record<number, unknown> | null>(null);
-  const [pdfLang, setPdfLang] = useState("en");
+  // The PDF starts in the language she is reading in.
+  const [pdfLang, setPdfLang] = useState(() => (i18n.language || "en").slice(0, 2));
+
+  useEffect(() => {
+    const sync = () => void syncLeftoverAnswers();
+    sync();
+    window.addEventListener("online", sync);
+    return () => window.removeEventListener("online", sync);
+  }, []);
 
   useEffect(() => {
     const stored =
@@ -81,12 +119,11 @@ export default function RoadmapPage() {
     return buildQuilt(visible, answers, previousAnswers);
   }, [answers, previousAnswers]);
 
+  // Her three hardest areas, each with the symptoms she answered "extremely".
   const domains = useMemo(
     () =>
       answers
-        ? domainScores(answers)
-            .filter((d) => d.total > 0)
-            .slice(0, 3)
+        ? hardestAreas(answers).map((d) => ({ ...d, extreme: extremeSymptoms(answers, d.domain) }))
         : [],
     [answers],
   );
@@ -96,7 +133,7 @@ export default function RoadmapPage() {
       <>
         <NavBar />
         <main className="min-h-screen bg-cream flex items-center justify-center">
-          <p className="text-brown/50 text-sm">…</p>
+          <p className="text-brown-soft text-sm">…</p>
         </main>
       </>
     );
@@ -137,13 +174,13 @@ export default function RoadmapPage() {
             <div className="bg-cream-soft rounded-4xl shadow-warm-xl p-8 sm:p-10">
               <div className="flex flex-col sm:flex-row gap-8 items-center sm:items-stretch">
                 <div className={`flex flex-col items-center justify-center px-8 py-6 rounded-3xl ring-2 ${band.ring} ${band.bg} min-w-[180px]`}>
-                  <p className="text-[11px] uppercase tracking-[0.2em] text-brown/60 font-semibold mb-1">
+                  <p className="text-[11px] uppercase tracking-[0.2em] text-brown-soft font-semibold mb-1">
                     {t("roadmap.menoScore")}
                   </p>
                   <p className={`font-display text-7xl ${band.fg} leading-none`}>
                     <CountUp to={data.menoScore} />
                   </p>
-                  <p className="text-xs text-brown/50 mt-1">{t("roadmap.outOf")}</p>
+                  <p className="text-xs text-brown-soft mt-1">{t("roadmap.outOf")}</p>
                   <p className={`mt-3 text-sm font-semibold ${band.fg}`}>
                     {t(`roadmap.band.${data.scoreBand}.label`)}
                   </p>
@@ -154,7 +191,7 @@ export default function RoadmapPage() {
                   </p>
                 </div>
               </div>
-              <p className="mt-6 text-center text-xs font-medium text-brown/50">
+              <p className="mt-6 text-center text-xs font-medium text-brown-soft">
                 {t("roadmap.disclaimer")}
               </p>
             </div>
@@ -186,6 +223,28 @@ export default function RoadmapPage() {
                         style={{ width: `${d.percent}%` }}
                       />
                     </div>
+                    {d.extreme.length > 0 && (
+                      <div className="mt-2">
+                        <p className="text-xs text-brown-soft">{t("roadmap.articles.lead")}</p>
+                        <ul className="mt-1 space-y-1">
+                          {d.extreme.map((q) => (
+                            <li key={q.id} className="flex flex-wrap items-baseline gap-x-2">
+                              <Link
+                                href={articlePath(q.id)}
+                                className="text-sm font-semibold text-terra-dark underline underline-offset-2"
+                              >
+                                {t("roadmap.articles.title", {
+                                  symptom: symptomName(t(`questionnaire.${q.textKey}`)),
+                                })}
+                              </Link>
+                              <span className="text-xs font-medium text-brown-soft">
+                                {t("roadmap.articles.soon")}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -197,7 +256,7 @@ export default function RoadmapPage() {
                   <p className="text-sm font-semibold text-brown">
                     {t("roadmap.doctorSummaryTitle")}
                   </p>
-                  <p className="mt-1 text-xs text-brown/60">
+                  <p className="mt-1 text-xs text-brown-soft">
                     {t("roadmap.doctorSummaryBody")}
                   </p>
                   <span className="mt-2 inline-block text-xs font-semibold text-terra">
@@ -211,7 +270,7 @@ export default function RoadmapPage() {
                   <p className="text-sm font-semibold text-brown">
                     {t("roadmap.guidanceTitle")}
                   </p>
-                  <p className="mt-1 text-xs text-brown/60">
+                  <p className="mt-1 text-xs text-brown-soft">
                     {t("roadmap.guidanceBody")}
                   </p>
                   <span className="mt-2 inline-block text-xs font-semibold text-terra">
@@ -238,7 +297,7 @@ export default function RoadmapPage() {
                     className="mx-auto"
                   />
                 </div>
-                <p className="mt-5 text-sm text-brown/65 max-w-sm mx-auto leading-relaxed">
+                <p className="mt-5 text-sm text-brown-soft max-w-sm mx-auto leading-relaxed">
                   {t("roadmap.blanketCaption")}
                 </p>
               </div>
@@ -291,15 +350,15 @@ export default function RoadmapPage() {
                   {t("roadmap.joinBody")}
                 </p>
                 <Link
-                  href="/join"
-                  className="mt-4 inline-block rounded-full bg-terra px-6 py-3 text-sm font-semibold text-cream transition-colors hover:bg-terra-dark"
+                  href="/join/language"
+                  className="mt-4 inline-block rounded-full bg-terra-dark px-6 py-3 text-sm font-semibold text-cream transition-colors hover:bg-brown"
                 >
                   {t("roadmap.joinCta")} →
                 </Link>
               </div>
 
               <div className="rounded-4xl border-l-4 border-brown bg-cream-soft p-7 shadow-warm">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brown/60">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brown-soft">
                   {t("roadmap.or")}
                 </p>
                 <h3 className="mt-1 font-display text-xl text-brown">
@@ -308,44 +367,23 @@ export default function RoadmapPage() {
                 <p className="mt-2 text-sm leading-relaxed text-brown/70">
                   {t("roadmap.emailBody")}
                 </p>
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-semibold text-brown/60">
-                    {t("roadmap.pdfLanguage")}
-                  </span>
-                  {[
+                <EmailResultsForm
+                  answers={answers}
+                  pdfLang={pdfLang}
+                  onPdfLang={setPdfLang}
+                  languages={[
                     { code: "en", label: t("language.englishSub") },
                     { code: "zu", label: t("language.zuluSub") },
                     { code: "xh", label: t("language.xhosaSub") },
                     { code: "af", label: t("language.afrikaansSub") },
-                  ].map((l) => (
-                    <button
-                      key={l.code}
-                      type="button"
-                      onClick={() => setPdfLang(l.code)}
-                      className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                        pdfLang === l.code
-                          ? "bg-terra text-cream"
-                          : "border border-cream-deep bg-white text-brown"
-                      }`}
-                    >
-                      {l.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="mt-4 flex flex-wrap items-center gap-4">
-                  <a
-                    href="#keep"
-                    className="inline-block rounded-full border-2 border-brown px-6 py-3 text-sm font-semibold text-brown"
-                  >
-                    {t("roadmap.emailCta")} →
-                  </a>
-                  <Link
-                    href={`/summary?lang=${pdfLang}`}
-                    className="text-sm font-semibold text-terra underline"
-                  >
-                    {t("roadmap.download")}
-                  </Link>
-                </div>
+                  ]}
+                />
+                <Link
+                  href={`/summary?lang=${pdfLang}`}
+                  className="mt-4 inline-block text-sm font-semibold text-terra-dark underline"
+                >
+                  {t("roadmap.download")}
+                </Link>
               </div>
             </div>
           </section>
@@ -367,7 +405,7 @@ export default function RoadmapPage() {
 
           {/* Retake */}
           <section className="pb-16 text-center">
-            <p className="text-brown/55 text-sm mb-2">{t("roadmap.retake")}</p>
+            <p className="text-brown-soft text-sm mb-2">{t("roadmap.retake")}</p>
             <Link
               href="/questionnaire"
               className="link-warm text-sm text-terra"

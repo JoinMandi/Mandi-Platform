@@ -10,8 +10,9 @@ import {
   latestRuns,
 } from "./admin-checks";
 import { enqueueEmail } from "./email-outbox";
+import { attachmentsFor, insertEmailAttachment } from "./email-attachments";
 import { finishJobRun, startJobRun } from "./job-runs";
-import { dispatchEmails } from "@/server/email";
+import { dispatchEmails, emailContext } from "@/server/email";
 import { PaystackProvider } from "@/server/integrations/paystack";
 import {
   beginCheckout,
@@ -363,7 +364,7 @@ describe.skipIf(!ownerUrl)("database authorisation", () => {
         ["at", "code", "has_visitor", "id", "language", "wording_version"],
       );
       expect(Object.keys(runs[0]).sort()).toEqual(["at", "has_visitor", "id", "source", "status"]);
-      expect(Object.keys(journey[0]).sort()).toEqual(["at", "from_step", "id", "price_group", "step"]);
+      expect(Object.keys(journey[0]).sort()).toEqual(["at", "from_step", "id", "price_group", "reason", "step"]);
       expect(journey[0]).toMatchObject({ step: "joined", price_group: "A" });
     } finally {
       await c.query("rollback").catch(() => {});
@@ -426,10 +427,10 @@ describe.skipIf(!ownerUrl)("email outbox and job runs", () => {
 
   beforeAll(async () => {
     await owner!.connect();
-    await owner!.query("truncate table web.email_outbox, web.job_runs restart identity");
+    await owner!.query("truncate table web.email_attachments, web.email_outbox, web.job_runs restart identity");
   });
   afterAll(async () => {
-    await owner?.query("truncate table web.email_outbox, web.job_runs restart identity");
+    await owner?.query("truncate table web.email_attachments, web.email_outbox, web.job_runs restart identity");
     await owner?.end();
   });
 
@@ -479,7 +480,7 @@ describe.skipIf(!ownerUrl)("email outbox and job runs", () => {
   );
 
   it("2.5: the sweep run twice (and twice at once) sends one outbox row once", async () => {
-    await owner!.query("truncate table web.email_outbox restart identity");
+    await owner!.query("truncate table web.email_attachments, web.email_outbox restart identity");
     await asService((c) => enqueueEmail(c, pending("rls:once")));
 
     const sends: string[] = [];
@@ -502,7 +503,7 @@ describe.skipIf(!ownerUrl)("email outbox and job runs", () => {
   });
 
   it("a failed send waits for a later sweep, then stops as failed with its address cleared", async () => {
-    await owner!.query("truncate table web.email_outbox restart identity");
+    await owner!.query("truncate table web.email_attachments, web.email_outbox restart identity");
     await asService((c) => enqueueEmail(c, pending("rls:fail")));
     const deps = {
       mailer: { send: async () => ({ ok: false as const, code: "MessageRejected" }) },
@@ -529,7 +530,7 @@ describe.skipIf(!ownerUrl)("email outbox and job runs", () => {
   };
 
   it("2c.4: a sent row has its address and params cleared", async () => {
-    await owner!.query("truncate table web.email_outbox restart identity");
+    await owner!.query("truncate table web.email_attachments, web.email_outbox restart identity");
     await asService((c) => enqueueEmail(c, { ...pending("rls:params"), template: "meet-doctor", params: meet }));
     expect((await owner!.query("select params from web.email_outbox")).rows[0].params).toEqual(meet);
 
@@ -551,7 +552,7 @@ describe.skipIf(!ownerUrl)("email outbox and job runs", () => {
   });
 
   it("2c.4: a row that finally fails has its address and params cleared", async () => {
-    await owner!.query("truncate table web.email_outbox restart identity");
+    await owner!.query("truncate table web.email_attachments, web.email_outbox restart identity");
     await asService((c) => enqueueEmail(c, { ...pending("rls:params-fail"), template: "meet-doctor", params: meet }));
     await owner!.query("update web.email_outbox set attempts = 4");
     const deps = {
@@ -564,7 +565,7 @@ describe.skipIf(!ownerUrl)("email outbox and job runs", () => {
   });
 
   it("2c.4: a stored row with a health-looking field is never sent, and is cleared", async () => {
-    await owner!.query("truncate table web.email_outbox restart identity");
+    await owner!.query("truncate table web.email_attachments, web.email_outbox restart identity");
     // Written past the domain check on purpose, as a bad caller might.
     await owner!.query(
       "insert into web.email_outbox (idempotency_key, template, to_address, params) values ('rls:bad','meet-doctor','her@example.test',$1::jsonb)",
@@ -582,7 +583,7 @@ describe.skipIf(!ownerUrl)("email outbox and job runs", () => {
   });
 
   it("the table refuses a sent or failed row that still holds params, and params that aren't an object", async () => {
-    await owner!.query("truncate table web.email_outbox restart identity");
+    await owner!.query("truncate table web.email_attachments, web.email_outbox restart identity");
     await expect(
       owner!.query(
         `insert into web.email_outbox (idempotency_key, template, status, params) values ('rls:kept','results','sent','{"joinUrl":"x"}')`,
@@ -599,7 +600,7 @@ describe.skipIf(!ownerUrl)("email outbox and job runs", () => {
   });
 
   it("an anonymous caller can queue a row with params but still cannot read any back", async () => {
-    await owner!.query("truncate table web.email_outbox restart identity");
+    await owner!.query("truncate table web.email_attachments, web.email_outbox restart identity");
     const c = client(appUrl);
     await c.connect();
     try {
@@ -611,6 +612,99 @@ describe.skipIf(!ownerUrl)("email outbox and job runs", () => {
     } finally {
       await c.end();
     }
+  });
+
+  // ── Stage 4: the results PDF while its email waits ──────────────
+  const PDF = { filename: "My-Mandi-results.pdf", content_type: "application/pdf" as const, content: new Uint8Array([37, 80, 68, 70, 45]) };
+  const resultsRow = (key: string) => ({
+    ...pending(key),
+    template: "results" as const,
+    params: { joinUrl: `${emailContext().origin}/join/language` },
+  });
+
+  async function anon<T>(fn: (c: Client) => Promise<T>): Promise<T> {
+    const c = client(appUrl);
+    await c.connect();
+    try {
+      await c.query("begin");
+      await c.query("select set_config('app.user_id', '', true), set_config('app.user_role', '', true)");
+      const out = await fn(c);
+      await c.query("commit");
+      return out;
+    } catch (err) {
+      await c.query("rollback").catch(() => {});
+      throw err;
+    } finally {
+      await c.end();
+    }
+  }
+
+  it("4.4: an anonymous caller attaches her PDF to her waiting results email, and cannot read, change or delete it", async () => {
+    await owner!.query("truncate table web.email_attachments, web.email_outbox restart identity");
+    await anon(async (c) => {
+      await enqueueEmail(c, resultsRow("rls:pdf"));
+      await insertEmailAttachment(c, "rls:pdf", 0, PDF);
+    });
+    await anon(async (c) => {
+      await expect(c.query("select content from web.email_attachments")).rejects.toThrow(/permission denied/);
+    });
+    await anon(async (c) => {
+      await expect(c.query("update web.email_attachments set filename = 'x.pdf'")).rejects.toThrow(/permission denied/);
+    });
+    await anon(async (c) => {
+      await expect(c.query("delete from web.email_attachments")).rejects.toThrow(/permission denied/);
+    });
+    expect(await asService((c) => attachmentsFor(c, "rls:pdf"))).toEqual([PDF]);
+  });
+
+  it("an attachment is refused for any other email, a sent one, or a key that doesn't exist", async () => {
+    await owner!.query("truncate table web.email_attachments, web.email_outbox restart identity");
+    await anon((c) => enqueueEmail(c, pending("rls:not-results")));
+    await expect(anon((c) => insertEmailAttachment(c, "rls:not-results", 0, PDF))).rejects.toThrow(/attachment refused/);
+    await expect(anon((c) => insertEmailAttachment(c, "rls:nothing", 0, PDF))).rejects.toThrow(/attachment refused/);
+    await asService((c) => enqueueEmail(c, resultsRow("rls:gone")));
+    await owner!.query("update web.email_outbox set status = 'sent', to_address = null, params = null where idempotency_key = 'rls:gone'");
+    await expect(anon((c) => insertEmailAttachment(c, "rls:gone", 0, PDF))).rejects.toThrow(/attachment refused/);
+    await expect(
+      owner!.query("insert into web.email_attachments (idempotency_key, filename, content_type, content) values ('rls:gone', '../x.pdf', 'application/pdf', '\\x25')"),
+    ).rejects.toThrow(/check constraint|attachment refused/);
+    expect(Number((await owner!.query("select count(*) from web.email_attachments")).rows[0].count)).toBe(0);
+  });
+
+  it("4.4: the sweep sends the PDF attached, then the PDF is deleted with the address", async () => {
+    await owner!.query("truncate table web.email_attachments, web.email_outbox restart identity");
+    await anon(async (c) => {
+      await enqueueEmail(c, resultsRow("rls:send-pdf"));
+      await insertEmailAttachment(c, "rls:send-pdf", 0, PDF);
+    });
+    const sent: { attachments?: { filename: string; content: Uint8Array }[]; text: string }[] = [];
+    const mailer = {
+      send: async (email: (typeof sent)[number]) => {
+        sent.push(email);
+        return { ok: true as const, messageId: "m-pdf" };
+      },
+    };
+    const res = await dispatchEmails({ key: "rls:send-pdf" }, { mailer, service: asService as never });
+    expect(res.sent).toBe(1);
+    expect(sent[0].attachments?.[0].filename).toBe("My-Mandi-results.pdf");
+    expect(Array.from(sent[0].attachments![0].content)).toEqual(Array.from(PDF.content));
+    expect(Number((await owner!.query("select count(*) from web.email_attachments")).rows[0].count)).toBe(0);
+    const row = (await owner!.query("select status, to_address, params from web.email_outbox where idempotency_key = 'rls:send-pdf'")).rows[0];
+    expect(row).toEqual({ status: "sent", to_address: null, params: null });
+  });
+
+  it("a results email that finally fails takes its PDF with it, and erasing the row erases the PDF", async () => {
+    await owner!.query("truncate table web.email_attachments, web.email_outbox restart identity");
+    await anon(async (c) => {
+      await enqueueEmail(c, resultsRow("rls:fail-pdf"));
+      await insertEmailAttachment(c, "rls:fail-pdf", 0, PDF);
+      await enqueueEmail(c, resultsRow("rls:erase-pdf"));
+      await insertEmailAttachment(c, "rls:erase-pdf", 0, PDF);
+    });
+    await owner!.query("update web.email_outbox set status = 'failed', to_address = null, params = null where idempotency_key = 'rls:fail-pdf'");
+    expect(Number((await owner!.query("select count(*) from web.email_attachments where idempotency_key = 'rls:fail-pdf'")).rows[0].count)).toBe(0);
+    await asService((c) => c.query("delete from web.email_outbox where idempotency_key = 'rls:erase-pdf'"));
+    expect(Number((await owner!.query("select count(*) from web.email_attachments")).rows[0].count)).toBe(0);
   });
 
   it("the service role records job runs and /admin/checks shows template, status, job, result and time only", async () => {
@@ -685,7 +779,7 @@ describe.skipIf(!ownerUrl)("payments: webhook inbox and journey (Stage 3b)", () 
 
   beforeAll(async () => {
     await owner!.connect();
-    await owner!.query("truncate table web.payment_webhook_inbox, web.email_outbox restart identity");
+    await owner!.query("truncate table web.payment_webhook_inbox, web.email_attachments, web.email_outbox restart identity");
     await owner!.query("delete from research.visitors where visitor_id = any($1)", [[PAYER, DECLINED, RETURNER]]);
     await owner!.query(
       `insert into research.visitors (visitor_id, price_group, source) values ($1,'B','direct'), ($2,'A','fb'), ($3,'A','share')`,
@@ -697,7 +791,7 @@ describe.skipIf(!ownerUrl)("payments: webhook inbox and journey (Stage 3b)", () 
     );
   });
   afterAll(async () => {
-    await owner?.query("truncate table web.payment_webhook_inbox, web.email_outbox restart identity");
+    await owner?.query("truncate table web.payment_webhook_inbox, web.email_attachments, web.email_outbox restart identity");
     await owner?.query("delete from research.visitors where visitor_id = any($1)", [[PAYER, DECLINED, RETURNER]]);
     await owner?.end();
   });
@@ -804,7 +898,7 @@ describe.skipIf(!ownerUrl)("payments: webhook inbox and journey (Stage 3b)", () 
     const her = { visitor_id: RETURNER, price_group: "A" as const };
     const ref = `mandi-${RETURNER}`;
     dispatched.length = 0;
-    await owner!.query("truncate table web.email_outbox restart identity");
+    await owner!.query("truncate table web.email_attachments, web.email_outbox restart identity");
     lookupStatus = "abandoned";
     lookupLog = { attempts: 1, errors: 1 };
 

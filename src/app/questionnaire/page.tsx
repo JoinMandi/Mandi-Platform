@@ -22,6 +22,7 @@ import {
 } from "@/server/actions/questionnaire-run";
 import { logEngagement } from "@/server/actions/engagement";
 import { loadProgress, saveProgress, clearProgress } from "@/lib/questionnaire-progress";
+import { markFinished, markUnsynced, resetSync, syncAnswers } from "@/lib/answer-sync";
 import QuestionScreen from "@/components/ui/QuestionScreen";
 import ScaleInput from "@/components/ui/ScaleInput";
 import DomainTransition from "@/components/ui/DomainTransition";
@@ -139,6 +140,30 @@ export default function QuestionnairePage() {
   const goNextRef = useRef<() => void>(() => {});
   const advanceTimer = useRef<number | undefined>(undefined);
 
+  // Answers the server hasn't stored yet go once she is online, C1 first.
+  const answersRef = useRef(answers);
+  answersRef.current = answers;
+  const syncRef = useRef<() => Promise<number>>(async () => 0);
+  syncRef.current = () =>
+    syncAnswers(
+      localStorage,
+      // Before she taps "Continue" on resume, her answers are only in saved progress.
+      () => ({ ...(loadProgress()?.answers ?? {}), ...answersRef.current }) as Record<string, unknown>,
+      {
+      online: () => navigator.onLine,
+      consentReady,
+      runToken: ensureRun,
+      saveAnswer: saveRunAnswer,
+      completeRun,
+      },
+    );
+
+  useEffect(() => {
+    const sync = () => void syncRef.current();
+    window.addEventListener("online", sync);
+    return () => window.removeEventListener("online", sync);
+  }, []);
+
   // ── Load saved progress on mount ─────────────────────────────
   useEffect(() => {
     if (!responseIdRef.current) responseIdRef.current = crypto.randomUUID();
@@ -176,7 +201,13 @@ export default function QuestionnairePage() {
       const saved = loadProgress();
       savedRef.current = saved;
       setPhase(saved ? "resume" : "welcome");
-      if (!saved) {
+      if (saved) {
+        void syncRef.current();
+      } else {
+        // A finished run's last answers get one more try, then a new run
+        // starts clean.
+        await syncRef.current().catch(() => 0);
+        resetSync(localStorage);
         track("questionnaire_start", "/questionnaire");
         void startRunAfterConsent()
           .then((newToken) => {
@@ -237,9 +268,9 @@ export default function QuestionnairePage() {
         localStorage.removeItem("mandi-resume-token");
       }
       if (finishedToken) {
-        void consentReady().then((ready) => {
-          if (ready) void completeRun(finishedToken);
-        });
+        // Completed once every answer is stored, now or when she is back online.
+        markFinished(localStorage, finishedToken);
+        void syncRef.current();
       }
       const responseId = responseIdRef.current ?? crypto.randomUUID();
       responseIdRef.current = responseId;
@@ -268,10 +299,11 @@ export default function QuestionnairePage() {
   const setAnswer = (value: unknown) => {
     const q = visibleQuestions[currentIndex];
     if (!q) return;
-    setAnswers((prev) => ({ ...prev, [q.id]: value }));
-    void ensureRun().then((token) => {
-      if (token) void saveRunAnswer(token, String(q.id), value);
-    });
+    const next = { ...answersRef.current, [q.id]: value };
+    answersRef.current = next;
+    setAnswers(next);
+    markUnsynced(localStorage, String(q.id));
+    void syncRef.current();
     if (q.id === goldenId) {
       const n = 1 + Math.floor(Math.random() * 4);
       setAffirmation(t(`questionnaire.affirmations.${n}`));
@@ -377,6 +409,7 @@ export default function QuestionnairePage() {
           <button
             onClick={() => {
               clearProgress();
+              resetSync(localStorage);
               responseIdRef.current = crypto.randomUUID();
               resumeTokenRef.current = null;
               setResumeToken(null);

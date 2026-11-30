@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isFilePath, routeFor, siteMode } from "./site";
+import { isFilePath, languageForHost, routeFor, siteMode } from "./site";
 
 describe("siteMode", () => {
   it("is app only when MANDI_SITE says app", () => {
@@ -86,5 +86,20 @@ describe("isFilePath", () => {
     expect(isFilePath("/favicon.ico")).toBe(true);
     expect(isFilePath("/kyknet")).toBe(false);
     expect(isFilePath("/a.b/c")).toBe(false);
+  });
+});
+
+describe("languageForHost", () => {
+  it("asks in Afrikaans on praatmetmandi.co.za", () => {
+    expect(languageForHost("praatmetmandi.co.za")).toBe("af");
+    expect(languageForHost("www.praatmetmandi.co.za")).toBe("af");
+    expect(languageForHost("PraatMetMandi.co.za:443")).toBe("af");
+  });
+
+  it("has no opinion anywhere else", () => {
+    expect(languageForHost("staging.joinmandi.co.za")).toBeNull();
+    expect(languageForHost("joinmandi.com")).toBeNull();
+    expect(languageForHost("praatmetmandi.co.za.evil.example")).toBeNull();
+    expect(languageForHost(null)).toBeNull();
   });
 });
