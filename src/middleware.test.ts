@@ -97,6 +97,17 @@ describe("MANDI_SITE=app", () => {
     expect(to.searchParams.get("next")).toBe("/admin/checks");
   });
 
+  it("does not bounce /auth/login back to next when the session cookie is expired", () => {
+    setSite("app");
+    // An expired or OAuth-state-only sealed cookie: present, but no valid user.
+    const req = new NextRequest(new URL("https://staging.joinmandi.co.za/auth/login?next=/admin"), {
+      headers: { host: "staging.joinmandi.co.za", cookie: "mandi_session=expired-sealed-value" },
+    });
+    const res = middleware(req);
+    expect(res.headers.get("location")).toBeNull();
+    expect(rewrittenTo(res)).toBeNull();
+  });
+
   it("does not take an asset request as her first landing", () => {
     setSite("app");
     const res = get("https://staging.joinmandi.co.za/brand/mandi-v4-logo.png");
