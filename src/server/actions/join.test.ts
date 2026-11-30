@@ -16,6 +16,8 @@ const h = vi.hoisted(() => ({
   step: "paid" as string | null,
   linked: true,
   createMemberAccount: vi.fn(),
+  deleteMemberAccount: vi.fn(),
+  failOn: null as RegExp | null,
   startPasswordSignIn: vi.fn(),
   advanceSignin: vi.fn(),
   dispatchEmails: vi.fn(async (_opts: { key: string }) => ({ claimed: 1, sent: 1, retry: 0, failed: 0 })),
@@ -34,6 +36,7 @@ vi.mock("@/server/auth/signin-state", () => ({ clearPendingSignin: async () => {
 vi.mock("@/server/auth/signin-flow", () => ({ advanceSignin: h.advanceSignin }));
 vi.mock("@/server/auth/cognito-native", () => ({
   createMemberAccount: h.createMemberAccount,
+  deleteMemberAccount: h.deleteMemberAccount,
   startPasswordSignIn: h.startPasswordSignIn,
   cognitoErrorName: (e: unknown) => (e instanceof Error ? e.name : "UnknownError"),
 }));
@@ -46,6 +49,7 @@ function recordingDb(): Db {
   return {
     query: (async (text: string, values: unknown[] = []) => {
       h.calls.push({ text, values });
+      if (h.failOn?.test(text)) throw Object.assign(new Error(`boom her@example.com`), { name: "DatabaseError" });
       if (/update research\.visitors set user_id/.test(text)) {
         return { rows: h.linked ? [{ visitor_id: values[0] }] : [], rowCount: h.linked ? 1 : 0 };
       }
@@ -130,6 +134,8 @@ beforeEach(() => {
   h.step = "paid";
   h.linked = true;
   h.createMemberAccount.mockReset().mockResolvedValue(SUB);
+  h.deleteMemberAccount.mockReset().mockResolvedValue(undefined);
+  h.failOn = null;
   h.startPasswordSignIn.mockReset().mockResolvedValue({ challengeName: "MFA_SETUP", session: "S" });
   h.advanceSignin.mockReset().mockResolvedValue({ path: "/signin/set-up-app" });
   h.dispatchEmails.mockClear();
@@ -231,6 +237,31 @@ describe("createAccount (TP21, C2)", () => {
     h.createMemberAccount.mockRejectedValue(Object.assign(new Error("User account already exists"), { name: "UsernameExistsException" }));
     expect(await run(createAccount({}, accountForm()))).toEqual({ state: { error: "exists" } });
     expect(h.calls).toEqual([]);
+    expectNothingSheTypedLogged();
+  });
+
+  it("never makes a second account for one payment: a linked visitor signs in instead", async () => {
+    h.visitor = { ...VISITOR, user_id: SUB };
+    expect(await run(createAccount({}, accountForm()))).toEqual({ state: { error: "exists" } });
+    expect(h.createMemberAccount).not.toHaveBeenCalled();
+    expect(h.calls).toEqual([]);
+  });
+
+  it("deletes the new Cognito user when keeping her data fails, so she can try again", async () => {
+    h.failOn = /insert into care\.consent_records/;
+    expect(await run(createAccount({}, accountForm()))).toEqual({ state: { error: "unavailable" } });
+    expect(h.deleteMemberAccount).toHaveBeenCalledWith(SUB);
+    expect(h.startPasswordSignIn).not.toHaveBeenCalled();
+    expect(h.dispatchEmails).not.toHaveBeenCalled();
+    expect(JSON.stringify(logs.error.mock.calls)).toContain("DatabaseError");
+    expectNothingSheTypedLogged();
+  });
+
+  it("still answers when removing the unkept account fails too, logging names only", async () => {
+    h.failOn = /insert into web\.users/;
+    h.deleteMemberAccount.mockRejectedValue(Object.assign(new Error("denied for her@example.com"), { name: "AccessDeniedException" }));
+    expect(await run(createAccount({}, accountForm()))).toEqual({ state: { error: "unavailable" } });
+    expect(JSON.stringify(logs.error.mock.calls)).toContain("AccessDeniedException");
     expectNothingSheTypedLogged();
   });
 

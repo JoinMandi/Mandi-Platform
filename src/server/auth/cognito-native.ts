@@ -1,6 +1,7 @@
 import { createHmac, randomBytes } from "node:crypto";
 import {
   AdminCreateUserCommand,
+  AdminDeleteUserCommand,
   AdminSetUserPasswordCommand,
   AdminUpdateUserAttributesCommand,
   AssociateSoftwareTokenCommand,
@@ -182,6 +183,12 @@ export async function createMemberAccount(email: string, password: string): Prom
   );
   if (!sub) throw Object.assign(new Error("AdminCreateUser returned no sub"), { name: "NoSub" });
   return sub;
+}
+
+/** Removes an account whose joining failed before anything was kept, so she can try again. */
+export async function deleteMemberAccount(sub: string): Promise<void> {
+  const { userPoolId } = cognitoConfig();
+  await cognito().send(new AdminDeleteUserCommand({ UserPoolId: userPoolId, Username: sub }));
 }
 
 /** The welcome email's link: marks her email address verified. */

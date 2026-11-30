@@ -25,7 +25,12 @@ import {
 import type { VisitorRow } from "@/lib/types/database";
 import { getSessionUser } from "@/server/auth";
 import { attemptsBlocked, noteAttempt, noteFailure } from "@/server/auth/attempts";
-import { cognitoErrorName, createMemberAccount, startPasswordSignIn } from "@/server/auth/cognito-native";
+import {
+  cognitoErrorName,
+  createMemberAccount,
+  deleteMemberAccount,
+  startPasswordSignIn,
+} from "@/server/auth/cognito-native";
 import { emailConfirmToken } from "@/server/auth/email-confirm";
 import { advanceSignin } from "@/server/auth/signin-flow";
 import { clearPendingSignin } from "@/server/auth/signin-state";
@@ -159,6 +164,8 @@ export async function createAccount(_previous: JoinFormState, form: FormData): P
   try {
     visitor = await currentVisitor();
     if (!visitor || !hasPaid(await currentJourneyStep(visitor.visitor_id))) return { error: "notPaid" };
+    // One payment, one account: a visitor already linked to an account signs in instead.
+    if (visitor.user_id) return { error: "exists" };
   } catch (error) {
     console.error(`[join] account check failed: ${cognitoErrorName(error)}`);
     return { error: "unavailable" };
@@ -183,6 +190,12 @@ export async function createAccount(_previous: JoinFormState, form: FormData): P
     await withService((db) => keepInAccount(db, { sub, email, lang, visitor: visitor!, runs }));
   } catch (error) {
     console.error(`[join] keeping her account failed: ${cognitoErrorName(error)}`);
+    // Nothing was kept, so remove the Cognito user: she can try again cleanly.
+    try {
+      await deleteMemberAccount(sub);
+    } catch (cleanup) {
+      console.error(`[join] removing the unkept account failed: ${cognitoErrorName(cleanup)}`);
+    }
     return { error: "unavailable" };
   }
   // Send now; if that fails the row stays pending for the sweep.

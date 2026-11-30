@@ -8,6 +8,7 @@ import {
   cognitoErrorName,
   confirmMemberEmail,
   createMemberAccount,
+  deleteMemberAccount,
   resetPasswordWithCode,
   secretHash,
   sendPasswordResetCode,
@@ -157,6 +158,12 @@ describe("her account (Stage 5)", () => {
       Password: "Her0wnPassword",
       Permanent: true,
     });
+  });
+
+  it("deletes an unkept account by her sub", async () => {
+    await deleteMemberAccount("uuid-9");
+    expect(sent[0].constructor.name).toBe("AdminDeleteUserCommand");
+    expect(sent[0].input).toEqual({ UserPoolId: "af-south-1_pool", Username: "uuid-9" });
   });
 
   it("confirms her email by her sub", async () => {
