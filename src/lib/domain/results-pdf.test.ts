@@ -47,7 +47,34 @@ describe("results PDF content", () => {
     expect(items).toContainEqual({ symptom: "Sleep problems", rating: "Quite a bit" });
     // "A little" stays off the summary.
     expect(items.some((i) => i.symptom.startsWith("Feeling anxious"))).toBe(false);
-    expect(m.doctor.facts.map((f) => f.label)).toEqual(["Age", "Periods", "MenoScore", "Hardest areas"]);
+    expect(m.doctor.facts.map((f) => f.label)).toEqual([
+      "Age",
+      "Periods",
+      "MenoScore",
+      "Hardest areas",
+      "What I said “Extremely” to",
+    ]);
+  });
+
+  it("lists what she said extremely to, under her score and hardest areas", () => {
+    const facts = model("en").doctor.facts;
+    const extremely = facts.find((f) => f.label === en.pdf.doctor.extremely)!;
+    expect(extremely.value).toBe("Difficulty concentrating, Hot flushes, Night sweats");
+    expect(facts.indexOf(extremely)).toBeGreaterThan(facts.findIndex((f) => f.label === "Hardest areas"));
+    expect(model("af").doctor.facts.map((f) => f.label)).toContain(af.pdf.doctor.extremely);
+  });
+
+  it("leaves the extremely line off when she said extremely to nothing", () => {
+    const calm: Record<number, unknown> = { 1: 51 };
+    for (const q of questions) if (q.type === "scale") calm[q.id] = 1;
+    const m = buildResultsPdfModel(calm, translator(en, en), { lang: "en", date: "30 November 2026" });
+    expect(m.doctor.facts.map((f) => f.label)).not.toContain(en.pdf.doctor.extremely);
+  });
+
+  it.each(["en", "af", "zu", "xh"] as const)("in %s, her periods answer is the option text, not its code", (lang) => {
+    const periods = model(lang).doctor.facts[1];
+    expect(periods.value).toBe({ en, af, zu, xh }[lang].questionnaire.q4.becomingIrregular);
+    expect(periods.value).not.toBe("becoming-irregular");
   });
 
   it.each(["en", "af", "zu", "xh"] as const)("in %s, every string is a real translation", (lang) => {

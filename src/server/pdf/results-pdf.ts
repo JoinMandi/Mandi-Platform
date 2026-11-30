@@ -218,26 +218,28 @@ export async function renderResultsPdf(m: ResultsPdfModel): Promise<Uint8Array> 
   w.eyebrow(m.doctor.eyebrow);
   w.title(m.doctor.title);
   w.text(m.doctor.intro, { size: 10, color: SOFT, gap: 12 });
-  for (const fact of m.doctor.facts) {
-    w.text(`${fact.label}: ${fact.value}`, { size: 11, gap: 3 });
-  }
+  // Her facts, then one short paragraph per area, in the largest size that
+  // keeps the summary on one page (every symptom "extremely" makes both the
+  // extremely line and the list long).
+  const facts = m.doctor.facts.map((f) => `${f.label}: ${f.value}`);
+  const lines = m.doctor.groups.map((g) => g.items.map((i) => `${i.symptom} (${i.rating})`).join(" · "));
+  const room =
+    w.y - MARGIN - w.measure(m.doctor.note, { size: 9 }) - 30 - 10 -
+    w.measure(m.doctor.symptomsTitle, { size: 14, bold: true, gap: 6 }) -
+    (m.doctor.groups.length === 0 ? w.measure(m.doctor.none, { size: 11 }) : 0);
+  const sizes = [10, 9, 8, 7, 6];
+  const summaryHeight = (z: number) =>
+    facts.reduce((h, f) => h + w.measure(f, { size: z + 1, gap: 3 }), 0) +
+    m.doctor.groups.reduce(
+      (h, g, i) =>
+        h + w.measure(g.area, { size: z + 1, bold: true, gap: 1 }) + w.measure(lines[i], { size: z, gap: z * 0.8 }),
+      0,
+    );
+  const size = sizes.find((z) => summaryHeight(z) <= room) ?? 6;
+  for (const fact of facts) w.text(fact, { size: size + 1, gap: 3 });
   w.space(10);
   w.text(m.doctor.symptomsTitle, { size: 14, bold: true, gap: 6 });
   if (m.doctor.groups.length === 0) w.text(m.doctor.none, { size: 11 });
-  // One short paragraph per area, in the largest size that keeps the
-  // summary on one page (every symptom "extremely" is a long list).
-  const lines = m.doctor.groups.map((g) => g.items.map((i) => `${i.symptom} (${i.rating})`).join(" · "));
-  const room = w.y - MARGIN - w.measure(m.doctor.note, { size: 9 }) - 30;
-  const sizes = [10, 9, 8, 7, 6];
-  const size =
-    sizes.find(
-      (z) =>
-        m.doctor.groups.reduce(
-          (h, g, i) =>
-            h + w.measure(g.area, { size: z + 1, bold: true, gap: 1 }) + w.measure(lines[i], { size: z, gap: z * 0.8 }),
-          0,
-        ) <= room,
-    ) ?? 6;
   m.doctor.groups.forEach((group, i) => {
     w.text(group.area, { size: size + 1, bold: true, color: TERRA, gap: 1 });
     w.text(lines[i], { size, gap: size * 0.8 });

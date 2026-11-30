@@ -155,11 +155,13 @@
       "placeholder": "Ubudala bakho ngeminyaka"
     },
     "q2": {
-      "text": "Ungakanani ubude bakho?"
+      "text": "Ungakanani ubude bakho?",
+      "range": "Masijonge kwakhona. Nceda ufake ubude obuphakathi kwe-120 ne-210 cm (3.9 ukuya ku-6.9 ft)."
     },
     "q3": {
       "text": "Ungakanani ubunzima bakho?",
-      "hint": "Lisetyenziswa nobude bakho ukubala i-BMI yelaph yakho."
+      "hint": "Lisetyenziswa nobude bakho ukubala i-BMI yelaph yakho.",
+      "range": "Masijonge kwakhona. Nceda ufake ubunzima obuphakathi kwe-30 ne-250 kg (66 ukuya ku-551 lbs)."
     },
     "q4": {
       "text": "Iitsuku zakho zatshintsha okanye zayeka nini?",
@@ -1158,6 +1160,7 @@
       "periods": "Ukuya exesheni",
       "score": "I-MenoScore",
       "areas": "Iindawo ezinzima kakhulu",
+      "extremely": "Endiphendule ngokuthi “Kakhulu kunene”",
       "symptomsTitle": "Okunzima kakhulu",
       "none": "Akukho mpawu iphawulwe njengekakhulu okanye ekakhulu kunene.",
       "note": "Uphawu ngalunye lukalwe ukusuka kwi-hayi konke ukuya kwi-kakhulu kunene. UMandi akakuxilongwa okanye endaweni yononophelo lwezonyango."
@@ -1199,5 +1202,21 @@
       "notRightBody": "Uziva ungxanyiswa? “Oku kubalulekile kum. Singajonga umfanekiso wonke?” Uxelelwa ukuba yiminyaka yakho nje? “Kuchaphazela ubomi bam. Yintoni esinokuyenza?” Ungasoloko ucela uluvo lwesibini."
     },
     "crisis": "Ukuba usemngciphekweni, tsalela u-112. I-SADAG, nanini na: 0800 567 567."
+  },
+  "summary": {
+    "_status": "MACHINE-DRAFTED: waiting for the translator (/summary and /summary/guidance).",
+    "emptyTitle": "Iziphumo zakho zisekwesi sixhobo.",
+    "emptyLink": "Qalisa imibuzo →",
+    "back": "← Buyela kwiziphumo zam",
+    "print": "Printa / gcina njenge-PDF",
+    "printGuidance": "Printa",
+    "brandLine": "Mandi · staging.joinmandi.co.za · joinmandi.com",
+    "pdfLanguage": "Ulwimi lwe-PDF: {{lang}} · {{date}}",
+    "doctorEyebrow": "Kagqirha wakho",
+    "fullAnswers": "Zonke iimpendulo zikwiphepha lokugqibela.",
+    "answersEyebrow": "Zonke iimpendulo ezingama-56",
+    "answersTitle": "Endikwabelane ngako",
+    "guidanceEyebrow": "Isikhokelo",
+    "footer": "UMandi akakuxilongwa okanye endaweni yononophelo lwezonyango. Ukuba usemngciphekweni, tsalela u-112. I-SADAG: 0800 567 567."
   }
 }

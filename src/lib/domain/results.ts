@@ -3,6 +3,7 @@
  * she answered "extremely" in each (one article link per symptom), and the
  * checks on answers a browser sends for the emailed PDF. Pure, no I/O.
  */
+import { measurementInRange } from "./answers";
 import { questions, type Question } from "./questions";
 import { domainScores, type DomainScore } from "./scoring";
 
@@ -72,7 +73,7 @@ function cleanAnswer(q: Question, value: unknown): unknown {
       const m = value as { value?: unknown; unit?: unknown };
       const units = (q.units ?? []).map((u) => u.value);
       return typeof m.value === "number" && Number.isFinite(m.value) && m.value > 0 && m.value < 1000 &&
-        typeof m.unit === "string" && units.includes(m.unit)
+        typeof m.unit === "string" && units.includes(m.unit) && measurementInRange(q.id, m)
         ? { value: m.value, unit: m.unit }
         : undefined;
     }
