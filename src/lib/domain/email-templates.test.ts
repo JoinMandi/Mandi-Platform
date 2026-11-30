@@ -10,6 +10,10 @@ import {
   writtenLanguage,
   type EmailTemplate,
 } from "./email-templates";
+import en from "../../../public/locales/en/common.json";
+import af from "../../../public/locales/af/common.json";
+import zu from "../../../public/locales/zu/common.json";
+import xh from "../../../public/locales/xh/common.json";
 
 const origin = "https://staging.joinmandi.co.za";
 const ctx = { origin };
@@ -27,13 +31,10 @@ const FORBIDDEN = [
   /medicine|medisyne|medication|medikasie|prescri|voorskrif|\bpill|\bpil\b|tablet|\bdose|dosis/i,
 ];
 
-// The board's own words that name a topic, never hers: the results PDF's
-// sections ("more about sleep, mood, and memory and focus") and the tip to
-// bring her medicines to the doctor. Taken out before the check, nowhere else.
+// The board's own words that name a topic, never hers: the tip to bring her
+// medicines to the doctor. Taken out before the check, nowhere else.
 const BOARD_PHRASES = [
-  "sleep, mood, and memory and focus",
   "Bring your medicines, or photos of the boxes.",
-  "slaap, gemoed, en geheue en fokus",
   "Bring jou medisyne saam, of foto's van die bokse.",
 ];
 
@@ -49,6 +50,21 @@ describe("renderEmail", () => {
     expect(footer).toContain(COMPANY_LINE);
     expect(html).toContain(`SADAG ${SADAG_NUMBER}`);
     expect(html).toContain(COMPANY_LINE);
+  });
+
+  it.each(EMAIL_LANGUAGES)("the results email (%s) names no area, only the areas that weigh on her most", (lang) => {
+    const { subject, text, preheader, html } = render("results", lang);
+    const all = `${subject}\n${preheader}\n${text}\n${html}`;
+    const areas = [en, af, zu, xh].flatMap((l) =>
+      Object.values(l.questionnaire.domain as Record<string, { title: string }>).map((d) => d.title),
+    );
+    for (const area of areas) expect(all.toLowerCase()).not.toContain(area.toLowerCase());
+    for (const old of ["memory and focus", "geheue en fokus", "gemoed"]) expect(all).not.toContain(old);
+    expect(text).toContain(
+      writtenLanguage(lang, "results") === "af"
+        ? "en meer oor die areas wat die swaarste op jou weeg."
+        : "and more about the areas that weigh on you most.",
+    );
   });
 
   it.each(every)("%s (%s) has no score, symptom or medicine", (template, lang) => {
