@@ -338,7 +338,7 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
         p("Your membership has started. From here on, you don't have to work this out alone."),
         steps([
           "**Within 48 hours** we match you with a doctor who speaks your language.",
-          "**Hermi emails you** your doctor's name, photo and a calendar to pick a time.",
+          "**We email you** your doctor's name, photo and a calendar to pick a time.",
           "**Your first appointment:** 30 minutes online, from 5 January.",
           "**Six weeks later:** a follow-up appointment, and your blanket again.",
         ]),
@@ -357,7 +357,7 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
         p("Jou lidmaatskap het begin. Van nou af hoef jy dit nie alleen uit te pluis nie."),
         steps([
           "**Binne 48 uur** koppel ons jou aan 'n dokter wat jou taal praat.",
-          "**Hermi e-pos jou** jou dokter se naam, foto en 'n kalender om 'n tyd te kies.",
+          "**Ons e-pos jou** jou dokter se naam, foto en 'n kalender om 'n tyd te kies.",
           "**Jou eerste afspraak:** 30 minute aanlyn, vanaf 5 Januarie.",
           "**Ses weke later:** 'n opvolgafspraak, en weer jou kombers.",
         ]),

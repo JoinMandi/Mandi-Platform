@@ -32,8 +32,9 @@ export const COLOURS = {
   line: "#F6E0CC",
   footer: "#FFF9F1",
   white: "#FFFFFF",
-  bannerSolid: "#FFAA4F",
-  thanksSolid: "#FFD66B",
+  /** Under the banner gradients; light, like the buttons', so Gmail's dark mode inverts them to dark. */
+  bannerSolid: "#FFD9A8",
+  thanksSolid: "#FFEDB8",
   /** Under the button and step gradients; light so Gmail's dark mode inverts it to dark. */
   buttonSolid: "#FFD9A8",
   outline: "#F7A267",

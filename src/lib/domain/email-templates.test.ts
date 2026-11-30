@@ -106,7 +106,7 @@ describe("renderEmail", () => {
     expect(html).toContain("max-width:600px");
     expect(html).toContain("font-family:Montserrat, 'Segoe UI', Helvetica, Arial, sans-serif");
     expect(html).not.toMatch(/font-family:Montserrat, Arial/);
-    expect(html).toMatch(/bgcolor="#FFAA4F|bgcolor="#FFD66B/);
+    expect(html).toMatch(/bgcolor="#FFD9A8"|bgcolor="#FFEDB8"/);
     expect(html).toContain('bgcolor="#FFF9F1"');
   });
 
@@ -128,7 +128,7 @@ describe("renderEmail", () => {
     // Page, banner, button and footer backgrounds drawn as gradients over a solid colour.
     expect(html).toContain("background-color:#FFFFFF;background-image:linear-gradient(#FFFFFF,#FFFFFF);");
     expect(html).toContain("background-color:#FFF9F1;background-image:linear-gradient(#FFF9F1,#FFF9F1);");
-    expect(html).toMatch(/background-color:#FF(AA4F|D66B);background-image:radial-gradient\([^;]+\),linear-gradient\(135deg/);
+    expect(html).toMatch(/background-color:#FF(D9A8|EDB8);background-image:radial-gradient\([^;]+\),linear-gradient\(135deg/);
     // Every element with a background image can drop it in Gmail.
     for (const tag of html.match(/<[a-z0-9]+ [^>]*background-image:[^>]*>/g) ?? []) {
       if (!tag.startsWith("<body")) expect(tag).toContain("m-gi");
@@ -170,11 +170,11 @@ describe("renderEmail", () => {
   });
 });
 
-// The welcome email keeps Hermi, as on the board: step 2 and the WhatsApp card.
+// The welcome email keeps Hermi in its WhatsApp card, as on the board.
 function withoutWelcomeCard(text: string): string {
   return text
     .split("\n")
-    .filter((l) => !/Hermi (emails you|e-pos jou)|Meet Hermi|Ontmoet Hermi/.test(l))
+    .filter((l) => !/Meet Hermi|Ontmoet Hermi/.test(l))
     .join("\n");
 }
 
@@ -203,6 +203,8 @@ describe("the board's copy", () => {
     expect(e.subject).toBe("Welcome to Mandi. We're so glad you're here.");
     expect(e.text).toContain("Message her on WhatsApp on +27 82 123 4567 about booking");
     expect(e.text).toContain("1. Within 48 hours we match you with a doctor who speaks your language.");
+    expect(e.text).toContain("2. We email you your doctor's name, photo and a calendar to pick a time.");
+    expect(render("welcome", "af").text).toContain("2. Ons e-pos jou jou dokter se naam, foto en 'n kalender om 'n tyd te kies.");
     expect(e.text).toContain("Confirm my email and go to my Mandi: https://staging.joinmandi.co.za/my-journey");
   });
 
