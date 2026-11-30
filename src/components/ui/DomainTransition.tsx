@@ -35,7 +35,7 @@ export default function DomainTransition({
   onPause,
   durationMs = 8000,
 }: DomainTransitionProps) {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
 
   useEffect(() => {
     const timer = window.setTimeout(onDone, durationMs);
@@ -44,7 +44,10 @@ export default function DomainTransition({
 
   const total = patches.length;
   const completedTitle = t(`questionnaire.domain.${completedDomain}.title`);
-  const nextTitle = t(`questionnaire.domain.${nextDomain}.title`);
+  // Board: "Next: " then the area in lower case, in English and Afrikaans.
+  const lang = i18n.language?.slice(0, 2);
+  const nextTitleRaw = t(`questionnaire.domain.${nextDomain}.title`);
+  const nextTitle = lang === "en" || lang === "af" ? nextTitleRaw.toLocaleLowerCase(lang) : nextTitleRaw;
 
   const blanket = (patchPx: number) => (
     <Quilt patches={patches} answered={answeredCount} patchPx={patchPx} gapPx={5} pendingOutline />

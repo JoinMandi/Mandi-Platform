@@ -374,7 +374,7 @@
     "continue": "Continue",
     "bandComplete": "{{area}}, stitched",
     "bandHeadline": "Another piece of your blanket.",
-    "nextArea": "Next, {{area}}.",
+    "nextArea": "Next: {{area}}",
     "quiltHeading": "Your blanket so far",
     "quiltClose": "Close",
     "blanketComplete": "You have stitched your blanket.",

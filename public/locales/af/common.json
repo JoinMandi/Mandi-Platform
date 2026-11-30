@@ -374,7 +374,7 @@
     "continue": "Gaan voort",
     "bandComplete": "{{area}}, vasgestik",
     "bandHeadline": "Nog 'n stukkie van jou kombers.",
-    "nextArea": "Volgende, {{area}}.",
+    "nextArea": "Volgende: {{area}}",
     "quiltHeading": "Jou kombers tot dusver",
     "quiltClose": "Maak toe",
     "blanketComplete": "Jy het jou kombers vasgestik.",
