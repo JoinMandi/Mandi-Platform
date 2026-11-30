@@ -123,10 +123,8 @@ export default function QuestionnairePage() {
   // Stable id for this attempt: a retry reuses it, so the server insert is
   // idempotent. (shortcut: parity table PK; move to questionnaire_runs in Phase 1)
   const responseIdRef = useRef<string | null>(null);
-  // Cross-device resume token (opaque bearer secret, no PII).
+  // Server run token for answer sync and same-device resume (opaque, no PII).
   const resumeTokenRef = useRef<string | null>(null);
-  const [resumeToken, setResumeToken] = useState<string | null>(null);
-  const [saveCopied, setSaveCopied] = useState(false);
 
   const visibleQuestions = useMemo<Question[]>(
     () => questions.filter((q) => !q.skipCondition || !q.skipCondition(answers)),
@@ -171,18 +169,13 @@ export default function QuestionnairePage() {
   useEffect(() => {
     if (!responseIdRef.current) responseIdRef.current = crypto.randomUUID();
     void (async () => {
-      const params = new URLSearchParams(window.location.search);
-      const urlToken = params.get("resume");
-      const storedToken = localStorage.getItem("mandi-resume-token");
-      const token = urlToken ?? storedToken;
+      const token = localStorage.getItem("mandi-resume-token");
 
       if (token) {
         const remote = await loadRun(token);
         if (remote && Object.keys(remote.answers).length > 0) {
           const remoteAnswers = remote.answers as Record<number, unknown>;
           resumeTokenRef.current = token;
-          setResumeToken(token);
-          localStorage.setItem("mandi-resume-token", token);
           setAnswers(remoteAnswers);
           const visible = questions.filter(
             (q) => !q.skipCondition || !q.skipCondition(remoteAnswers),
@@ -217,7 +210,6 @@ export default function QuestionnairePage() {
             if (!newToken) return;
             resumeTokenRef.current = newToken;
             localStorage.setItem("mandi-resume-token", newToken);
-            setResumeToken(newToken);
           })
           .catch(() => {});
       }
@@ -233,7 +225,6 @@ export default function QuestionnairePage() {
     if (token) {
       resumeTokenRef.current = token;
       localStorage.setItem("mandi-resume-token", token);
-      setResumeToken(token);
     }
     return token;
   };
@@ -266,7 +257,6 @@ export default function QuestionnairePage() {
       clearProgress();
       const finishedToken = resumeTokenRef.current;
       resumeTokenRef.current = null;
-      setResumeToken(null);
       if (typeof window !== "undefined") {
         localStorage.removeItem("mandi-resume-token");
       }
@@ -355,7 +345,6 @@ export default function QuestionnairePage() {
           resetSync(localStorage);
           responseIdRef.current = crypto.randomUUID();
           resumeTokenRef.current = null;
-          setResumeToken(null);
           localStorage.removeItem("mandi-resume-token");
           setPhase("question");
           void startRunAfterConsent()
@@ -363,7 +352,6 @@ export default function QuestionnairePage() {
               if (!token) return;
               resumeTokenRef.current = token;
               localStorage.setItem("mandi-resume-token", token);
-              setResumeToken(token);
             })
             .catch(() => {});
         }}
@@ -389,38 +377,6 @@ export default function QuestionnairePage() {
   if (!current) return null;
 
   const isMulti = current.type === "multi-select";
-  const saveControls = (
-    <>
-      {/* Visible way out: saving is automatic, so exiting is always safe. */}
-      <button
-        type="button"
-        onClick={() => router.push("/")}
-        className="min-h-[44px] text-sm font-semibold text-terra-dark underline underline-offset-2"
-      >
-        {t("questionnaire.saveExit")}
-      </button>
-      {/* Cross-device save: copy a bearer link she can open elsewhere. */}
-      {resumeToken && (
-        <button
-          type="button"
-          onClick={async () => {
-            const link = `${window.location.origin}/questionnaire?resume=${resumeToken}`;
-            try {
-              await navigator.clipboard.writeText(link);
-              setSaveCopied(true);
-              window.setTimeout(() => setSaveCopied(false), 2500);
-            } catch {
-              /* clipboard unavailable — on-device resume still works */
-            }
-          }}
-          className="min-h-[44px] text-sm font-semibold text-terra-dark underline underline-offset-2"
-        >
-          {saveCopied ? t("questionnaire.saveLinkCopied") : t("questionnaire.saveLink")}
-        </button>
-      )}
-    </>
-  );
-
   return (
     <>
       {domainTransition && (
@@ -444,7 +400,6 @@ export default function QuestionnairePage() {
         patches={patches}
         answeredCount={answeredCount}
         onQuiltTap={() => setExpanded(true)}
-        saveControls={saveControls}
       >
         <div key={current.id} className="flex flex-1 flex-col animate-rise-in">
           <h1

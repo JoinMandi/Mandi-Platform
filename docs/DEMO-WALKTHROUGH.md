@@ -19,10 +19,9 @@ running; **do not run `npm run build` while it is running** (it clobbers `.next`
    language.
 5. **PDF** — “Download it here too” opens `/summary`: blanket, doctor summary,
    guidance and all 56 answers. Use the browser’s **Print → Save as PDF**.
-6. **Save and come back** — while answering, the “Save & come back” chip copies
-   `?resume=<token>`. Open it in another browser/device (or after clearing
-   storage) and her answers resume at the first unanswered question. The
-   on-device “Welcome back” screen is the fallback.
+6. **Pause and come back** — on a section break, “Pause, I'll come back later”
+   takes her home. Back on the same device, the “Welcome back” screen picks up
+   where she left off.
 7. **Booking** — the NavBar “Book a consult” and the find-a-doctor page open
    `/book`. Submit a request; it is stored with `source='booking'`. The success
    screen says Mandi will WhatsApp within one working day. When the Mandi

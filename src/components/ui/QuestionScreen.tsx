@@ -17,8 +17,6 @@ interface QuestionScreenProps {
   patches: QuiltPatch[];
   answeredCount: number;
   onQuiltTap: () => void;
-  /** Save-and-exit controls, under the blanket. */
-  saveControls?: React.ReactNode;
 }
 
 /**
@@ -37,7 +35,6 @@ export default function QuestionScreen({
   patches,
   answeredCount,
   onQuiltTap,
-  saveControls,
 }: QuestionScreenProps) {
   const { t } = useTranslation("common");
   const area = t(`questionnaire.domain.${domain}.title`);
@@ -92,7 +89,6 @@ export default function QuestionScreen({
               {lastSection ? t("questionnaire.layout.sideAlmost") : t("questionnaire.layout.sideGrowing")}
             </span>
           </button>
-          {saveControls && <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1">{saveControls}</div>}
         </div>
       </main>
 
@@ -111,7 +107,6 @@ export default function QuestionScreen({
           <Quilt patches={patches} answered={answeredCount} patchPx={26} gapPx={5} pendingOutline />
         </button>
         <p className="mt-6 text-sm text-brown-soft">{t("questionnaire.layout.sidePause")}</p>
-        {saveControls && <div className="mt-4 flex flex-col items-center gap-1">{saveControls}</div>}
       </aside>
     </div>
   );

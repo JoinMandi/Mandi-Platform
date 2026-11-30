@@ -402,7 +402,6 @@
       "3": "Awukho wedwa kule nto.",
       "4": "Oko ukuvayo kuyinyaniso, kwaye kubalulekile."
     },
-    "saveExit": "Gcina uphume",
     "autosaveNote": "Iimpendulo zakho zigcinwa ngokuzenzekelayo kule divayisi. Ungahamba uze uqhubeke nanini na.",
     "welcome": {
       "eyebrow": "Ngaphambi kokuba siqale",
@@ -427,8 +426,6 @@
       "note": "Le nombolo iza kuphinda ibonakale kwiziphumo zakho nakwisishwankathelo sakho sikagqirha, ukuze uyifumane kwakhona.",
       "cta": "Qhubeka kwiziphumo zam"
     },
-    "saveLink": "Gcina kwaye ubuya",
-    "saveLinkCopied": "Ikhola ikhutshelwe",
     "reveal": {
       "eyebrow": "Ingubo yakho kaMandi",
       "title": "Iimpendulo ezingama-{{count}}. Ingubo enye.",

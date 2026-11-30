@@ -402,7 +402,6 @@
       "3": "You are not alone in this.",
       "4": "What you feel is real, and it matters."
     },
-    "saveExit": "Save and exit",
     "autosaveNote": "Your answers save automatically on this device. You can leave and pick up any time.",
     "welcome": {
       "eyebrow": "Before we start",
@@ -427,8 +426,6 @@
       "note": "This number also appears on your results and your doctor summary, so you can find it again.",
       "cta": "Carry on to my results"
     },
-    "saveLink": "Save & come back",
-    "saveLinkCopied": "Link copied",
     "reveal": {
       "eyebrow": "Your Mandi blanket",
       "title": "{{count}} answers. One blanket.",
