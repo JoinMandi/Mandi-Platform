@@ -134,6 +134,39 @@ describe("Cognito calls", () => {
   });
 });
 
+describe("cognitoErrorName with a Postgres error", () => {
+  function pgError(fields: Record<string, unknown>) {
+    const e = new Error('insert violates foreign key: Key (user_id)=(uuid-9) is not present');
+    e.name = "error";
+    return Object.assign(e, { severity: "ERROR", detail: "Key (user_id)=(uuid-9)", ...fields });
+  }
+
+  it("logs the code, constraint, table and column names only", () => {
+    const e = pgError({
+      code: "23503",
+      constraint: "questionnaire_runs_user_id_fkey",
+      table: "questionnaire_runs",
+      column: "user_id",
+    });
+    const line = cognitoErrorName(e);
+    expect(line).toBe("23503 questionnaire_runs_user_id_fkey questionnaire_runs user_id");
+    expect(line).not.toContain("uuid-9");
+  });
+
+  it("logs the code alone when no object is named", () => {
+    expect(cognitoErrorName(pgError({ code: "40001" }))).toBe("40001");
+  });
+
+  it("drops a field that is not a plain identifier", () => {
+    expect(cognitoErrorName(pgError({ code: "23505", constraint: "x; her@example.com" }))).toBe("23505");
+  });
+
+  it("keeps a Cognito error's name", () => {
+    const e = Object.assign(new Error("bad"), { name: "UsernameExistsException", code: "nope" });
+    expect(cognitoErrorName(e)).toBe("UsernameExistsException");
+  });
+});
+
 describe("her account (Stage 5)", () => {
   it("creates her with no Cognito email, then sets her own password", async () => {
     replies = [{ User: { Username: "uuid-9", Attributes: [{ Name: "sub", Value: "uuid-9" }] } }, {}];

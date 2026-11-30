@@ -212,7 +212,28 @@ export async function setMemberPassword(sub: string, password: string): Promise<
   );
 }
 
-/** The error's name only. Cognito messages can echo input, so they are never kept. */
+const SQLSTATE = /^[0-9A-Z]{5}$/;
+const IDENTIFIER = /^[A-Za-z0-9_.$]{1,63}$/;
+
+/**
+ * A Postgres error's code and the names of the constraint, table and column it
+ * names, e.g. "23503 questionnaire_runs_user_id_fkey questionnaire_runs".
+ * Null for anything else. Never the message, the detail or a value.
+ */
+function postgresErrorCodes(error: Error): string | null {
+  const e = error as Error & Record<string, unknown>;
+  if (typeof e.severity !== "string" || typeof e.code !== "string" || !SQLSTATE.test(e.code)) return null;
+  const names = [e.constraint, e.table, e.column].filter(
+    (v): v is string => typeof v === "string" && IDENTIFIER.test(v),
+  );
+  return [e.code, ...names].join(" ");
+}
+
+/**
+ * The error's name only, or a Postgres error's code and object names. Cognito
+ * and Postgres messages can echo input, so they are never kept.
+ */
 export function cognitoErrorName(error: unknown): string {
-  return error instanceof Error && error.name ? error.name : "UnknownError";
+  if (!(error instanceof Error)) return "UnknownError";
+  return postgresErrorCodes(error) ?? (error.name || "UnknownError");
 }
