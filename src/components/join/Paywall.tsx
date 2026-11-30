@@ -99,7 +99,7 @@ export default function Paywall({ price, paystackOn }: { price: string; paystack
         </section>
 
         <section className="lg:col-start-1 lg:row-span-4 lg:row-start-1">
-          <h2 className="text-[17px] font-bold text-brown">{t("join.paywall.benefitsTitle")}</h2>
+          <h2 className="font-sans text-[17px] font-bold text-brown">{t("join.paywall.benefitsTitle")}</h2>
           <ul className="mt-3 grid gap-3 lg:grid-cols-2 lg:gap-x-6">
             {BENEFITS.map((n) => (
               <li key={n} className="flex gap-3 text-sm leading-snug text-brown-deep">

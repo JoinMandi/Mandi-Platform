@@ -200,7 +200,7 @@ export default function RoadmapPage() {
                   {open === i ? (
                     <>
                       <div className="flex items-baseline justify-between gap-2">
-                        <h3 className="text-[15px] font-bold text-brown">{area.name}</h3>
+                        <h3 className="font-sans text-[15px] font-bold text-brown">{area.name}</h3>
                         <span className="text-sm font-bold text-terra-dark">{area.percent}%</span>
                       </div>
                       <Bar percent={area.percent} />
@@ -260,13 +260,13 @@ export default function RoadmapPage() {
         </aside>
 
         <div className="flex flex-1 flex-col gap-5 px-11 py-8">
-          <h2 className="text-[13px] font-bold uppercase tracking-[2px] text-terra">{t("roadmap.results.areasTitle")}</h2>
+          <h2 className="font-sans text-[13px] font-bold uppercase tracking-[2px] text-terra">{t("roadmap.results.areasTitle")}</h2>
           <Safety selfHarm={score.selfHarmFlag} colleen={score.colleenFlag} />
           <div className="grid grid-cols-3 gap-4">
             {areas.map((area) => (
               <section key={area.domain} className={`${WHITE_CARD} p-5`}>
                 <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="text-[15px] font-bold leading-snug text-brown">{area.name}</h3>
+                  <h3 className="font-sans text-[15px] font-bold leading-snug text-brown">{area.name}</h3>
                   <span className="text-sm font-bold text-terra-dark">{area.percent}%</span>
                 </div>
                 <Bar percent={area.percent} />

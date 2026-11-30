@@ -1272,8 +1272,7 @@
         "cant_afford_fee": "I can't afford the doctor's fee too"
       },
       "send": "Send",
-      "skip": "Skip",
-      "otherLabel": "Something else"
+      "skip": "Skip"
     },
     "keep": {
       "title": "Thank you for telling us",
