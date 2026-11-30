@@ -719,8 +719,8 @@
       "generic": "Something went wrong. Please try again."
     },
     "native": {
-      "title": "Good to see you.",
-      "subtitle": "Sign in to Mandi.",
+      "title": "Welcome back",
+      "subtitle": "Sign in to your Mandi account.",
       "email": "Email",
       "password": "Password",
       "submit": "Sign in",
