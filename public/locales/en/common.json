@@ -1349,5 +1349,21 @@
       "notRightBody": "Feeling rushed? “This matters to me. Can we look at the whole picture?” Told it is just your age? “It is affecting my life. What can we do?” You can always ask for a second opinion."
     },
     "crisis": "If you are in danger, call 112. SADAG, any time: 0800 567 567."
+  },
+  "summary": {
+    "_status": "/summary and /summary/guidance: the English already on those pages, moved into keys. Shared text comes from pdf.* and roadmap.*.",
+    "emptyTitle": "Your results are still on this device.",
+    "emptyLink": "Start the questionnaire →",
+    "back": "← Back to my results",
+    "print": "Print / save as PDF",
+    "printGuidance": "Print",
+    "brandLine": "Mandi · staging.joinmandi.co.za · joinmandi.com",
+    "pdfLanguage": "PDF language: {{lang}} · {{date}}",
+    "doctorEyebrow": "For your doctor",
+    "fullAnswers": "Full answers are listed on the last page.",
+    "answersEyebrow": "All 56 answers",
+    "answersTitle": "What I shared",
+    "guidanceEyebrow": "Guidance",
+    "footer": "Mandi is not a diagnosis or a substitute for medical care. If you are in danger, call 112. SADAG: 0800 567 567."
   }
 }

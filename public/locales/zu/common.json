@@ -1202,5 +1202,21 @@
       "notRightBody": "Uzizwa uphuthunyiswa? “Lokhu kubalulekile kimi. Singabheka isithombe sonke?” Utshelwa ukuthi yiminyaka yakho nje? “Kuthinta impilo yami. Yini esingayenza?” Ungahlala ucela umbono wesibili."
     },
     "crisis": "Uma usengozini, shayela u-112. I-SADAG, noma nini: 0800 567 567."
+  },
+  "summary": {
+    "_status": "MACHINE-DRAFTED: waiting for the translator (/summary and /summary/guidance).",
+    "emptyTitle": "Imiphumela yakho isesekhona kule divayisi.",
+    "emptyLink": "Qala imibuzo →",
+    "back": "← Buyela emiphumeleni yami",
+    "print": "Phrinta / londoloza njenge-PDF",
+    "printGuidance": "Phrinta",
+    "brandLine": "Mandi · staging.joinmandi.co.za · joinmandi.com",
+    "pdfLanguage": "Ulimi lwe-PDF: {{lang}} · {{date}}",
+    "doctorEyebrow": "Okukadokotela wakho",
+    "fullAnswers": "Zonke izimpendulo zisekhasini lokugcina.",
+    "answersEyebrow": "Zonke izimpendulo ezingu-56",
+    "answersTitle": "Engikwabelane ngakho",
+    "guidanceEyebrow": "Isiqondiso",
+    "footer": "UMandi akakona ukuxilongwa noma esikhundleni sokunakekelwa ngudokotela. Uma usengozini, shayela u-112. I-SADAG: 0800 567 567."
   }
 }

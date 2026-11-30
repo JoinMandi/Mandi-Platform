@@ -9,6 +9,7 @@ import xh from "../../../public/locales/xh/common.json";
 import { questions } from "@/lib/domain/questions";
 import DoctorSummary from "./DoctorSummary";
 import GuidancePage from "@/app/summary/guidance/page";
+import { lookupKey } from "@/lib/domain/locale-text";
 
 // tsconfig keeps JSX as "preserve", so Vitest compiles .tsx to React.createElement.
 vi.stubGlobal("React", React);
@@ -90,11 +91,81 @@ describe("/summary doctor summary", () => {
 });
 
 describe("/summary/guidance", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("en");
+  });
+
   it("holds only the conversation guide, with its own print", () => {
     const html = renderToStaticMarkup(createElement(GuidancePage));
     expect(html).toContain("My conversation with my doctor");
-    expect(html).toContain("Print");
+    expect(html).toContain(">Print<");
     expect(html).not.toContain("Summary for my doctor");
     expect(html).not.toContain("What I shared");
+  });
+
+  it("is in her language", async () => {
+    await i18n.changeLanguage("af");
+    const html = decode(renderToStaticMarkup(createElement(GuidancePage)));
+    expect(html).toContain(af.pdf.guidance.title);
+    expect(html).toContain(af.summary.printGuidance);
+    expect(html).toContain(af.pdf.asks.notRightTitle);
+  });
+});
+
+/** Visible text runs, without tags. */
+const textRuns = (html: string) =>
+  decode(html)
+    .split(/<[^>]+>/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+/** Every English string these pages draw on, from the keys they use. */
+const ENGLISH = [
+  ...Object.entries(en.summary)
+    .filter(([k]) => k !== "_status" && k !== "brandLine")
+    .map(([, v]) => v),
+  en.pdf.blanket.title,
+  en.pdf.blanket.notDiagnosis,
+  en.pdf.blanket.caption,
+  en.pdf.doctor.title,
+  en.pdf.doctor.areas,
+  en.pdf.guidance.title,
+  en.pdf.guidance.intro,
+  en.pdf.guidance.bring1,
+  en.pdf.asks.notRightBody,
+  en.roadmap.topTitle,
+];
+
+describe("/summary and /summary/guidance copy", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("en");
+  });
+
+  it("in Afrikaans, no English is left on either page", async () => {
+    await i18n.changeLanguage("af");
+    const runs = [...textRuns(render()), ...textRuns(renderToStaticMarkup(createElement(GuidancePage)))];
+    for (const english of ENGLISH) {
+      for (const run of runs) expect(run, english).not.toContain(english);
+    }
+    for (const run of runs) expect(run).not.toMatch(/^(summary|pdf|roadmap|questionnaire)\./);
+  });
+
+  it.each(["af", "zu", "xh"] as const)("every summary key exists in %s and is marked for the translator", (lang) => {
+    for (const key of Object.keys(en.summary)) {
+      expect(lookupKey(LOCALES[lang], `summary.${key}`), key).not.toBe("");
+    }
+    expect(LOCALES[lang].summary._status).toMatch(/^MACHINE-DRAFTED: waiting for the translator/);
+  });
+
+  it("headings are Montserrat bold, as on the other v4 screens", () => {
+    for (const html of [render(), renderToStaticMarkup(createElement(GuidancePage))]) {
+      const headings = Array.from(html.matchAll(/<h[1-3][^>]*class="([^"]*)"/g)).map((m) => m[1]);
+      expect(headings.length).toBeGreaterThan(1);
+      for (const cls of headings) {
+        expect(cls).toContain("font-sans");
+        expect(cls).toContain("font-bold");
+        expect(cls).not.toContain("font-display");
+      }
+    }
   });
 });
