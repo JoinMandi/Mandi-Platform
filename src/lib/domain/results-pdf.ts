@@ -10,6 +10,7 @@
  * Every string comes from public/locales (`pdf.*`, the questionnaire and the
  * roadmap), so the PDF is in the language she picked.
  */
+import { answerText, extremelyAnswers } from "./answers";
 import type { Translate } from "./locale-text";
 import { questions, type Question } from "./questions";
 import { buildQuilt, QUILT_COLS } from "./quilt";
@@ -86,12 +87,6 @@ function list(t: Translate, prefix: string, count: number): string[] {
   return Array.from({ length: count }, (_, i) => t(`${prefix}${i + 1}`));
 }
 
-function optionLabel(t: Translate, q: Question, value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const option = q.options?.find((o) => o.value === value);
-  return option ? t(`questionnaire.${option.labelKey}`) : null;
-}
-
 export function buildResultsPdfModel(
   answers: Record<number, unknown>,
   t: Translate,
@@ -105,8 +100,8 @@ export function buildResultsPdfModel(
 
   const facts: { label: string; value: string }[] = [];
   if (typeof answers[1] === "number") facts.push({ label: t("pdf.doctor.age"), value: String(answers[1]) });
-  const periods = optionLabel(t, questions.find((q) => q.id === 4)!, answers[4]);
-  if (periods) facts.push({ label: t("pdf.doctor.periods"), value: periods });
+  const periods = answerText(questions.find((q) => q.id === 4)!, answers[4], t);
+  if (periods !== "—") facts.push({ label: t("pdf.doctor.periods"), value: periods });
   facts.push({
     label: t("pdf.doctor.score"),
     value: `${score.menoScore} / 100 · ${t(`roadmap.band.${score.scoreBand}.label`)}`,
@@ -114,6 +109,8 @@ export function buildResultsPdfModel(
   if (areas.length > 0) {
     facts.push({ label: t("pdf.doctor.areas"), value: areas.map((a) => `${a.name} ${a.percent}%`).join(", ") });
   }
+  const extremely = extremelyAnswers(answers).map((q) => symptomName(t(`questionnaire.${q.textKey}`)));
+  if (extremely.length > 0) facts.push({ label: t("pdf.doctor.extremely"), value: extremely.join(", ") });
 
   // Every scored area, hardest first, with the symptoms that weigh most.
   const groups: PdfSymptomGroup[] = domainScores(answers)

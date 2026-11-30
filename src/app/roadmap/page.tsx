@@ -108,7 +108,7 @@ function SummaryCards({ phone }: { phone?: boolean }) {
   const { t } = useTranslation("common");
   const cards = [
     { href: "/summary", title: t("roadmap.doctorSummaryTitle"), body: t("roadmap.doctorSummaryBody"), icon: "M4 3h8l4 4v10H4z M12 3v4h4" },
-    { href: "/summary#guidance", title: t("roadmap.guidanceTitle"), body: t("roadmap.guidanceBody"), icon: "M3 5h14v9H8l-4 3v-3H3z" },
+    { href: "/summary/guidance", title: t("roadmap.guidanceTitle"), body: t("roadmap.guidanceBody"), icon: "M3 5h14v9H8l-4 3v-3H3z" },
   ];
   if (phone) {
     return (

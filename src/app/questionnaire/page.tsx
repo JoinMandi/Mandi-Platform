@@ -9,6 +9,7 @@ import {
   type Question,
   type QuestionDomain,
 } from "@/lib/domain/questions";
+import { measurementInRange } from "@/lib/domain/answers";
 import { calculateScore } from "@/lib/domain/scoring";
 import { buildQuilt } from "@/lib/domain/quilt";
 import { submitQuestionnaire } from "@/server/actions/questionnaire";
@@ -50,7 +51,7 @@ function isMeasurement(v: unknown): v is MeasurementAnswer {
 
 function isAnsweredFor(q: Question, v: unknown): boolean {
   if (v === undefined || v === null) return false;
-  if (q.type === "measurement") return isMeasurement(v) && v.value > 0;
+  if (q.type === "measurement") return isMeasurement(v) && v.value > 0 && measurementInRange(q.id, v);
   if (q.type === "multi-select") return Array.isArray(v) && v.length > 0;
   if (q.type === "scale-optional") return typeof v === "number" || v === NA_SENTINEL;
   if (q.type === "scale") return typeof v === "number";
@@ -843,6 +844,9 @@ function Measurement({
   const meas = isMeasurement(answer) ? answer : { value: 0, unit: q.units?.[0]?.value ?? "" };
   const setValue = (n: number) => setAnswer({ ...meas, value: n });
   const setUnit = (u: string) => setAnswer({ ...meas, unit: u });
+  // Shown once she leaves the field, so it doesn't flash while she types.
+  const [touched, setTouched] = useState(false);
+  const outOfRange = meas.value > 0 && !measurementInRange(q.id, meas);
 
   return (
     <div className="max-w-sm mx-auto w-full flex flex-col gap-3">
@@ -852,6 +856,9 @@ function Measurement({
         min={0}
         value={meas.value || ""}
         onChange={(e) => setValue(Number(e.target.value))}
+        onBlur={() => setTouched(true)}
+        aria-invalid={touched && outOfRange}
+        aria-describedby={touched && outOfRange ? `q${q.id}-range` : undefined}
         className="w-full text-center font-display text-3xl py-4 bg-cream-soft border-2 border-coral/30
           rounded-2xl text-brown focus:border-terra shadow-warm"
       />
@@ -873,6 +880,11 @@ function Measurement({
           );
         })}
       </div>
+      {touched && outOfRange && (
+        <p id={`q${q.id}-range`} role="status" className="text-center text-sm text-terra-dark">
+          {t(`questionnaire.q${q.id}.range`)}
+        </p>
+      )}
     </div>
   );
 }

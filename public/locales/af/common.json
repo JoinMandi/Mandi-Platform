@@ -155,11 +155,13 @@
       "placeholder": "Jou ouderdom in jare"
     },
     "q2": {
-      "text": "Wat is jou lengte?"
+      "text": "Wat is jou lengte?",
+      "range": "Kom ons kyk weer. Voer asseblief 'n lengte tussen 120 en 210 cm (3,9 tot 6,9 vt) in."
     },
     "q3": {
       "text": "Wat is jou gewig?",
-      "hint": "Word saam met jou lengte gebruik om BMI te bereken vir jou dokter-aflaai."
+      "hint": "Word saam met jou lengte gebruik om BMI te bereken vir jou dokter-aflaai.",
+      "range": "Kom ons kyk weer. Voer asseblief 'n gewig tussen 30 en 250 kg (66 tot 551 lb) in."
     },
     "q4": {
       "text": "Wanneer het jou maandstondes laas verander of opgehou?",
@@ -1252,6 +1254,7 @@
       "periods": "Maandstonde",
       "score": "MenoScore",
       "areas": "Moeilikste areas",
+      "extremely": "Waarvoor ek “Uiters” gesê het",
       "symptomsTitle": "Wat die swaarste weeg",
       "none": "Geen simptoom is as redelik baie of uiters gemerk nie.",
       "note": "Elke simptoom is gegradeer van glad nie tot uiters. Mandi is nie 'n diagnose of 'n plaasvervanger vir mediese sorg nie."

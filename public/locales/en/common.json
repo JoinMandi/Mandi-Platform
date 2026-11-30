@@ -155,11 +155,13 @@
       "placeholder": "Your age in years"
     },
     "q2": {
-      "text": "What is your height?"
+      "text": "What is your height?",
+      "range": "Let's check that one. Please enter a height between 120 and 210 cm (3.9 to 6.9 ft)."
     },
     "q3": {
       "text": "What is your weight?",
-      "hint": "Used with your height to calculate BMI for your doctor download."
+      "hint": "Used with your height to calculate BMI for your doctor download.",
+      "range": "Let's check that one. Please enter a weight between 30 and 250 kg (66 to 551 lbs)."
     },
     "q4": {
       "text": "When did your periods last change or stop?",
@@ -1305,6 +1307,7 @@
       "periods": "Periods",
       "score": "MenoScore",
       "areas": "Hardest areas",
+      "extremely": "What I said “Extremely” to",
       "symptomsTitle": "What weighs most",
       "none": "No symptom was marked quite a bit or extremely.",
       "note": "Each symptom was rated from not at all to extremely. Mandi is not a diagnosis or a substitute for medical care."
