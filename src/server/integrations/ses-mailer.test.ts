@@ -20,17 +20,17 @@ describe("SES mailer", () => {
     expect(cmd.input.Content?.Simple?.Body?.Text?.Data).toBe("The body text");
   });
 
-  it("sends HTML and text with a per-template name, Reply-To and headers, from the same address", async () => {
+  it("sends HTML and text as Mandi, with Reply-To and headers", async () => {
     const send = vi.fn(async (_cmd: unknown) => ({ MessageId: "m-2" }));
     await createSesMailer(send as never).send({
       ...email,
       html: "<p>The body text</p>",
-      fromName: "Evelien, Hermi and Busi at Mandi",
+      fromName: "Mandi",
       replyTo: "hello@joinmandi.com",
       headers: [{ name: "List-Unsubscribe", value: "<https://staging.joinmandi.co.za/email-preferences>" }],
     });
     const cmd = send.mock.calls[0][0] as SendEmailCommand;
-    expect(cmd.input.FromEmailAddress).toBe('"Evelien, Hermi and Busi at Mandi" <hello@joinmandi.com>');
+    expect(cmd.input.FromEmailAddress).toBe("Mandi <hello@joinmandi.com>");
     expect(cmd.input.ReplyToAddresses).toEqual(["hello@joinmandi.com"]);
     expect(cmd.input.Content?.Simple?.Body?.Html?.Data).toBe("<p>The body text</p>");
     expect(cmd.input.Content?.Simple?.Body?.Text?.Data).toBe("The body text");
@@ -40,7 +40,7 @@ describe("SES mailer", () => {
   });
 
   it("keeps the bare address the IAM ses:FromAddress condition checks, whatever the name", () => {
-    for (const name of ["Mandi", "Hermi at Mandi", "Evelien, Hermi and Busi at Mandi", 'Evil" <x@y.z>\r\nBcc: a@b.c']) {
+    for (const name of ["Mandi", "Mandi, South Africa", 'Evil" <x@y.z>\r\nBcc: a@b.c']) {
       const header = fromHeader(name);
       expect(header.endsWith(` <${MAIL_FROM_ADDRESS}>`)).toBe(true);
       expect(header.match(/</g)).toHaveLength(1);

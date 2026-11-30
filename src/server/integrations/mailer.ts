@@ -6,9 +6,8 @@
 
 /**
  * The one sending address. It must match the IAM `ses:FromAddress` condition
- * in infra/compute.tf, which checks the bare address only: the display name
- * changes per template ("Hermi at Mandi") under its own key,
- * ses:FromDisplayName, which the policy leaves open.
+ * in infra/compute.tf, which checks the bare address only. The display name
+ * is always "Mandi".
  */
 export const MAIL_FROM_ADDRESS = "hello@joinmandi.com";
 export const DEFAULT_FROM_NAME = "Mandi";
@@ -25,9 +24,9 @@ export function replyToAddress(value: string | undefined = process.env.EMAIL_REP
 }
 
 /**
- * `Name <hello@joinmandi.com>`. A name with a comma or other specials
- * ("Evelien, Hermi and Busi at Mandi") is quoted; quotes, backslashes and line
- * breaks are dropped so it can't break the header.
+ * `Name <hello@joinmandi.com>`. A name with a comma or other specials is
+ * quoted; quotes, backslashes and line breaks are dropped so it can't break
+ * the header.
  */
 export function fromHeader(name: string = DEFAULT_FROM_NAME): string {
   const clean = name.replace(/["\\\r\n<>]/g, "").trim() || DEFAULT_FROM_NAME;

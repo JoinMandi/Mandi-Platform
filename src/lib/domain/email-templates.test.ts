@@ -100,13 +100,52 @@ describe("renderEmail", () => {
     }
   });
 
-  it.each(every)("%s (%s): 600 px tables, Montserrat stack, gradient over a solid fallback", (template, lang) => {
+  it.each(every)("%s (%s): 600 px tables, the font stack, gradient over a solid fallback", (template, lang) => {
     const { html } = render(template, lang);
     expect(html).toContain('width="600"');
     expect(html).toContain("max-width:600px");
-    expect(html).toContain("font-family:Montserrat, Arial, sans-serif");
-    expect(html).toMatch(/bgcolor="#FFAA4F|bgcolor="#FFD66B/);
+    expect(html).toContain("font-family:Montserrat, 'Segoe UI', Helvetica, Arial, sans-serif");
+    expect(html).not.toMatch(/font-family:Montserrat, Arial/);
+    expect(html).toMatch(/bgcolor="#FFD9A8"|bgcolor="#FFEDB8"/);
     expect(html).toContain('bgcolor="#FFF9F1"');
+  });
+
+  it.each(every)("%s (%s): stays light in dark mode where the app allows", (template, lang) => {
+    const { html } = render(template, lang);
+    expect(html).toContain('<meta name="color-scheme" content="light only">');
+    expect(html).toContain('<meta name="supported-color-schemes" content="light only">');
+    expect(html).toContain(":root{color-scheme:light only;");
+    // Outlook's dark mode: text, card and footer colours back to the board.
+    for (const rule of [
+      "[data-ogsc] .m-ink,.m-ink[data-ogsc]{color:#2C1810 !important;}",
+      "[data-ogsc] .m-body,.m-body[data-ogsc]{color:#4A352B !important;}",
+      "[data-ogsc] .m-soft,.m-soft[data-ogsc]{color:#5A4236 !important;}",
+      "[data-ogsb] .m-bg-card,.m-bg-card[data-ogsb]{background-color:#FFF1CF !important;}",
+      "[data-ogsb] .m-bg-foot,.m-bg-foot[data-ogsb]{background-color:#FFF9F1 !important;}",
+    ]) {
+      expect(html).toContain(rule);
+    }
+    // Page, banner, button and footer backgrounds drawn as gradients over a solid colour.
+    expect(html).toContain("background-color:#FFFFFF;background-image:linear-gradient(#FFFFFF,#FFFFFF);");
+    expect(html).toContain("background-color:#FFF9F1;background-image:linear-gradient(#FFF9F1,#FFF9F1);");
+    expect(html).toMatch(/background-color:#FF(D9A8|EDB8);background-image:radial-gradient\([^;]+\),linear-gradient\(135deg/);
+    // Every element with a background image can drop it in Gmail.
+    for (const tag of html.match(/<[a-z0-9]+ [^>]*background-image:[^>]*>/g) ?? []) {
+      if (!tag.startsWith("<body")) expect(tag).toContain("m-gi");
+    }
+    expect(html).toContain("u + .m-body .m-gi{background-image:none !important;}");
+    // Every bit of coloured text carries a class Outlook's rules can restore.
+    for (const tag of html.match(/<(strong|p|h1|a)\b[^>]*>/g) ?? []) expect(tag).toMatch(/class="m-/);
+    expect(html).toContain('<body class="m-body"');
+    // The logo on a cream rounded badge.
+    expect(html).toMatch(/bgcolor="#FFFBF3" class="m-bg-badge m-gi" style="padding:6px 9px;border-radius:12px;[^"]*">\s*<img /);
+  });
+
+  it("buttons and cards use a gradient over a solid colour", () => {
+    const { html } = render("reminder-offer", "en");
+    expect(html).toContain("background-color:#FFD9A8;background-image:linear-gradient(90deg,#FFC94F");
+    expect(html).toContain("background-color:#FFF1CF;background-image:linear-gradient(135deg,#FFF1CF");
+    expect(html).toMatch(/class="m-bg-white m-gi" style="border:2px solid #F7A267;[^"]*background-image:linear-gradient\(#FFFFFF,#FFFFFF\)/);
   });
 
   it("writes Afrikaans in Afrikaans and falls back to English for zu and xh", () => {
@@ -131,11 +170,21 @@ describe("renderEmail", () => {
   });
 });
 
+// The welcome email keeps Hermi in its WhatsApp card, as on the board.
+function withoutWelcomeCard(text: string): string {
+  return text
+    .split("\n")
+    .filter((l) => !/Meet Hermi|Ontmoet Hermi/.test(l))
+    .join("\n");
+}
+
 describe("the board's copy", () => {
-  it("sender names per template", () => {
-    expect(render("results", "en").fromName).toBe("Mandi");
-    expect(render("meet-doctor", "en").fromName).toBe("Hermi at Mandi");
-    expect(render("thank-you", "en").fromName).toBe("Evelien, Hermi and Busi at Mandi");
+  it.each(every)("%s (%s) comes from Mandi, and only the welcome card names a person", (template, lang) => {
+    const e = render(template, lang);
+    expect(e.fromName).toBe("Mandi");
+    const people = withoutWelcomeCard(`${e.subject}\n${e.preheader}\n${e.text}`);
+    expect(people).not.toMatch(/\b(Evelien|Busi|I'm|I've|I'll)\b/);
+    if (template !== "welcome") expect(people).not.toMatch(/Hermi/);
   });
 
   it("results (TP22b)", () => {
@@ -154,6 +203,8 @@ describe("the board's copy", () => {
     expect(e.subject).toBe("Welcome to Mandi. We're so glad you're here.");
     expect(e.text).toContain("Message her on WhatsApp on +27 82 123 4567 about booking");
     expect(e.text).toContain("1. Within 48 hours we match you with a doctor who speaks your language.");
+    expect(e.text).toContain("2. We email you your doctor's name, photo and a calendar to pick a time.");
+    expect(render("welcome", "af").text).toContain("2. Ons e-pos jou jou dokter se naam, foto en 'n kalender om 'n tyd te kies.");
     expect(e.text).toContain("Confirm my email and go to my Mandi: https://staging.joinmandi.co.za/my-journey");
   });
 
@@ -175,12 +226,13 @@ describe("the board's copy", () => {
     );
     expect(e.subject).toBe("Meet your Mandi doctor, Dr Naidoo");
     expect(e.text).toContain(
-      "I'm Hermi from Mandi. I've matched you with Dr Priya Naidoo, a GP in Durbanville trained in menopause care, who speaks English and Afrikaans.",
+      "We've matched you with Dr Priya Naidoo, a GP in Durbanville trained in menopause care, who speaks English and Afrikaans.",
     );
     expect(e.text).toContain("2. Pick a day and time in Dr Naidoo's calendar.");
     expect(e.text).toContain("Dr Naidoo's fee is about R650 to R850 for the first 30 minutes, paid to the practice.");
-    expect(e.text).toContain("Warmly,\nHermi King, Mandi");
-    expect(e.html).toContain('<strong style="font-weight:700;">Dr Priya Naidoo</strong>');
+    expect(e.text).toContain("Warmly,\nMandi");
+    expect(e.text).toContain("Can't find a time within two weeks? Reply and we'll help.");
+    expect(e.html).toContain('<strong class="m-body" style="font-weight:700;color:#4A352B;">Dr Priya Naidoo</strong>');
   });
 
   it("reminder offer (TP52) and six-week check-in (TP54) write the follow-up date", () => {
@@ -195,7 +247,11 @@ describe("the board's copy", () => {
   });
 
   it("thank you (TP61) fills [May 2027]", () => {
-    expect(render("thank-you", "en").text).toContain("In May 2027 we'll share what we learned together, without any names.");
+    const thanks = render("thank-you", "en");
+    expect(thanks.preheader).toBe("A note from all of us at Mandi.");
+    expect(thanks.text).toContain("In May 2027 we'll share what we learned together, without any names.");
+    expect(thanks.text).toContain("With love and gratitude,\nMandi");
+    expect(render("thank-you", "af").text).toContain("Met liefde en dankbaarheid,\nMandi");
     expect(render("thank-you", "af").text).toContain("In Mei 2027 sal ons deel");
   });
 

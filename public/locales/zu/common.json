@@ -1021,7 +1021,7 @@
       "emailStatusValue": {
         "written": "Njengoba kubhaliwe",
         "machine-drafted": "Kubhalwe ngomshini, kulinde umhumushi",
-        "english-only": "IsiNgisi kuphela (kubhala uHermi)",
+        "english-only": "IsiNgisi kuphela",
         "fallback": "Kubuyela esiNgisini"
       },
       "emailTemplate": {

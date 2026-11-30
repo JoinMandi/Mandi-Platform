@@ -52,7 +52,7 @@ describe("previewEmail", () => {
       template: "thank-you",
       written: "en",
       status: "written",
-      from: '"Evelien, Hermi and Busi at Mandi" <hello@joinmandi.com>',
+      from: "Mandi <hello@joinmandi.com>",
       replyTo: "hello@joinmandi.com",
       subject: "Thank you. You helped start something.",
     });

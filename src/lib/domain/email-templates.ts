@@ -1,7 +1,9 @@
 /**
  * Email templates. Pure.
  *
- * The copy is Evelien's v4 board "9 · Emails to her", word for word. Where the
+ * The copy is Evelien's v4 board "9 · Emails to her", word for word, except
+ * that every email comes from Mandi and speaks as Mandi: the team is not
+ * front-facing (Busi, 30 Nov). Where the
  * board has a placeholder (Dr [Name], [town], R[___], [number], [May 2027])
  * the template takes a named field instead (src/lib/domain/email-fields.ts).
  * Fields are allowlisted per template and checked, so no score, symptom,
@@ -9,8 +11,8 @@
  * required field refuses to render.
  *
  * English is the board. Afrikaans is MACHINE-DRAFTED and waits for the
- * translator (TRANSLATION_STATUS). "Meet your doctor" is English only: Hermi
- * writes it. isiZulu and isiXhosa fall back to English until they have
+ * translator (TRANSLATION_STATUS). "Meet your doctor" is English only.
+ * isiZulu and isiXhosa fall back to English until they have
  * reviewed translations.
  *
  * Every email: SADAG in the footer, the company line, no tracking pixel and no
@@ -50,6 +52,9 @@ export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number];
 
 export const EMAIL_LANGUAGES = ["en", "af", "zu", "xh"] as const;
 export type EmailLanguage = (typeof EMAIL_LANGUAGES)[number];
+
+/** Every email comes from Mandi (decided by Busi, 30 Nov). */
+export const FROM_NAME = "Mandi";
 
 export const SADAG_NUMBER = "0800 567 567";
 export const COMPANY_LINE = "JOINMANDI (PTY) LTD 2026/805791/07";
@@ -174,7 +179,6 @@ export function sampleParams(template: EmailTemplate, origin: string): EmailPara
 type FooterKey = "stop" | "privacy" | "membership" | "emails";
 
 interface Copy {
-  from: string;
   subject: string;
   preheader: string;
   banner?: { label?: string; variant?: "warm" | "thanks" };
@@ -220,7 +224,6 @@ export const FOOTER_PATHS: Readonly<Record<FooterKey, string>> = {
 const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }> = {
   "ses-test": {
     en: {
-      from: "Mandi",
       subject: "Mandi test email",
       preheader: "A test from the Mandi platform.",
       blocks: [
@@ -231,7 +234,6 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
       footer: { links: ["privacy"] },
     },
     af: {
-      from: "Mandi",
       subject: "Mandi-toetse-pos",
       preheader: "'n Toets van die Mandi-platform.",
       blocks: [
@@ -244,7 +246,6 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
   },
   "blanket-kept": {
     en: {
-      from: "Mandi",
       subject: "Your Mandi blanket is waiting",
       preheader: "It's waiting for you on Mandi.",
       blocks: [
@@ -256,7 +257,6 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
       footer: { links: ["privacy"] },
     },
     af: {
-      from: "Mandi",
       subject: "Jou Mandi-kombers wag vir jou",
       preheader: "Dit wag vir jou op Mandi.",
       blocks: [
@@ -272,7 +272,6 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
   // TP22b · M10. The PDF attachment comes in Stage 4: do not trigger this before then.
   results: {
     en: {
-      from: "Mandi",
       subject: "Your Mandi results are here",
       preheader: "Your blanket, doctor summary and tips for the conversation.",
       banner: { label: "My-Mandi-results.pdf attached" },
@@ -301,7 +300,6 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
     },
     // MACHINE-DRAFTED: for the translator.
     af: {
-      from: "Mandi",
       subject: "Jou Mandi-uitslae is hier",
       preheader: "Jou kombers, dokter-opsomming en wenke vir die gesprek.",
       banner: { label: "My-Mandi-uitslae.pdf aangeheg" },
@@ -333,7 +331,6 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
   // TP22, TP36 · M15, M16. One email welcomes her and confirms her address.
   welcome: {
     en: {
-      from: "Mandi",
       subject: "Welcome to Mandi. We're so glad you're here.",
       preheader: "Here's what the next few months look like.",
       blocks: [
@@ -341,7 +338,7 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
         p("Your membership has started. From here on, you don't have to work this out alone."),
         steps([
           "**Within 48 hours** we match you with a doctor who speaks your language.",
-          "**Hermi emails you** your doctor's name, photo and a calendar to pick a time.",
+          "**We email you** your doctor's name, photo and a calendar to pick a time.",
           "**Your first appointment:** 30 minutes online, from 5 January.",
           "**Six weeks later:** a follow-up appointment, and your blanket again.",
         ]),
@@ -353,7 +350,6 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
     },
     // MACHINE-DRAFTED: for the translator.
     af: {
-      from: "Mandi",
       subject: "Welkom by Mandi. Ons is so bly jy is hier.",
       preheader: "Só lyk die volgende paar maande.",
       blocks: [
@@ -361,7 +357,7 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
         p("Jou lidmaatskap het begin. Van nou af hoef jy dit nie alleen uit te pluis nie."),
         steps([
           "**Binne 48 uur** koppel ons jou aan 'n dokter wat jou taal praat.",
-          "**Hermi e-pos jou** jou dokter se naam, foto en 'n kalender om 'n tyd te kies.",
+          "**Ons e-pos jou** jou dokter se naam, foto en 'n kalender om 'n tyd te kies.",
           "**Jou eerste afspraak:** 30 minute aanlyn, vanaf 5 Januarie.",
           "**Ses weke later:** 'n opvolgafspraak, en weer jou kombers.",
         ]),
@@ -373,16 +369,15 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
     },
   },
 
-  // TP37 · M18. English only, from Hermi. The board's doctor photo is left
+  // TP37 · M18. English only, in Mandi's voice. The board's doctor photo is left
   // out: the logo is the only remote image an email may load.
   "meet-doctor": {
     en: {
-      from: "Hermi at Mandi",
       subject: "Meet your Mandi doctor, Dr {doctorName}",
       preheader: "Three small steps and you're booked.",
       blocks: [
         p("Hello,"),
-        p("I'm Hermi from Mandi. I've matched you with **Dr {doctorFullName}**, a GP in {town} trained in menopause care, who speaks {doctorLanguages}."),
+        p("We've matched you with **Dr {doctorFullName}**, a GP in {town} trained in menopause care, who speaks {doctorLanguages}."),
         { kind: "p", text: "{doctorIntro}", italic: true },
         steps([
           "Tell us whether we may record the sound of your consultation. You can say no.",
@@ -391,16 +386,15 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
         ]),
         btn("Choose my time", "{bookingUrl}"),
         small("Dr {doctorName}'s fee is about {fee} for the first 30 minutes, paid to the practice. Your medical aid may cover part of it, and Dr {doctorName} will help you claim."),
-        p("Warmly,\nHermi King, Mandi"),
+        p("Warmly,\nMandi"),
       ],
-      footer: { lead: "Can't find a time within two weeks? Reply and I'll help.", links: ["privacy"] },
+      footer: { lead: "Can't find a time within two weeks? Reply and we'll help.", links: ["privacy"] },
     },
   },
 
   // TP52 · M25. The medicine is never named.
   "reminder-offer": {
     en: {
-      from: "Mandi",
       subject: "Would a little reminder help?",
       preheader: "Only if you'd like one. You choose.",
       blocks: [
@@ -418,7 +412,6 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
     },
     // MACHINE-DRAFTED: for the translator.
     af: {
-      from: "Mandi",
       subject: "Sal 'n klein herinnering help?",
       preheader: "Net as jy een wil hê. Jy kies.",
       blocks: [
@@ -439,7 +432,6 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
   // TP54 · M26.
   "checkin-6week": {
     en: {
-      from: "Mandi",
       subject: "Six weeks in: time for your new blanket",
       preheader: "Ten minutes before your follow-up on {followUpWeekday}.",
       blocks: [
@@ -453,7 +445,6 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
     },
     // MACHINE-DRAFTED: for the translator.
     af: {
-      from: "Mandi",
       subject: "Ses weke later: tyd vir jou nuwe kombers",
       preheader: "Tien minute voor jou opvolgafspraak op {followUpWeekday}.",
       blocks: [
@@ -470,7 +461,6 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
   // TP58 · M28.
   "checkin-4month": {
     en: {
-      from: "Mandi",
       subject: "Four months together",
       preheader: "Your last check-in in the first Mandi circle.",
       blocks: [
@@ -484,7 +474,6 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
     },
     // MACHINE-DRAFTED: for the translator.
     af: {
-      from: "Mandi",
       subject: "Vier maande saam",
       preheader: "Jou laaste opvolgsessie in die eerste Mandi-kring.",
       blocks: [
@@ -501,9 +490,8 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
   // TP61 · M29.
   "thank-you": {
     en: {
-      from: "Evelien, Hermi and Busi at Mandi",
       subject: "Thank you. You helped start something.",
-      preheader: "A note from the three of us.",
+      preheader: "A note from all of us at Mandi.",
       banner: { label: "The first Mandi circle", variant: "thanks" },
       blocks: [
         h("Thank you for trusting us with your story"),
@@ -511,15 +499,14 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
         p("Because of you, the next woman who feels lost will find a doctor who listens a little sooner. That's yours to be proud of."),
         p("You'll always be part of this circle. Your membership carries on until you choose to stop, and everything you've made stays with you. In {findingsMonth} we'll share what we learned together, without any names."),
         btn("Tell us how we can do better", "{feedbackUrl}"),
-        p("With love and gratitude,\nEvelien, Hermi and Busi"),
+        p("With love and gratitude,\nMandi"),
       ],
       footer: { links: ["membership", "privacy"] },
     },
     // MACHINE-DRAFTED: for the translator.
     af: {
-      from: "Evelien, Hermi en Busi by Mandi",
       subject: "Dankie. Jy het gehelp om iets te begin.",
-      preheader: "'n Briefie van ons drie.",
+      preheader: "'n Briefie van ons almal by Mandi.",
       banner: { label: "Die eerste Mandi-kring", variant: "thanks" },
       blocks: [
         h("Dankie dat jy ons met jou storie vertrou het"),
@@ -527,7 +514,7 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
         p("Danksy jou sal die volgende vrou wat verlore voel 'n bietjie gouer 'n dokter kry wat luister. Dit is iets om op trots te wees."),
         p("Jy sal altyd deel van hierdie kring wees. Jou lidmaatskap gaan voort totdat jy besluit om te stop, en alles wat jy gemaak het, bly by jou. In {findingsMonth} sal ons deel wat ons saam geleer het, sonder enige name."),
         btn("Sê vir ons hoe ons beter kan doen", "{feedbackUrl}"),
-        p("Met liefde en dankbaarheid,\nEvelien, Hermi en Busi"),
+        p("Met liefde en dankbaarheid,\nMandi"),
       ],
       footer: { links: ["membership", "privacy"] },
     },
@@ -542,7 +529,7 @@ export interface EmailContext {
 }
 
 export interface RenderedEmail {
-  /** Display name only; the address is the mailer's (MAIL_FROM_ADDRESS). */
+  /** Display name only; the address is the mailer's (MAIL_FROM_ADDRESS). Always "Mandi": the team is not front-facing. */
   fromName: string;
   subject: string;
   preheader: string;
@@ -649,7 +636,7 @@ export function renderEmail(
   };
 
   return {
-    fromName: copy.from,
+    fromName: FROM_NAME,
     subject: layout.subject,
     preheader: layout.preheader,
     html: renderLayoutHtml(layout),

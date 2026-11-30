@@ -533,7 +533,7 @@ describe.skipIf(!ownerUrl)("email outbox and job runs", () => {
       service: asService as never,
     };
     expect(await dispatchEmails({}, deps)).toEqual({ claimed: 1, sent: 1, retry: 0, failed: 0 });
-    expect(sent[0].fromName).toBe("Hermi at Mandi");
+    expect(sent[0].fromName).toBe("Mandi");
     expect(sent[0].html).toContain("Dr Priya Naidoo");
     const row = (await owner!.query("select status, to_address, params from web.email_outbox")).rows[0];
     expect(row).toEqual({ status: "sent", to_address: null, params: null });
