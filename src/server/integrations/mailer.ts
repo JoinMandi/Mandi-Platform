@@ -4,13 +4,54 @@
  * Server only.
  */
 
-/** The one sender. Its address must match the IAM `ses:FromAddress` condition in infra/compute.tf. */
-export const MAIL_FROM = "Mandi <hello@joinmandi.com>";
+/**
+ * The one sending address. It must match the IAM `ses:FromAddress` condition
+ * in infra/compute.tf, which checks the bare address only: the display name
+ * changes per template ("Hermi at Mandi") under its own key,
+ * ses:FromDisplayName, which the policy leaves open.
+ */
+export const MAIL_FROM_ADDRESS = "hello@joinmandi.com";
+export const DEFAULT_FROM_NAME = "Mandi";
+
+/** Replies reach a person: the shared hello@ mailbox unless EMAIL_REPLY_TO says otherwise. */
+export const DEFAULT_REPLY_TO = "hello@joinmandi.com";
+
+const PLAIN_ADDRESS = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+
+/** EMAIL_REPLY_TO if it is one plain address, otherwise the default. */
+export function replyToAddress(value: string | undefined = process.env.EMAIL_REPLY_TO): string {
+  const v = value?.trim();
+  return v && PLAIN_ADDRESS.test(v) ? v : DEFAULT_REPLY_TO;
+}
+
+/**
+ * `Name <hello@joinmandi.com>`. A name with a comma or other specials
+ * ("Evelien, Hermi and Busi at Mandi") is quoted; quotes, backslashes and line
+ * breaks are dropped so it can't break the header.
+ */
+export function fromHeader(name: string = DEFAULT_FROM_NAME): string {
+  const clean = name.replace(/["\\\r\n<>]/g, "").trim() || DEFAULT_FROM_NAME;
+  const display = /^[A-Za-z0-9 !#$%&'*+\-/=?^_`{|}~]+$/.test(clean) ? clean : `"${clean}"`;
+  return `${display} <${MAIL_FROM_ADDRESS}>`;
+}
+
+/** Kept for callers that send as plain "Mandi". */
+export const MAIL_FROM = fromHeader(DEFAULT_FROM_NAME);
+
+export interface MailHeader {
+  name: string;
+  value: string;
+}
 
 export interface OutgoingEmail {
   to: string;
   subject: string;
   text: string;
+  html?: string;
+  /** Display name only; the address is always MAIL_FROM_ADDRESS. */
+  fromName?: string;
+  replyTo?: string;
+  headers?: MailHeader[];
 }
 
 export type SendResult =

@@ -20,7 +20,7 @@ Symptom and health answers are **special personal information** under POPIA s26.
 flowchart LR
   B[Visitor's browser<br/>localStorage] -->|server action, HTTPS| N[Netlify function<br/>Next.js server]
   N -->|anon key + RLS| S[(Supabase Postgres)]
-  N -->|email address + template only<br/>via the outbox| R[Amazon SES<br/>af-south-1]
+  N -->|email address, template and its allowlisted fields<br/>via the outbox| R[Amazon SES<br/>af-south-1]
   A[Admin, MFA] -->|admin RLS| S
   A -->|service role| S
   S -. CSV export .-> A
@@ -68,7 +68,7 @@ The roadmap renders from `mandi-score` / `mandi-answers`, not from the database.
 |---|---|---|---|---|
 | Netlify | hosting + server functions | everything in transit | function region not pinned in `netlify.toml` | **Open:** confirm region; DPA |
 | Supabase | database, auth | all tables above | **Open:** read the project region from the Supabase dashboard | **Open:** DPA; s72 cross-border if outside SA |
-| Amazon SES | transactional email, sent from the `web.email_outbox` table | recipient address and the fixed text of one template (no scores, symptoms, medicines or answers); the address is cleared from the outbox once sent | South Africa (af-south-1) | Covered by the AWS DPA, as for the rest of the stack |
+| Amazon SES | transactional email, sent from the `web.email_outbox` table | recipient address and one template, filled with only its allowlisted fields (doctor name and town, dates and times, links, fee range; checked so no score, symptom, answer or medicine fits); address and fields are cleared from the outbox once sent or finally failed, and never logged | South Africa (af-south-1) | Covered by the AWS DPA, as for the rest of the stack |
 
 Env vars involved: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only). Email needs no keys: SES uses the instance role.
 

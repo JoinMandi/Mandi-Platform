@@ -23,7 +23,11 @@ vi.mock("@/server/db/withUser", () => ({
   withUser: (_ctx: unknown, fn: (db: unknown) => unknown) => fn({}),
   withService: (fn: (db: unknown) => unknown) => fn({ service: true }),
 }));
-vi.mock("@/server/email", () => ({ queueEmail: h.queueEmail, dispatchEmails: h.dispatchEmails }));
+vi.mock("@/server/email", () => ({
+  queueEmail: h.queueEmail,
+  dispatchEmails: h.dispatchEmails,
+  emailContext: () => ({ origin: "https://staging.joinmandi.co.za" }),
+}));
 
 import { sendSesTestEmail } from "./email-poc";
 
@@ -85,5 +89,26 @@ describe("sendSesTestEmail", () => {
     signIn("admin", true);
     h.dispatchEmails.mockResolvedValue({ claimed: 1, sent: 0, retry: 1, failed: 0 });
     expect(await sendSesTestEmail()).toEqual({ ok: false, error: "failed" });
+  });
+
+  it.each(["results", "welcome", "meet-doctor", "thank-you"])(
+    "sends %s with its sample fields, to dev@ only",
+    async (template) => {
+      signIn("admin", true);
+      expect(await sendSesTestEmail(template, "af")).toEqual({ ok: true });
+      const args = h.queueEmail.mock.calls[0][1];
+      expect(args).toMatchObject({ template, lang: "af", to: "dev@joinmandi.com" });
+      expect(Object.keys(args.params as object).length).toBeGreaterThan(0);
+    },
+  );
+
+  it.each([
+    ["an unknown template", "score-report", "en"],
+    ["an unknown language", "welcome", "fr"],
+    ["a non-string", 42 as never, "en"],
+  ])("refuses %s", async (_label, template, lang) => {
+    signIn("admin", true);
+    expect(await sendSesTestEmail(template, lang)).toEqual({ ok: false, error: "invalid" });
+    expectNothingQueued();
   });
 });

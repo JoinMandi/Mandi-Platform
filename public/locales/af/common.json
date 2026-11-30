@@ -999,18 +999,54 @@
       "priceGroup": "Prysgroep",
       "yes": "Ja",
       "no": "Nee",
-      "sesTitle": "Toets-e-pos",
-      "sesIntro": "Stuur een gewone e-pos aan Busi deur Amazon SES. Af tensy SES_POC_ENABLED true is.",
-      "sesSend": "Stuur toets-e-pos",
       "sesSending": "Stuur tans…",
-      "sesSent": "Gestuur. Kyk in Busi se inkassie.",
+      "sesSent": "Gestuur. Kyk in die dev@-inkassie.",
       "sesOff": "E-pos stuur is afgeskakel.",
       "sesFailed": "Dit is nie gestuur nie. Kyk na die app se logs.",
       "outbox": "E-pos-uitkassie",
       "template": "Sjabloon",
       "jobRuns": "Taaklopies",
       "job": "Taak",
-      "result": "Uitslag"
+      "result": "Uitslag",
+      "emailsTitle": "E-pos-sjablone",
+      "emailsIntro": "Elke e-pos van Evelien se bord, met voorbeeldvelde, soos die uitsendry dit stuur. Die knoppie stuur die een wat gewys word net na dev@. Af tensy SES_POC_ENABLED true is.",
+      "emailsSend": "Stuur hierdie een na dev@",
+      "emailsError": "Kon nie hierdie e-pos wys nie. Jy het 'n admin-rekening met MFA nodig.",
+      "emailFrom": "Van",
+      "emailReplyTo": "Antwoord aan",
+      "emailSubject": "Onderwerp",
+      "emailPreheader": "Voorskoureël",
+      "emailStatus": "Vertaling",
+      "emailText": "Gewone teks",
+      "emailStatusValue": {
+        "written": "Soos geskryf",
+        "machine-drafted": "Masjien-opgestel, wag vir die vertaler",
+        "english-only": "Net Engels (Hermi skryf dit)",
+        "fallback": "Val terug op Engels"
+      },
+      "emailTemplate": {
+        "ses-test": "SES-toets",
+        "blanket-kept": "Kombers gehou (uitstalling)",
+        "results": "Jou uitslae",
+        "welcome": "Welkom en bevestig jou e-pos",
+        "meet-doctor": "Ontmoet jou dokter",
+        "reminder-offer": "Herinneringaanbod",
+        "checkin-6week": "Ses-weke-opvolg",
+        "checkin-4month": "Vier-maande-opvolg",
+        "thank-you": "Dankie"
+      },
+      "emailLang": {
+        "en": "Engels",
+        "af": "Afrikaans",
+        "zu": "isiZulu",
+        "xh": "isiXhosa"
+      }
     }
+  },
+  "emailPreferences": {
+    "title": "Wat ons vir jou stuur",
+    "body": "Binnekort kan jy hier kies watter e-posse en herinneringe Mandi vir jou stuur.",
+    "how": "Tot dan, antwoord op enige van ons e-posse, of skryf aan hello@joinmandi.com, en ons stop dit vir jou.",
+    "back": "Terug na Mandi"
   }
 }

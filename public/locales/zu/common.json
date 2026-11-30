@@ -999,18 +999,54 @@
       "priceGroup": "Iqembu lentengo",
       "yes": "Yebo",
       "no": "Cha",
-      "sesTitle": "I-imeyili yokuhlola",
-      "sesIntro": "Ithumela i-imeyili eyodwa elula kuBusi nge-Amazon SES. Ivaliwe ngaphandle uma i-SES_POC_ENABLED iyi-true.",
-      "sesSend": "Thumela i-imeyili yokuhlola",
       "sesSending": "Iyathumela…",
-      "sesSent": "Ithunyelwe. Hlola ibhokisi likaBusi.",
+      "sesSent": "Ithunyelwe. Hlola ibhokisi le-dev@.",
       "sesOff": "Ukuthumela ama-imeyili kuvaliwe.",
       "sesFailed": "Ayithunyelwanga. Hlola ama-log ohlelo.",
       "outbox": "Ama-imeyili alindele ukuthunyelwa",
       "template": "Isifanekiso",
       "jobRuns": "Imisebenzi eqhutshiwe",
       "job": "Umsebenzi",
-      "result": "Umphumela"
+      "result": "Umphumela",
+      "emailsTitle": "Izifanekiso zama-imeyili",
+      "emailsIntro": "I-imeyili ngayinye ebhodini lika-Evelien, enezinkambu eziyisampula, njengoba i-outbox iyithumela. Inkinobho ithumela ekhonjiswayo ku-dev@ kuphela. Ivaliwe ngaphandle uma i-SES_POC_ENABLED iyi-true.",
+      "emailsSend": "Thumela le ku-dev@",
+      "emailsError": "Ayikwazanga ukukhombisa le imeyili. Udinga i-akhawunti ye-admin ene-MFA.",
+      "emailFrom": "Kusuka ku",
+      "emailReplyTo": "Phendula ku",
+      "emailSubject": "Isihloko",
+      "emailPreheader": "Umugqa wokubuka",
+      "emailStatus": "Ukuhumusha",
+      "emailText": "Ingxenye yombhalo ongenalutho",
+      "emailStatusValue": {
+        "written": "Njengoba kubhaliwe",
+        "machine-drafted": "Kubhalwe ngomshini, kulinde umhumushi",
+        "english-only": "IsiNgisi kuphela (kubhala uHermi)",
+        "fallback": "Kubuyela esiNgisini"
+      },
+      "emailTemplate": {
+        "ses-test": "Ukuhlolwa kwe-SES",
+        "blanket-kept": "Ingubo igciniwe (umbukiso)",
+        "results": "Imiphumela yakho",
+        "welcome": "Siyakwamukela futhi qinisekisa i-imeyili yakho",
+        "meet-doctor": "Hlangana nodokotela wakho",
+        "reminder-offer": "Isicelo sesikhumbuzo",
+        "checkin-6week": "Ukuhlola kwamasonto ayisithupha",
+        "checkin-4month": "Ukuhlola kwezinyanga ezine",
+        "thank-you": "Siyabonga"
+      },
+      "emailLang": {
+        "en": "IsiNgisi",
+        "af": "IsiBhunu",
+        "zu": "isiZulu",
+        "xh": "isiXhosa"
+      }
     }
+  },
+  "emailPreferences": {
+    "title": "Esikuthumelela khona",
+    "body": "Maduze uzokwazi ukukhetha lapha ukuthi yimaphi ama-imeyili nezikhumbuzo uMandi akuthumelela zona.",
+    "how": "Kuze kube yileso sikhathi, phendula noma iyiphi i-imeyili yethu, noma ubhalele ku-hello@joinmandi.com, sizozimisa.",
+    "back": "Buyela kuMandi"
   }
 }
