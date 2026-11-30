@@ -8,7 +8,7 @@ import {
   type Question,
   type QuestionDomain,
 } from "@/lib/domain/questions";
-import { measurementInRange } from "@/lib/domain/answers";
+import { isAnsweredFor, isMeasurement, measurementInRange } from "@/lib/domain/answers";
 import { calculateScore } from "@/lib/domain/scoring";
 import { buildQuilt } from "@/lib/domain/quilt";
 import { submitQuestionnaire } from "@/server/actions/questionnaire";
@@ -23,7 +23,7 @@ import {
 import { logEngagement } from "@/server/actions/engagement";
 import { loadProgress, saveProgress, clearProgress } from "@/lib/questionnaire-progress";
 import { markFinished, markUnsynced, resetSync, syncAnswers } from "@/lib/answer-sync";
-import { hasSavedAnswers, mergeResumeAnswers } from "@/lib/domain/resume";
+import { hasSavedAnswers, mergeResumeAnswers, resumeIndex } from "@/lib/domain/resume";
 import QuestionScreen from "@/components/ui/QuestionScreen";
 import ScaleInput from "@/components/ui/ScaleInput";
 import DomainTransition from "@/components/ui/DomainTransition";
@@ -44,22 +44,6 @@ const SINGLE_SELECT = new Set<string>([
   "yes-no",
   "yes-no-notsure",
 ]);
-
-type MeasurementAnswer = { value: number; unit: string };
-
-function isMeasurement(v: unknown): v is MeasurementAnswer {
-  return !!v && typeof v === "object" && "value" in v && "unit" in v;
-}
-
-function isAnsweredFor(q: Question, v: unknown): boolean {
-  if (v === undefined || v === null) return false;
-  if (q.type === "measurement") return isMeasurement(v) && v.value > 0 && measurementInRange(q.id, v);
-  if (q.type === "multi-select") return Array.isArray(v) && v.length > 0;
-  if (q.type === "scale-optional") return typeof v === "number" || v === NA_SENTINEL;
-  if (q.type === "scale") return typeof v === "number";
-  if (q.type === "number") return typeof v === "number" && v > 0;
-  return true;
-}
 
 /**
  * Sends a C1 that was given offline before anything else syncs. Resolves
@@ -181,14 +165,11 @@ export default function QuestionnairePage() {
 
       if (hasSavedAnswers(merged)) {
         if (remote && token) resumeTokenRef.current = token;
-        let currentIndex = local?.currentIndex;
-        if (currentIndex === undefined) {
-          const visible = questions.filter((q) => !q.skipCondition || !q.skipCondition(merged));
-          const firstUnanswered = visible.findIndex((q) => !isAnsweredFor(q, merged[q.id]));
-          currentIndex = firstUnanswered < 0 ? Math.max(0, visible.length - 1) : firstUnanswered;
-        }
-        // TP15 "Welcome back" first, whether the answers came from the server or the device.
-        savedRef.current = { answers: merged, currentIndex, savedAt: local?.savedAt ?? Date.now() };
+        // TP15 "Welcome back" first, whether the answers came from the server or
+        // the device. She resumes (and TP15 counts) at the first unanswered
+        // question, not the saved index: at a section break that is still the
+        // last question of the finished section.
+        savedRef.current = { answers: merged, currentIndex: resumeIndex(merged), savedAt: local?.savedAt ?? Date.now() };
         setPhase("resume");
         if (!local) track("questionnaire_start", "/questionnaire");
         void syncRef.current();

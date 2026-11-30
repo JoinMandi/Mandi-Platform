@@ -76,3 +76,20 @@ export function measurementInRange(questionId: number, value: unknown): boolean 
   // A small allowance so a converted 210 cm (6.89 ft) still counts.
   return metric >= range.min - 0.5 && metric <= range.max + 0.5;
 }
+
+type MeasurementAnswer = { value: number; unit: string };
+
+export function isMeasurement(v: unknown): v is MeasurementAnswer {
+  return !!v && typeof v === "object" && "value" in v && "unit" in v;
+}
+
+/** True when `v` counts as an answer to `q` (the questionnaire's Next rule). */
+export function isAnsweredFor(q: Question, v: unknown): boolean {
+  if (v === undefined || v === null) return false;
+  if (q.type === "measurement") return isMeasurement(v) && v.value > 0 && measurementInRange(q.id, v);
+  if (q.type === "multi-select") return Array.isArray(v) && v.length > 0;
+  if (q.type === "scale-optional") return typeof v === "number" || v === NA;
+  if (q.type === "scale") return typeof v === "number";
+  if (q.type === "number") return typeof v === "number" && v > 0;
+  return true;
+}

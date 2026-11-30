@@ -2,6 +2,8 @@
  * Coming back to the questionnaire. Pure: the caller reads the device and
  * the server and passes what it found.
  */
+import { isAnsweredFor } from "./answers";
+import { questions } from "./questions";
 
 export type Answers = Record<string, unknown>;
 
@@ -27,4 +29,17 @@ export function hasSavedAnswers(answers: Answers | null | undefined): boolean {
  */
 export function startHref(state: { hasC1: boolean; hasDeviceAnswers: boolean; hasServerRun: boolean }): "/questionnaire" | "/consent" {
   return state.hasC1 && (state.hasDeviceAnswers || state.hasServerRun) ? "/questionnaire" : "/consent";
+}
+
+/**
+ * Where she picks up: the index, among the questions she is shown, of the
+ * first one without an answer in the merged answers (the last question when
+ * all are answered). Never the device's saved index, which at a section break
+ * still points at the finished section's last question.
+ */
+export function resumeIndex(answers: Answers): number {
+  const byId = answers as Record<number, unknown>;
+  const visible = questions.filter((q) => !q.skipCondition || !q.skipCondition(byId));
+  const first = visible.findIndex((q) => !isAnsweredFor(q, byId[q.id]));
+  return first < 0 ? Math.max(0, visible.length - 1) : first;
 }
