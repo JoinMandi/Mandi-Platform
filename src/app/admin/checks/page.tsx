@@ -133,6 +133,17 @@ export default function AdminChecksPage() {
             head={[t("admin.checks.job"), t("admin.checks.result"), t("admin.checks.time")]}
             rows={state.data.jobRuns.map((r) => [r.job, r.result, when(r.at)])}
           />
+          <CheckTable
+            title={t("admin.checks.paymentInbox")}
+            empty={t("admin.checks.empty")}
+            head={[
+              t("admin.checks.provider"),
+              t("admin.checks.eventType"),
+              t("admin.checks.processed"),
+              t("admin.checks.time"),
+            ]}
+            rows={state.data.paymentInbox.map((r) => [r.provider, r.type, r.processed ? yes : no, when(r.at)])}
+          />
         </div>
       )}
     </div>

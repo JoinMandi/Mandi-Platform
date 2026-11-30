@@ -5,6 +5,7 @@
  * address or any content.
  */
 import { dispatchEmails } from "@/server/email";
+import { sweepPaymentInbox } from "@/server/payments";
 
 export type JobDetail = Record<string, string | number | boolean>;
 
@@ -13,10 +14,14 @@ export interface Job {
 }
 
 export const JOBS: Record<string, Job> = {
-  /** Every 15 minutes: drain the email outbox. */
+  /**
+   * Every 15 minutes: process any payment webhook the route didn't finish
+   * (its alert email is queued then), then drain the email outbox.
+   */
   sweep: {
     async run() {
-      return { ...(await dispatchEmails()) };
+      const inbox = await sweepPaymentInbox();
+      return { ...inbox, ...(await dispatchEmails()) };
     },
   },
   /** 07:00 Africa/Johannesburg. Nothing to send yet; recorded so the schedule can be seen working. */

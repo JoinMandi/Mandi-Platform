@@ -14,6 +14,7 @@ import type {
   JobRunCheckRow,
   JourneyCheckRow,
   OutboxCheckRow,
+  PaymentInboxCheckRow,
   RunCheckRow,
 } from "@/lib/types/models";
 
@@ -86,6 +87,21 @@ export function latestJobRuns(db: Db): Promise<JobRunCheckRow[]> {
             started_at as at
        from web.job_runs
       order by started_at desc, id desc
+      limit $1`,
+    [CHECK_ROWS],
+  );
+}
+
+/** The payment webhook inbox: provider, event type, processed or not, and time. */
+export function latestPaymentInbox(db: Db): Promise<PaymentInboxCheckRow[]> {
+  return all<PaymentInboxCheckRow>(
+    db,
+    `select provider,
+            event_type                   as type,
+            (processed_at is not null)   as processed,
+            received_at                  as at
+       from web.payment_webhook_inbox
+      order by received_at desc, id desc
       limit $1`,
     [CHECK_ROWS],
   );

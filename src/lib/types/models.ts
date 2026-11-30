@@ -50,12 +50,21 @@ export type JobRunCheckRow = {
   at: string;
 };
 
+/** /admin/checks: the payment webhook inbox, without reference or visitor. */
+export type PaymentInboxCheckRow = {
+  provider: string;
+  type: string;
+  processed: boolean;
+  at: string;
+};
+
 export type AdminChecks = {
   consents: ConsentCheckRow[];
   runs: RunCheckRow[];
   journey: JourneyCheckRow[];
   outbox: OutboxCheckRow[];
   jobRuns: JobRunCheckRow[];
+  paymentInbox: PaymentInboxCheckRow[];
 };
 
 /** /admin/checks email preview: one template rendered with sample fields. */

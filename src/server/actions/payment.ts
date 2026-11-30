@@ -1,50 +1,49 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { buildInitializeBody, paystackPocOn } from "@/lib/domain/payment";
-import { emailContext } from "@/server/email";
-import {
-  getPaystackConfig,
-  initializeTransaction,
-  PaystackError,
-} from "@/server/integrations/paystack";
+import { isPaystackCheckoutUrl, normalisePayerEmail, paystackPocOn } from "@/lib/domain/payment";
+import { beginCheckout, retryCheckout, type CheckoutOutcome } from "@/server/payments";
 import { currentVisitor } from "@/server/visitor";
 
-export type StartPaymentState = { error?: "off" | "visitor" | "failed" };
+export type PaymentFormState = { error?: "off" | "visitor" | "email" | "failed" };
 
 /**
- * Stage 3a: starts one Paystack test-mode subscription and sends her to
- * Paystack's hosted page (card only). Paystack brings her back to
- * /join/success. No card details ever touch a Mandi page.
- *
- * Only when PAYSTACK_POC_ENABLED is exactly "true", and only for a visitor
- * who already has her pilot visitor id (set once she gives C1); her id goes
- * in the transaction metadata. Nothing is written to the database here.
+ * After a successful start, she leaves for the provider's hosted checkout
+ * (a checkout.paystack.com URL only, checked in the adapter and here). Already paid: on to
+ * the success screen. Nothing she typed goes into a URL or a log.
  */
-export async function startPaystackSubscription(
-  _prev: StartPaymentState,
-  _form: FormData,
-): Promise<StartPaymentState> {
-  if (!paystackPocOn(process.env.PAYSTACK_POC_ENABLED)) return { error: "off" };
+function finish(outcome: CheckoutOutcome): PaymentFormState {
+  // Checked again here: we only ever redirect to Paystack's hosted checkout.
+  if (outcome.kind === "redirect" && isPaystackCheckoutUrl(outcome.url)) redirect(outcome.url);
+  if (outcome.kind === "paid") redirect("/join/success");
+  return { error: "failed" };
+}
 
+/**
+ * "Join Mandi" on the paywall (Stage 3b): her email, then Paystack's hosted
+ * page for her price group's plan, card only. Only when PAYSTACK_POC_ENABLED
+ * is exactly "true", and only for a visitor with a pilot visitor id (she has
+ * given C1). Her email goes to Paystack only: it is not stored or logged.
+ */
+export async function startPayment(_prev: PaymentFormState, form: FormData): Promise<PaymentFormState> {
+  if (!paystackPocOn(process.env.PAYSTACK_POC_ENABLED)) return { error: "off" };
+  const email = normalisePayerEmail(form.get("email"));
+  if (!email) return { error: "email" };
   const visitor = await currentVisitor();
   if (!visitor) return { error: "visitor" };
+  return finish(await beginCheckout(visitor, email));
+}
 
-  let checkoutUrl: string;
-  try {
-    const config = await getPaystackConfig();
-    checkoutUrl = await initializeTransaction(
-      config,
-      buildInitializeBody({
-        visitorId: visitor.visitor_id,
-        planCode: config.planCode,
-        origin: emailContext().origin,
-      }),
-    );
-  } catch (error) {
-    const code = error instanceof PaystackError ? error.code : error instanceof Error ? error.name : "unknown";
-    console.error(`[paystack] initialize failed: ${code}`);
-    return { error: "failed" };
-  }
-  redirect(checkoutUrl);
+/**
+ * "Try another card" and "Try the same card again" on the failed screen: both
+ * start a new Paystack attempt with the email from the attempt that failed,
+ * looked up by its reference (only if that attempt was hers).
+ */
+export async function retryPayment(_prev: PaymentFormState, form: FormData): Promise<PaymentFormState> {
+  if (!paystackPocOn(process.env.PAYSTACK_POC_ENABLED)) return { error: "off" };
+  const visitor = await currentVisitor();
+  if (!visitor) return { error: "visitor" };
+  const reference = form.get("reference");
+  if (typeof reference !== "string" || reference.length === 0) redirect("/join");
+  return finish(await retryCheckout(visitor, reference));
 }

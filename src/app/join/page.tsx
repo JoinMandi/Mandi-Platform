@@ -1,5 +1,12 @@
 import Link from "next/link";
 import NavBar from "@/components/NavBar";
+import { PaywallJoinForm } from "@/components/join/PaymentScreens";
+import { paystackPocOn, randsFromCents } from "@/lib/domain/payment";
+import { priceCentsFor } from "@/lib/domain/price-group";
+import { currentVisitor } from "@/server/visitor";
+
+// The payment flag and her price group are read per request.
+export const dynamic = "force-dynamic";
 
 const benefits = [
   "A Mandi doctor, passionate about your hormone health",
@@ -13,7 +20,15 @@ const benefits = [
   "Your data kept safe, with every check-in side by side",
 ];
 
-export default function JoinPage() {
+/**
+ * The paywall. With PAYSTACK_POC_ENABLED on (Stage 3b), it shows her price
+ * group's monthly price and asks her email right above "Join Mandi", which
+ * goes straight to Paystack's hosted page. Off, it is unchanged.
+ */
+export default async function JoinPage() {
+  const paystackOn = paystackPocOn(process.env.PAYSTACK_POC_ENABLED);
+  const visitor = paystackOn ? await currentVisitor() : null;
+  const price = visitor ? randsFromCents(priceCentsFor(visitor.price_group)) : "149";
   return (
     <>
       <NavBar />
@@ -60,18 +75,22 @@ export default function JoinPage() {
 
           <div className="mt-8">
             <p className="font-display text-3xl text-brown">
-              R149 <span className="text-sm text-brown/60">a month</span>
+              R{price} <span className="text-sm text-brown/60">a month</span>
             </p>
             <p className="text-brown/65 text-sm mt-1">
               Cancel any time. Your doctor&rsquo;s own fee is separate: about R1,200 to
               R1,800 for the first 30 minutes.
             </p>
-            <Link
-              href="/join/language"
-              className="inline-block mt-4 rounded-full bg-terra text-cream px-6 py-3 text-sm font-semibold"
-            >
-              Join Mandi
-            </Link>
+            {paystackOn ? (
+              <PaywallJoinForm />
+            ) : (
+              <Link
+                href="/join/language"
+                className="inline-block mt-4 rounded-full bg-terra text-cream px-6 py-3 text-sm font-semibold"
+              >
+                Join Mandi
+              </Link>
+            )}
             <Link href="/roadmap" className="block text-brown/60 text-sm mt-3">
               Not now
             </Link>

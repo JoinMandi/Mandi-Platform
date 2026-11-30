@@ -1091,7 +1091,11 @@
         "xh": "isiXhosa"
       },
       "emailSendTo": "Send to",
-      "emailSentTo": "Sent to {{to}}."
+      "emailSentTo": "Sent to {{to}}.",
+      "paymentInbox": "Payment webhook inbox",
+      "provider": "Provider",
+      "eventType": "Event",
+      "processed": "Processed"
     }
   },
   "emailPreferences": {
@@ -1099,5 +1103,35 @@
     "body": "Soon you'll be able to choose here which emails and reminders Mandi sends you.",
     "how": "Until then, reply to any of our emails, or write to hello@joinmandi.com, and we'll stop them for you.",
     "back": "Back to Mandi"
+  },
+  "joinPayment": {
+    "wait": "One moment…",
+    "emailLabel": "Your email",
+    "emailHint": "Paystack sends your receipt here, and it becomes your Mandi account.",
+    "join": "Join Mandi",
+    "help": "Still stuck? hello@joinmandi.com",
+    "error": {
+      "off": "Payment is not switched on yet. You will not be charged.",
+      "email": "Please check your email address.",
+      "visitor": "We couldn't find your place in the pilot. Please start again from the beginning.",
+      "failed": "We couldn't reach Paystack just now. Please try again in a moment."
+    },
+    "success": {
+      "title": "Welcome to Mandi",
+      "body": "Your first payment of R{{amount}} went through.",
+      "receipt": "Paystack will email you a receipt.",
+      "cta": "Create my account"
+    },
+    "failed": {
+      "title": "The payment didn't go through",
+      "body": "It happens, and it isn't your fault. Usually the bank just didn't approve it. Nothing was taken from your account.",
+      "anotherCard": "Try another card",
+      "sameCard": "Try the same card again"
+    },
+    "confirming": {
+      "title": "We're confirming your payment",
+      "body": "This usually takes a few seconds. Please keep this page open.",
+      "slow": "This is taking longer than usual. Please refresh this page in a minute."
+    }
   }
 }

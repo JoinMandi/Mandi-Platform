@@ -1,18 +1,17 @@
 /**
- * Stage 3a: one Paystack test-mode subscription, started on Paystack's hosted
- * page. The rules that decide what is sent to Paystack and what comes back.
- * Pure — no I/O.
+ * Payments (Stage 3b): the provider-neutral rules. What a checkout asks for,
+ * which plan her price group pays, what a webhook event means for her journey,
+ * and which screen she sees when she comes back. Pure — no I/O.
  */
+import { JOURNEY_STEPS, type JourneyStep } from "@/lib/domain/journey";
+import { priceCentsFor, type PriceGroup } from "@/lib/domain/price-group";
 
 /** Off unless PAYSTACK_POC_ENABLED is exactly "true" (unset means off). */
 export function paystackPocOn(flag: string | undefined): boolean {
   return flag === "true";
 }
 
-/**
- * Only a test-mode secret key is ever used. A live key (`sk_live_…`) or
- * anything else is refused before any call to Paystack.
- */
+/** Only a test-mode secret key is ever used. A live key is refused before any call. */
 export function isTestSecretKey(key: unknown): key is string {
   return typeof key === "string" && /^sk_test_[A-Za-z0-9]+$/.test(key);
 }
@@ -22,49 +21,70 @@ export function isPlanCode(code: unknown): code is string {
   return typeof code === "string" && /^PLN_[A-Za-z0-9]+$/.test(code);
 }
 
-/**
- * The amount sent with the initialise call, in cents (ZAR). Paystack charges
- * the plan's own amount when a plan is given, so this only has to be present;
- * it matches the R149 shown on /join/pay.
- */
-export const POC_AMOUNT_CENTS = 14_900;
+/** One plan per price group: A pays R99 a month, B pays R149. */
+export type PlanCodes = Readonly<Record<PriceGroup, string>>;
 
-/**
- * Paystack needs an email to start a transaction, and she has not given one
- * yet at /join/pay. So the pilot sends a pseudonymous address built from her
- * visitor id: no PII leaves Mandi, and the address has no mailbox.
- */
-export const PILOT_EMAIL_DOMAIN = "pilot.joinmandi.com";
-
-export function pilotPaystackEmail(visitorId: string): string {
-  return `visitor-${visitorId.trim().toLowerCase()}@${PILOT_EMAIL_DOMAIN}`;
+export function planFor(group: PriceGroup, plans: PlanCodes): string {
+  return plans[group];
 }
 
-export type InitializeBody = {
-  email: string;
-  amount: number;
-  currency: "ZAR";
-  plan: string;
-  channels: ["card"];
-  callback_url: string;
-  metadata: { pilot_visitor_id: string };
-};
+/** Whole rands for display, from cents: 9900 → "99". */
+export function randsFromCents(cents: number): string {
+  return cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);
+}
 
-/** The body of POST /transaction/initialize: card only, her visitor id in the metadata. */
-export function buildInitializeBody(input: {
+/**
+ * Her email, asked right before Paystack. Light check only (Paystack does its
+ * own); trimmed and lower-cased. Returns null when it can't be an address.
+ * The value is never logged.
+ */
+export function normalisePayerEmail(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const email = value.trim().toLowerCase();
+  if (email.length < 6 || email.length > 254) return null;
+  return /^[^\s@<>()",;:]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(email)
+    ? email
+    : null;
+}
+
+/** Our payment reference: unique per attempt, safe for Paystack (letters, digits, `-`). */
+export function paymentReference(uuid: string): string {
+  return `mandi-${uuid.toLowerCase()}`;
+}
+
+export function isPaymentReference(value: unknown): value is string {
+  return typeof value === "string" && /^mandi-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
+}
+
+/** What any provider needs to start one checkout. */
+export interface CheckoutRequest {
+  reference: string;
+  email: string;
   visitorId: string;
-  planCode: string;
+  group: PriceGroup;
+  amountCents: number;
+  /** Where the provider sends her back after paying (or failing). */
+  callbackUrl: string;
+  /** Where she goes if she closes the provider's page without paying. */
+  cancelUrl: string;
+}
+
+export function buildCheckout(input: {
+  reference: string;
+  email: string;
+  visitorId: string;
+  group: PriceGroup;
   origin: string;
-}): InitializeBody {
-  const visitorId = input.visitorId.trim().toLowerCase();
+}): CheckoutRequest {
+  const origin = input.origin.replace(/\/$/, "");
   return {
-    email: pilotPaystackEmail(visitorId),
-    amount: POC_AMOUNT_CENTS,
-    currency: "ZAR",
-    plan: input.planCode,
-    channels: ["card"],
-    callback_url: `${input.origin.replace(/\/$/, "")}/join/success`,
-    metadata: { pilot_visitor_id: visitorId },
+    reference: input.reference,
+    email: input.email,
+    visitorId: input.visitorId.trim().toLowerCase(),
+    group: input.group,
+    amountCents: priceCentsFor(input.group),
+    callbackUrl: `${origin}/join/success`,
+    cancelUrl: `${origin}/join`,
   };
 }
 
@@ -73,8 +93,109 @@ export function isPaystackCheckoutUrl(value: unknown): value is string {
   if (typeof value !== "string") return false;
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && url.hostname === "checkout.paystack.com";
+    return url.protocol === "https:" && url.hostname === "checkout.paystack.com" && !url.username && !url.password;
   } catch {
     return false;
+  }
+}
+
+// ── Webhook events ────────────────────────────────────────────────
+
+/** What a stored webhook event means for her journey. */
+export type WebhookOutcome = "paid" | "failed" | "ignore";
+
+/** The few fields kept from a webhook event: never her email or card. */
+export interface WebhookSummary {
+  outcome: WebhookOutcome;
+  reference: string | null;
+  visitorId: string | null;
+  amountCents: number | null;
+  status: string | null;
+  plan: string | null;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+export function isVisitorId(value: unknown): value is string {
+  return typeof value === "string" && UUID.test(value);
+}
+
+/** Reads a stored summary back, refusing anything malformed. */
+export function readSummary(value: unknown): WebhookSummary {
+  const v = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
+  const outcome = v.outcome === "paid" || v.outcome === "failed" ? v.outcome : "ignore";
+  const str = (x: unknown) => (typeof x === "string" && x.length > 0 && x.length <= 200 ? x : null);
+  return {
+    outcome,
+    reference: str(v.reference),
+    visitorId: isVisitorId(v.visitorId) ? v.visitorId : null,
+    amountCents: typeof v.amountCents === "number" && Number.isInteger(v.amountCents) ? v.amountCents : null,
+    status: str(v.status),
+    plan: str(v.plan),
+  };
+}
+
+/** Steps after which a payment is already settled: she has paid. */
+const PAID_OR_LATER = new Set<JourneyStep>(
+  JOURNEY_STEPS.slice(JOURNEY_STEPS.indexOf("matched")).concat("paid"),
+);
+
+export function hasPaid(step: JourneyStep | null): boolean {
+  return step !== null && PAID_OR_LATER.has(step);
+}
+
+/**
+ * The journey step a webhook outcome writes, or null when it writes nothing:
+ * an ignored event, or a failed attempt after she has already paid (a later
+ * failure can't undo a payment).
+ */
+export function stepForOutcome(outcome: WebhookOutcome, current: JourneyStep | null): JourneyStep | null {
+  if (outcome === "paid") return "paid";
+  if (outcome === "failed") return hasPaid(current) ? null : "payment_failed";
+  return null;
+}
+
+/**
+ * Before sending her to checkout: which steps to append so the webhook's
+ * `paid` / `payment_failed` is an allowed move. Seeing the paywall again after
+ * a decline counts; a retry after a failed payment adds nothing.
+ */
+export function stepsBeforeCheckout(current: JourneyStep | null): JourneyStep[] | "paid" {
+  if (hasPaid(current)) return "paid";
+  if (current === null) return ["joined", "paywall_seen"];
+  if (current === "joined" || current === "declined") return ["paywall_seen"];
+  return [];
+}
+
+// ── Coming back from checkout ─────────────────────────────────────
+
+/** What the provider's verify call says about one reference (read only). */
+export type LookupStatus = "success" | "failed" | "abandoned" | "pending" | "unknown";
+
+export type ReturnView = "success" | "failed" | "confirming" | "paywall";
+
+/**
+ * Which screen she sees back from checkout. Only the webhook marks her paid,
+ * so "success" needs her journey to say paid; a verify call that says success
+ * before the webhook has landed shows "confirming" and checks again.
+ */
+export function returnView(input: {
+  step: JourneyStep | null;
+  /** The verify result for the reference she came back with, if any. */
+  lookup: LookupStatus | null;
+}): ReturnView {
+  if (hasPaid(input.step)) return "success";
+  switch (input.lookup) {
+    case "success":
+    case "pending":
+      return "confirming";
+    case "failed":
+      return "failed";
+    case "abandoned":
+      return "paywall";
+    case "unknown":
+      return "confirming";
+    case null:
+      return input.step === "payment_failed" ? "failed" : "paywall";
   }
 }

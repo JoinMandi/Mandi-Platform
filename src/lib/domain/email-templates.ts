@@ -47,6 +47,7 @@ export const EMAIL_TEMPLATES = [
   "checkin-6week",
   "checkin-4month",
   "thank-you",
+  "payment-failed-alert",
 ] as const;
 export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number];
 
@@ -70,6 +71,7 @@ export const TEMPLATE_ROWS: Readonly<Record<EmailTemplate, string>> = {
   "checkin-6week": "TP54",
   "checkin-4month": "TP58",
   "thank-you": "TP61",
+  "payment-failed-alert": "Stage 3b",
 };
 
 type Written = "en" | "af";
@@ -86,7 +88,7 @@ const AF_DRAFTED = new Set<EmailTemplate>([
   "thank-you",
 ]);
 
-const ENGLISH_ONLY = new Set<EmailTemplate>(["meet-doctor"]);
+const ENGLISH_ONLY = new Set<EmailTemplate>(["meet-doctor", "payment-failed-alert"]);
 
 // ── Fields per template ───────────────────────────────────────────
 
@@ -128,6 +130,8 @@ export const TEMPLATE_FIELDS: Readonly<Record<EmailTemplate, Readonly<Record<str
     checkinUrl: req("url"),
   },
   "thank-you": { findingsMonth: req("month"), feedbackUrl: req("url") },
+  // To Busi only. No fields: nothing about her (no email, no reference) goes in it.
+  "payment-failed-alert": {},
 };
 
 /**
@@ -170,6 +174,7 @@ export function sampleParams(template: EmailTemplate, origin: string): EmailPara
       checkinUrl: `${o}/questionnaire`,
     },
     "thank-you": { findingsMonth: "2027-05", feedbackUrl: `${o}/check-in/questions` },
+    "payment-failed-alert": {},
   };
   return samples[template];
 }
@@ -517,6 +522,20 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
         p("Met liefde en dankbaarheid,\nMandi"),
       ],
       footer: { links: ["membership", "privacy"] },
+    },
+  },
+  // Internal: to Busi only (Stage 3b), never to her. English only.
+  "payment-failed-alert": {
+    en: {
+      subject: "A Mandi payment didn't go through",
+      preheader: "A card payment failed on Paystack.",
+      blocks: [
+        p("Hello,"),
+        p("A card payment for a Mandi membership didn't go through just now. Her journey shows the payment as failed, and nothing was taken."),
+        p("The details are in the Paystack dashboard, under Transactions. This email holds nothing about her on purpose."),
+        p("Mandi"),
+      ],
+      footer: { links: ["privacy"] },
     },
   },
 };
