@@ -35,7 +35,7 @@ export type JourneyCheckRow = {
   step: string;
   from_step: string | null;
   price_group: string;
-  /** "Not now" reason code (too_expensive, not_sure, later, other), else null. */
+  /** "Not now" reason code (price, has_doctor, try_own, not_sure_help, cant_afford_fee, other), else null. */
   reason: string | null;
   at: string;
 };

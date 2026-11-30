@@ -2,34 +2,34 @@
 
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
-import NavBar from "@/components/NavBar";
+import { Actions, CREAM_CARD, MAIN_BUTTON, OUTLINE_BUTTON, Split } from "@/components/v4/kit";
 
-/** TP29: what she keeps after "Not now", and the way back in. */
+/** TP29, what she keeps after "Not now" (board I), and the way back in. */
 export default function KeepPage() {
   const { t } = useTranslation("common");
   return (
-    <>
-      <NavBar />
-      <main className="min-h-screen bg-cream">
-        <div className="mx-auto max-w-md px-6 py-12">
-          <h1 className="font-display text-2xl text-brown">{t("join.keep.title")}</h1>
-          <p className="mt-1 text-sm text-brown-soft">{t("join.keep.body")}</p>
-          <ul className="mt-5 space-y-2 rounded-3xl bg-cream-soft p-5 text-sm text-brown">
-            {[1, 2, 3].map((n) => (
-              <li key={n}>{t(`join.keep.have${n}`)}</li>
-            ))}
-          </ul>
-          <p className="mt-4 text-sm text-brown-soft">{t("join.keep.changeMind")}</p>
-          <div className="mt-6 flex gap-3">
-            <Link href="/roadmap" className="flex-1 rounded-full bg-terra-dark px-5 py-3 text-center text-sm font-semibold text-cream">
-              {t("join.keep.back")}
-            </Link>
-            <Link href="/summary" className="flex-1 rounded-full border border-brown/30 px-5 py-3 text-center text-sm text-brown">
-              {t("join.keep.download")}
-            </Link>
-          </div>
-        </div>
-      </main>
-    </>
+    <Split title={t("join.keep.title")}>
+      <p className="text-base text-brown-deep lg:text-lg">
+        <span className="lg:hidden">{t("join.keep.bodyPhone")}</span>
+        <span className="hidden lg:inline">{t("join.keep.bodyComputer")}</span>
+      </p>
+      <ul className={`${CREAM_CARD} space-y-3 p-5 lg:p-6`}>
+        {[1, 2, 3].map((n) => (
+          <li key={n} className="flex items-start gap-3 text-base font-semibold text-brown">
+            <span aria-hidden className="mt-2 h-2.5 w-2.5 flex-shrink-0 rounded-full bg-mandi-button" />
+            <span>{t(`join.keep.have${n}`)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm text-brown-soft">{t("join.keep.changeMind")}</p>
+      <Actions>
+        <Link href="/roadmap" className={MAIN_BUTTON}>
+          {t("join.keep.back")}
+        </Link>
+        <Link href="/summary" className={OUTLINE_BUTTON}>
+          {t("join.keep.download")}
+        </Link>
+      </Actions>
+    </Split>
   );
 }

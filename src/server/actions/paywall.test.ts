@@ -50,7 +50,7 @@ describe("the paywall records paywall_seen", () => {
 
   it("again after she said Not now", async () => {
     await markPaywallSeen();
-    await declinePaywall("later");
+    await declinePaywall("try_own");
     await markPaywallSeen();
     expect(steps()).toEqual(["joined", "paywall_seen", "declined", "paywall_seen"]);
   });
@@ -68,8 +68,8 @@ describe("the paywall records paywall_seen", () => {
 describe("Not now (check 4.6)", () => {
   it("records declined with her reason code", async () => {
     await markPaywallSeen();
-    await declinePaywall("too_expensive");
-    expect(h.journey.at(-1)).toMatchObject({ step: "declined", from_step: "paywall_seen", meta: { reason: "too_expensive" } });
+    await declinePaywall("price");
+    expect(h.journey.at(-1)).toMatchObject({ step: "declined", from_step: "paywall_seen", meta: { reason: "price" } });
   });
 
   it("records declined with no reason when she skips, or sends something that isn't a reason", async () => {
@@ -82,7 +82,7 @@ describe("Not now (check 4.6)", () => {
   });
 
   it("writes nothing when she hasn't seen the paywall, and never throws", async () => {
-    await declinePaywall("later");
+    await declinePaywall("try_own");
     expect(steps()).toEqual(["joined"]);
   });
 });

@@ -21,10 +21,14 @@ export function isJoinLanguage(value: unknown): value is JoinLanguage {
 }
 
 /**
- * Her reason for "Not now", as a fixed code. Free text is never asked for or
+ * Her reason for "Not now", as a fixed code (the board's five, plus "other"
+ * for "Something else"). What she types under "Something else" is never
  * stored: the reason goes into the research journey, which holds no words of hers.
  */
-export const DECLINE_REASONS = ["too_expensive", "not_sure", "later", "other"] as const;
+export const DECLINE_REASONS = ["price", "has_doctor", "try_own", "not_sure_help", "cant_afford_fee", "other"] as const;
+
+/** The five reasons shown as option rows; "other" is the "Something else" field. */
+export const DECLINE_OPTIONS = DECLINE_REASONS.filter((r) => r !== "other");
 export type DeclineReason = (typeof DECLINE_REASONS)[number];
 
 export function isDeclineReason(value: unknown): value is DeclineReason {

@@ -27,6 +27,7 @@ import QuestionScreen from "@/components/ui/QuestionScreen";
 import ScaleInput from "@/components/ui/ScaleInput";
 import DomainTransition from "@/components/ui/DomainTransition";
 import TransitionScreen from "@/components/ui/TransitionScreen";
+import BlanketReveal from "@/components/results/BlanketReveal";
 import Quilt from "@/components/ui/Quilt";
 import Button from "@/components/ui/Button";
 
@@ -257,7 +258,7 @@ export default function QuestionnairePage() {
       if (typeof window !== "undefined") {
         const previous = localStorage.getItem("mandi-answers");
         if (previous) localStorage.setItem("mandi-previous-answers", previous);
-        localStorage.setItem("mandi-score", JSON.stringify(result));
+        localStorage.setItem("mandi-score", JSON.stringify({ ...result, completedAt: new Date().toISOString() }));
         localStorage.setItem("mandi-answers", JSON.stringify(answers));
       }
       clearProgress();
@@ -484,12 +485,11 @@ export default function QuestionnairePage() {
     const isCheckin =
       typeof window !== "undefined" &&
       new URLSearchParams(window.location.search).has("checkin");
-    return (
-      <TransitionScreen
-        patches={patches}
-        onDone={() => router.push(isCheckin ? "/check-in/then-and-now" : "/roadmap")}
-      />
-    );
+    // A check-in keeps its own transition; the first time, her blanket is revealed (TP17).
+    if (isCheckin) {
+      return <TransitionScreen patches={patches} onDone={() => router.push("/check-in/then-and-now")} />;
+    }
+    return <BlanketReveal patches={buildQuilt(visibleQuestions, answers)} onDone={() => router.push("/roadmap")} />;
   }
 
   if (!current) return null;

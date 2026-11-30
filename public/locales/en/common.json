@@ -431,7 +431,14 @@
       "cta": "Carry on to my results"
     },
     "saveLink": "Save & come back",
-    "saveLinkCopied": "Link copied"
+    "saveLinkCopied": "Link copied",
+    "reveal": {
+      "eyebrow": "Your Mandi blanket",
+      "title": "{{count}} answers. One blanket.",
+      "line": "Nobody else's looks exactly like yours.",
+      "cta": "Show me what it means",
+      "_status": "Evelien's v4 boards, Stage 4, as written."
+    }
   },
   "units": {
     "cm": "cm",
@@ -563,9 +570,9 @@
     "topEyebrow": "YOUR RESULTS",
     "topTitle": "Where it presses hardest",
     "doctorSummaryTitle": "Your doctor summary",
-    "doctorSummaryBody": "One page to take to any doctor.",
+    "doctorSummaryBody": "One page to take to any doctor: your score, what you said “extremely” to and all 56 answers.",
     "guidanceTitle": "Guidance for the conversation",
-    "guidanceBody": "What to ask, and what your doctor may ask you.",
+    "guidanceBody": "What to bring, what to ask, and what your doctor may ask you.",
     "view": "View",
     "nextTitle": "What would you like to do next?",
     "or": "or",
@@ -574,7 +581,7 @@
     "joinBody": "A GP who understands hormones, speaks your language and reads your story before you talk.",
     "joinCta": "Show me what joining includes",
     "emailTitle": "Email me my results for free",
-    "emailBody": "One PDF with your blanket, your doctor summary, guidance for the conversation, and more about your three hardest areas.",
+    "emailBody": "One PDF with your blanket, your doctor summary, guidance for the conversation with your doctor, and more about {{areas}}.",
     "emailCta": "Email me my results",
     "pdfLanguage": "PDF language",
     "download": "Download it here too",
@@ -590,8 +597,8 @@
       "soon": "Coming soon"
     },
     "emailForm": {
-      "_status": "Ticks are the board's words (C6). The rest: drafted in English for the board check. C6 wording: changing tickResearch, tickHear, roadmap.emailTitle or roadmap.emailBody means bumping C6's version.",
-      "emailLabel": "Your email",
+      "_status": "Ticks and labels are the board's words (C6). C6 wording: changing tickResearch, tickHear, roadmap.emailTitle or roadmap.emailBody means bumping C6's version.",
+      "emailLabel": "Your email address",
       "emailHint": "Your results go to this address only.",
       "tickResearch": "Mandi may use my answers, without my name, for research into women's health.",
       "tickHear": "Mandi may email me about my results, joining Mandi and what's new. I can stop this any time.",
@@ -605,7 +612,45 @@
         "visitor": "We couldn't find your place in the pilot. Please start again from the beginning.",
         "limit": "We have sent your results a few times today. Please try again tomorrow.",
         "failed": "We couldn't send it just now. Please try again in a moment."
-      }
+      },
+      "close": "Close",
+      "file": "My-Mandi-results.pdf · 4 pages"
+    },
+    "results": {
+      "eyebrow": "Your results · {{date}}",
+      "areasTitle": "Where it presses hardest, and more to read",
+      "extremeLine": "You said extremely to {{symptoms}}.",
+      "moreAbout": "More about {{area}}",
+      "and": "and",
+      "blanketAlt": "Your blanket",
+      "_status": "Evelien's v4 boards, Stage 4, as written."
+    },
+    "next": {
+      "back": "Back to my results",
+      "joinAlso": "When you join Mandi, you also get your blanket kept safe, a daily diary, reminders, and a real human on WhatsApp.",
+      "point1": "My doctor summary",
+      "point2": "Guidance for the conversation with my doctor",
+      "point3": "More about {{areas}}",
+      "onePdf": "One PDF to keep, print or take to any doctor.",
+      "_status": "Evelien's v4 boards, Stage 4, as written."
+    },
+    "emailed": {
+      "title": "Your results are on their way",
+      "line": "They are in your inbox, with guidance for the conversation with your doctor.",
+      "moreTitle": "Want more than a snapshot?",
+      "moreLine": "Join Mandi and we walk the next months with you.",
+      "point1Lead": "We match you with a Mandi doctor",
+      "point1": "who reads your story first and helps you claim from your medical aid",
+      "point2Lead": "Keep your blanket safe",
+      "point2": "on any device, and watch it change",
+      "point3Lead": "Your daily diary,",
+      "point3": "a few seconds a day",
+      "point4Lead": "Menopause 101,",
+      "point4": "a short course",
+      "point5Lead": "A real human on WhatsApp,",
+      "point5": "a real person who checks in with you",
+      "cta": "See what joining includes",
+      "_status": "Evelien's v4 boards, Stage 4, as written."
     }
   },
   "nav": {
@@ -1170,53 +1215,65 @@
     "back": "Back to my results"
   },
   "join": {
-    "_status": "TP27, TP28, TP29: the paywall, Not now and Keep, as on the earlier screens. Language check: Stage 4: drafted in English for the board check; not yet from Evelien's board.",
+    "_status": "Evelien's v4 boards, Stage 4, as written.",
     "language": {
       "title": "Which language shall we continue in?",
       "sub": "From here on, Mandi is in English or Afrikaans for now.",
       "comingSoon": "Coming soon",
-      "note": "Your results stay in your language. A few steps are in English only for now: the payment page, the booking calendar and its texts, and Teams.",
-      "continue": "Continue"
+      "note": "A few steps are in English only for now: the payment page, the booking calendar and its text messages, and the Teams app for your appointment.",
+      "continue": "Continue",
+      "cardLead": "Your results stay in your language.",
+      "cardRest": "We'll let you know as soon as Mandi speaks isiZulu and isiXhosa all the way."
     },
     "paywall": {
       "eyebrow": "What you get when you join Mandi",
       "title": "A doctor who has read your story before you even say hello",
       "sub": "We match you with a GP trained in menopause who speaks your language, and we stay with you for the months after.",
       "monthsTitle": "Your first four months",
-      "month1": "Within 48 hours: we match you with your doctor.",
-      "month2": "First appointment: 30 unhurried minutes, from 5 January.",
-      "month3": "Six weeks later: a follow-up appointment, and your blanket again.",
-      "month4": "Four months: look back at how far you have come.",
       "benefitsTitle": "What your monthly fee keeps paying for",
-      "benefit1": "A Mandi doctor, passionate about your hormone health",
+      "benefit1": "A Mandi doctor, who is passionate about your hormone health",
       "benefit2": "Plain help with what your medical aid covers and how to claim",
-      "benefit3": "A real person at Mandi you can WhatsApp",
+      "benefit3": "A real person at Mandi you can WhatsApp about booking, your medical aid or what's next (not a doctor)",
       "benefit4": "Reminders for appointments and treatment, if you want them",
-      "benefit5": "A quick 15-minute appointment to see your doctor sooner",
+      "benefit5": "A quick 15-minute appointment to see your doctor sooner, if something worries you",
       "benefit6": "Your daily diary, which your doctor sees too",
       "benefit7": "Menopause 101, a short course in plain words",
       "benefit8": "A short guide to share with your partner or family",
       "benefit9": "Your data kept safe, with every check-in side by side",
       "voiceTitle": "Your story helps the next woman.",
-      "voiceBody": "Mandi is in its pilot, so every appointment is voice-recorded, never video. It lets us check quality and learn what helps. Only a small research team sees the transcript, without your name.",
+      "voiceBody": "Mandi is in its pilot phase, so every appointment is voice-recorded (never video), to check quality and learn what really helps women after you. Only a small research team sees the transcript and we keep those notes without your name.",
       "price": "R{{price}}",
       "perMonth": "a month",
-      "fee": "Cancel any time. Your doctor's own fee is separate: about R1,200 to R1,800 for the first 30 minutes.",
       "join": "Join Mandi",
-      "notNow": "Not now"
+      "notNow": "Not now",
+      "back": "Back to my results",
+      "step1Title": "Within 48 hours",
+      "step1": "We match you with your doctor.",
+      "step2Title": "First appointment",
+      "step2": "30 unhurried minutes, from 5 January.",
+      "step3Title": "Six weeks later",
+      "step3": "A follow-up at a lower fee, and your blanket again.",
+      "step4Title": "Four months",
+      "step4": "Look back at how far you've come.",
+      "noContract": "Cancel any time. No contract.",
+      "feeLead": "Your doctor's own fee is separate: about R1,200 to R1,800 for the first 30 minutes, less for the follow-up.",
+      "feeRest": "Many medical aids cover part of it, some at a lower rate for online consultations."
     },
     "decline": {
       "title": "Not now. That's fine.",
       "body": "May we ask why? It helps us make Mandi better. You don't have to answer.",
       "reasonsLabel": "Why not now?",
       "reason": {
-        "too_expensive": "Too expensive",
-        "not_sure": "Not sure it's for me",
-        "later": "I'll come back later",
-        "other": "Something else"
+        "other": "Something else",
+        "price": "The price",
+        "has_doctor": "I already have a doctor",
+        "try_own": "I want to try on my own first",
+        "not_sure_help": "I'm not sure it will help",
+        "cant_afford_fee": "I can't afford the doctor's fee too"
       },
       "send": "Send",
-      "skip": "Skip"
+      "skip": "Skip",
+      "otherLabel": "Something else"
     },
     "keep": {
       "title": "Thank you for telling us",
@@ -1226,7 +1283,9 @@
       "have3": "Answer again any time and compare",
       "changeMind": "Change your mind? You can join from your results whenever you're ready.",
       "back": "Back to my blanket",
-      "download": "Download my summary"
+      "download": "Download my summary",
+      "bodyComputer": "What you already have is still yours, here on this computer.",
+      "bodyPhone": "What you already have is still yours, here on this phone."
     }
   },
   "pdf": {

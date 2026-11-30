@@ -1,21 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
-import NavBar from "@/components/NavBar";
-import AmbientBlobs from "@/components/ui/AmbientBlobs";
-import CountUp from "@/components/ui/CountUp";
 import Quilt from "@/components/ui/Quilt";
-import Reveal from "@/components/ui/Reveal";
-import StitchDivider from "@/components/ui/StitchDivider";
-import KeepBlanketCard from "@/components/ui/KeepBlanketCard";
-import Footer from "@/components/Footer";
-import EmailResultsForm from "@/components/results/EmailResultsForm";
-import { questions } from "@/lib/domain/questions";
-import { buildQuilt } from "@/lib/domain/quilt";
-import { articlePath, extremeSymptoms, hardestAreas, symptomName } from "@/lib/domain/results";
+import ScoreRing from "@/components/results/ScoreRing";
+import { useStoredResults, type ResultArea } from "@/components/results/useStoredResults";
+import { CREAM_CARD, Chevron, Logo, MAIN_BUTTON, WHITE_CARD } from "@/components/v4/kit";
+import { articlePath } from "@/lib/domain/results";
 import { syncAnswers } from "@/lib/answer-sync";
 import { ensureConsentSynced } from "@/lib/pending-consent";
 import { acceptV4Consent } from "@/server/actions/consent";
@@ -44,34 +36,118 @@ function syncLeftoverAnswers() {
     },
   );
 }
-import type { ScoreBand, Persona, RoadmapSlot } from "@/lib/domain/scoring";
 
-interface RoadmapData {
-  menoScore: number;
-  scoreBand: ScoreBand;
-  persona: Persona;
-  roadmapOrder: RoadmapSlot[];
-  selfHarmFlag: boolean;
-  colleenFlag: boolean;
-  topDomains?: string[];
+function ArticleLinks({ area }: { area: ResultArea }) {
+  const { t } = useTranslation("common");
+  if (area.extreme.length === 0) return null;
+  return (
+    <ul className="mt-2 space-y-2">
+      {area.extreme.map((s) => (
+        <li key={s.id}>
+          <Link
+            href={articlePath(s.id)}
+            className="flex items-center justify-between gap-2 rounded-full border border-cream-deep bg-white px-4 py-2 text-[13px] font-semibold text-brown hover:border-coral"
+          >
+            <span>{t("roadmap.articles.title", { symptom: s.name })}</span>
+            <Chevron />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
-// Band colour on the card's ring and wash; the number and label stay in
-// ink dark enough for WCAG AA on that wash (golden and coral text weren't).
-const BAND_COLOR: Record<ScoreBand, { fg: string; bg: string; ring: string }> = {
-  mild:        { fg: "text-brown",      bg: "bg-golden/15", ring: "ring-golden/30" },
-  moderate:    { fg: "text-terra-dark", bg: "bg-coral/15",  ring: "ring-coral/30" },
-  significant: { fg: "text-terra-dark", bg: "bg-terra/15",  ring: "ring-terra/30" },
-};
+function ExtremeLine({
+  area,
+  joinList,
+  inSentence,
+}: {
+  area: ResultArea;
+  joinList: (x: string[]) => string;
+  inSentence: (x: string) => string;
+}) {
+  const { t } = useTranslation("common");
+  if (area.extreme.length === 0) return null;
+  const names = area.extreme.map((s) => inSentence(s.name));
+  return <p className="mt-3 text-[12.5px] leading-snug text-brown-soft">{t("roadmap.results.extremeLine", { symptoms: joinList(names) })}</p>;
+}
 
+function Bar({ percent, className = "h-3" }: { percent: number; className?: string }) {
+  return (
+    <div className={`mt-2 overflow-hidden rounded-full bg-blush ${className}`}>
+      <div className="h-full rounded-full bg-mandi-button" style={{ width: `${percent}%` }} />
+    </div>
+  );
+}
+
+function Safety({ selfHarm, colleen }: { selfHarm: boolean; colleen: boolean }) {
+  const { t } = useTranslation("common");
+  return (
+    <>
+      {/* Safety flags: the copy is clinically frozen; only the wrapper changed. */}
+      {selfHarm && (
+        <div className="rounded-[20px] bg-brown px-6 py-5 text-cream">
+          <p className="font-bold">{t("roadmap.safety.selfHarm.title")}</p>
+          <p className="mt-1 text-sm leading-relaxed">{t("roadmap.safety.selfHarm.body")}</p>
+          <a href={t("roadmap.safety.selfHarm.sadagLink")} className="mt-3 inline-block rounded-full bg-cream px-5 py-2.5 text-sm font-bold text-brown">
+            {t("roadmap.safety.selfHarm.sadag")}
+          </a>
+        </div>
+      )}
+      {colleen && (
+        <div className="rounded-[20px] border border-golden bg-golden/20 px-6 py-5">
+          <p className="font-bold text-brown">{t("roadmap.safety.colleen.title")}</p>
+          <p className="mt-1 text-sm leading-relaxed text-brown-deep">{t("roadmap.safety.colleen.body")}</p>
+        </div>
+      )}
+    </>
+  );
+}
+
+function SummaryCards({ phone }: { phone?: boolean }) {
+  const { t } = useTranslation("common");
+  const cards = [
+    { href: "/summary", title: t("roadmap.doctorSummaryTitle"), body: t("roadmap.doctorSummaryBody"), icon: "M4 3h8l4 4v10H4z M12 3v4h4" },
+    { href: "/summary#guidance", title: t("roadmap.guidanceTitle"), body: t("roadmap.guidanceBody"), icon: "M3 5h14v9H8l-4 3v-3H3z" },
+  ];
+  if (phone) {
+    return (
+      <div className="space-y-3">
+        {cards.map((c) => (
+          <Link key={c.href} href={c.href} className={`${CREAM_CARD} flex items-center gap-3 p-4`}>
+            <span aria-hidden className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white">
+              <svg width="20" height="20" viewBox="0 0 20 20" className="text-terra">
+                <path d={c.icon} stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <span className="flex-1">
+              <span className="block text-sm font-bold text-brown">{c.title}</span>
+              <span className="mt-0.5 block text-xs leading-snug text-brown-soft">{c.body}</span>
+            </span>
+            <span className="text-sm font-bold text-terra">{t("roadmap.view")}</span>
+          </Link>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className="grid grid-cols-2 gap-4">
+      {cards.map((c) => (
+        <Link key={c.href} href={c.href} className={`${CREAM_CARD} block p-5`}>
+          <span className="block text-base font-bold text-brown">{c.title}</span>
+          <span className="mt-1 block text-sm leading-snug text-brown-soft">{c.body}</span>
+          <span className="mt-3 inline-block text-sm font-bold text-terra">{t("roadmap.view")} →</span>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+/** TP18, her results (boards B and K). */
 export default function RoadmapPage() {
-  const router = useRouter();
-  const { t, i18n } = useTranslation("common");
-  const [data, setData] = useState<RoadmapData | null>(null);
-  const [answers, setAnswers] = useState<Record<number, unknown> | null>(null);
-  const [previousAnswers, setPreviousAnswers] = useState<Record<number, unknown> | null>(null);
-  // The PDF starts in the language she is reading in.
-  const [pdfLang, setPdfLang] = useState(() => (i18n.language || "en").slice(0, 2));
+  const { t } = useTranslation("common");
+  const { score, patches, areas, date, joinList, inSentence } = useStoredResults();
+  const [open, setOpen] = useState(0);
 
   useEffect(() => {
     const sync = () => void syncLeftoverAnswers();
@@ -80,355 +156,129 @@ export default function RoadmapPage() {
     return () => window.removeEventListener("online", sync);
   }, []);
 
-  useEffect(() => {
-    const stored =
-      typeof window !== "undefined" ? localStorage.getItem("mandi-score") : null;
-    if (!stored) {
-      router.replace("/questionnaire");
-      return;
-    }
-    try {
-      setData(JSON.parse(stored) as RoadmapData);
-    } catch {
-      router.replace("/questionnaire");
-      return;
-    }
-    const storedAnswers = localStorage.getItem("mandi-answers");
-    if (storedAnswers) {
-      try {
-        setAnswers(JSON.parse(storedAnswers) as Record<number, unknown>);
-      } catch {
-        /* the quilt motif is optional — skip it if answers are unreadable */
-      }
-    }
-    const storedPrevious = localStorage.getItem("mandi-previous-answers");
-    if (storedPrevious) {
-      try {
-        setPreviousAnswers(JSON.parse(storedPrevious) as Record<number, unknown>);
-      } catch {
-        /* no comparison blanket if the previous answers are unreadable */
-      }
-    }
-  }, [router]);
-
-  const patches = useMemo(() => {
-    if (!answers) return [];
-    const visible = questions.filter(
-      (q) => !q.skipCondition || !q.skipCondition(answers),
-    );
-    return buildQuilt(visible, answers, previousAnswers);
-  }, [answers, previousAnswers]);
-
-  // Her three hardest areas, each with the symptoms she answered "extremely".
-  const domains = useMemo(
-    () =>
-      answers
-        ? hardestAreas(answers).map((d) => ({ ...d, extreme: extremeSymptoms(answers, d.domain) }))
-        : [],
-    [answers],
-  );
-
-  if (!data) {
+  if (!score) {
     return (
-      <>
-        <NavBar />
-        <main className="min-h-screen bg-cream flex items-center justify-center">
-          <p className="text-brown-soft text-sm">…</p>
-        </main>
-      </>
+      <main className="flex min-h-screen items-center justify-center bg-cream">
+        <p className="text-sm text-brown-soft">…</p>
+      </main>
     );
   }
 
-  const band = BAND_COLOR[data.scoreBand];
+  const headline = t(`roadmap.persona.${score.persona}.headline`);
+  const bandLine = t(`roadmap.band.${score.scoreBand}.line`);
+  const next = (
+    <Link href="/roadmap/next" className={`${MAIN_BUTTON} w-full lg:w-auto lg:self-start`}>
+      {t("roadmap.nextTitle")}
+    </Link>
+  );
 
   return (
-    <>
-      <NavBar />
-      <main className="min-h-screen bg-cream">
-        {/* Hero — the emotional peak of the funnel */}
-        <section className="relative overflow-hidden bg-mandi-gradient">
-          <AmbientBlobs intensity="full" />
-          <div className="pointer-events-none absolute inset-0 bg-brown/20" />
-          <div className="relative z-10 max-w-3xl mx-auto px-6 pt-16 pb-20 text-center">
-            <Reveal variant="fade">
-              <p className="text-cream/80 text-xs uppercase tracking-[0.25em] font-semibold mb-4">
-                {t("roadmap.title")}
-              </p>
-            </Reveal>
-            <Reveal delay={100}>
-              <h1 className="font-display text-5xl sm:text-6xl text-cream leading-[1.05]">
-                {t(`roadmap.persona.${data.persona}.headline`)}
-              </h1>
-            </Reveal>
-            <Reveal delay={250} variant="fade">
-              <p className="mt-5 text-cream/90 text-base sm:text-lg max-w-xl mx-auto leading-relaxed">
-                {t(`roadmap.persona.${data.persona}.body`)}
-              </p>
-            </Reveal>
-          </div>
-        </section>
-
-        <div className="max-w-3xl mx-auto px-6 -mt-12 relative z-20">
-          {/* MenoScore card */}
-          <Reveal delay={200}>
-            <div className="bg-cream-soft rounded-4xl shadow-warm-xl p-8 sm:p-10">
-              <div className="flex flex-col sm:flex-row gap-8 items-center sm:items-stretch">
-                <div className={`flex flex-col items-center justify-center px-8 py-6 rounded-3xl ring-2 ${band.ring} ${band.bg} min-w-[180px]`}>
-                  <p className="text-[11px] uppercase tracking-[0.2em] text-brown-soft font-semibold mb-1">
-                    {t("roadmap.menoScore")}
-                  </p>
-                  <p className={`font-display text-7xl ${band.fg} leading-none`}>
-                    <CountUp to={data.menoScore} />
-                  </p>
-                  <p className="text-xs text-brown-soft mt-1">{t("roadmap.outOf")}</p>
-                  <p className={`mt-3 text-sm font-semibold ${band.fg}`}>
-                    {t(`roadmap.band.${data.scoreBand}.label`)}
-                  </p>
-                </div>
-                <div className="flex-1 flex items-center">
-                  <p className="text-brown/80 text-base leading-relaxed">
-                    {t(`roadmap.band.${data.scoreBand}.line`)}
-                  </p>
-                </div>
-              </div>
-              <p className="mt-6 text-center text-xs font-medium text-brown-soft">
-                {t("roadmap.disclaimer")}
-              </p>
-            </div>
-          </Reveal>
-
-          {/* Where it presses hardest, and the two things to take to a doctor */}
-          <Reveal delay={100}>
-            <div className="mt-6 bg-cream-soft rounded-4xl shadow-warm p-7 sm:p-9">
-              <p className="text-[11px] uppercase tracking-[0.22em] text-terra font-semibold">
-                {t("roadmap.topEyebrow")}
-              </p>
-              <h2 className="mt-1 font-display text-2xl text-brown">
-                {t("roadmap.topTitle")}
-              </h2>
-              <div className="mt-5 space-y-4">
-                {domains.map((d) => (
-                  <div key={d.domain}>
-                    <div className="flex items-baseline justify-between text-sm">
-                      <span className="font-medium text-brown">
-                        {t(`questionnaire.domain.${d.domain}.title`)}
-                      </span>
-                      <span className="font-display text-lg text-terra">
-                        {d.percent}%
-                      </span>
-                    </div>
-                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-cream-deep/50">
-                      <div
-                        className="h-full rounded-full bg-terra"
-                        style={{ width: `${d.percent}%` }}
-                      />
-                    </div>
-                    {d.extreme.length > 0 && (
-                      <div className="mt-2">
-                        <p className="text-xs text-brown-soft">{t("roadmap.articles.lead")}</p>
-                        <ul className="mt-1 space-y-1">
-                          {d.extreme.map((q) => (
-                            <li key={q.id} className="flex flex-wrap items-baseline gap-x-2">
-                              <Link
-                                href={articlePath(q.id)}
-                                className="text-sm font-semibold text-terra-dark underline underline-offset-2"
-                              >
-                                {t("roadmap.articles.title", {
-                                  symptom: symptomName(t(`questionnaire.${q.textKey}`)),
-                                })}
-                              </Link>
-                              <span className="text-xs font-medium text-brown-soft">
-                                {t("roadmap.articles.soon")}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-              <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                <Link
-                  href="/summary"
-                  className="rounded-2xl border border-cream-deep/60 bg-white/70 p-4 transition-colors hover:border-terra"
-                >
-                  <p className="text-sm font-semibold text-brown">
-                    {t("roadmap.doctorSummaryTitle")}
-                  </p>
-                  <p className="mt-1 text-xs text-brown-soft">
-                    {t("roadmap.doctorSummaryBody")}
-                  </p>
-                  <span className="mt-2 inline-block text-xs font-semibold text-terra">
-                    {t("roadmap.view")} →
-                  </span>
-                </Link>
-                <Link
-                  href="/summary#guidance"
-                  className="rounded-2xl border border-cream-deep/60 bg-white/70 p-4 transition-colors hover:border-terra"
-                >
-                  <p className="text-sm font-semibold text-brown">
-                    {t("roadmap.guidanceTitle")}
-                  </p>
-                  <p className="mt-1 text-xs text-brown-soft">
-                    {t("roadmap.guidanceBody")}
-                  </p>
-                  <span className="mt-2 inline-block text-xs font-semibold text-terra">
-                    {t("roadmap.view")} →
-                  </span>
-                </Link>
-              </div>
-            </div>
-          </Reveal>
-
-          {/* The blanket she stitched */}
-          {patches.length > 0 && (
-            <Reveal delay={120}>
-              <div className="mt-6 bg-cream-soft rounded-4xl shadow-warm p-7 sm:p-9 text-center">
-                <p className="text-[11px] uppercase tracking-[0.22em] text-terra font-semibold">
-                  {t("roadmap.blanketLabel")}
-                </p>
-                <div className="mt-5">
-                  <Quilt
-                    patches={patches}
-                    answered={patches.length}
-                    variant="full"
-                    reveal
-                    className="mx-auto"
-                  />
-                </div>
-                <p className="mt-5 text-sm text-brown-soft max-w-sm mx-auto leading-relaxed">
-                  {t("roadmap.blanketCaption")}
-                </p>
-              </div>
-            </Reveal>
-          )}
-
-          {/* Safety flags — copy is clinically frozen; wrappers only */}
-          {data.selfHarmFlag && (
-            <Reveal delay={100}>
-              <div className="mt-6 bg-brown text-cream rounded-3xl px-7 py-6 shadow-warm-lg">
-                <p className="font-display text-lg mb-2">{t("roadmap.safety.selfHarm.title")}</p>
-                <p className="text-cream/90 text-sm leading-relaxed mb-4">
-                  {t("roadmap.safety.selfHarm.body")}
-                </p>
-                <a
-                  href={t("roadmap.safety.selfHarm.sadagLink")}
-                  className="inline-flex items-center gap-2 px-5 py-3 bg-cream text-brown rounded-full font-semibold text-sm hover:bg-golden transition-colors"
-                >
-                  📞 {t("roadmap.safety.selfHarm.sadag")}
-                </a>
-              </div>
-            </Reveal>
-          )}
-
-          {data.colleenFlag && (
-            <Reveal delay={100}>
-              <div className="mt-6 bg-golden/20 border border-golden/40 rounded-3xl px-7 py-5 shadow-warm">
-                <p className="font-semibold text-brown mb-1">{t("roadmap.safety.colleen.title")}</p>
-                <p className="text-brown/80 text-sm leading-relaxed">
-                  {t("roadmap.safety.colleen.body")}
-                </p>
-              </div>
-            </Reveal>
-          )}
-
-          {/* Two ways forward, instead of the old six-step roadmap */}
-          <section className="mt-8">
-            <h2 className="mb-4 font-display text-2xl text-brown">
-              {t("roadmap.nextTitle")}
-            </h2>
-            <div className="grid gap-4">
-              <div className="rounded-4xl border-l-4 border-golden bg-gradient-to-br from-golden/25 via-cream-soft to-cream-soft p-7 shadow-warm">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-terra">
-                  {t("roadmap.joinEyebrow")}
-                </p>
-                <h3 className="mt-1 font-display text-xl text-brown">
-                  {t("roadmap.joinTitle")}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-brown/70">
-                  {t("roadmap.joinBody")}
-                </p>
-                <Link
-                  href="/join/language"
-                  className="mt-4 inline-block rounded-full bg-terra-dark px-6 py-3 text-sm font-semibold text-cream transition-colors hover:bg-brown"
-                >
-                  {t("roadmap.joinCta")} →
-                </Link>
-              </div>
-
-              <div className="rounded-4xl border-l-4 border-brown bg-cream-soft p-7 shadow-warm">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brown-soft">
-                  {t("roadmap.or")}
-                </p>
-                <h3 className="mt-1 font-display text-xl text-brown">
-                  {t("roadmap.emailTitle")}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-brown/70">
-                  {t("roadmap.emailBody")}
-                </p>
-                <EmailResultsForm
-                  answers={answers}
-                  pdfLang={pdfLang}
-                  onPdfLang={setPdfLang}
-                  languages={[
-                    { code: "en", label: t("language.englishSub") },
-                    { code: "zu", label: t("language.zuluSub") },
-                    { code: "xh", label: t("language.xhosaSub") },
-                    { code: "af", label: t("language.afrikaansSub") },
-                  ]}
-                />
-                <Link
-                  href={`/summary?lang=${pdfLang}`}
-                  className="mt-4 inline-block text-sm font-semibold text-terra-dark underline"
-                >
-                  {t("roadmap.download")}
-                </Link>
-              </div>
-            </div>
-          </section>
-
-          {/* Keep the score, keep the woman — an invitation, below the safety flags */}
-          <div id="keep">
-            <Reveal delay={140}>
-              <KeepBlanketCard
-                menoScore={data.menoScore}
-                scoreBand={data.scoreBand}
-                answers={answers}
-              />
-            </Reveal>
-          </div>
-
-          <div className="mt-10">
-            <StitchDivider tone="gold" />
-          </div>
-
-          {/* Retake */}
-          <section className="pb-16 text-center">
-            <p className="text-brown-soft text-sm mb-2">{t("roadmap.retake")}</p>
-            <Link
-              href="/questionnaire"
-              className="link-warm text-sm text-terra"
-            >
-              {t("roadmap.retakeCta")} →
-            </Link>
-          </section>
+    <div className="min-h-[100dvh] bg-cream">
+      {/* ── Phone (below 1024 px): board K ── */}
+      <main className="flex min-h-[100dvh] flex-col gap-5 px-5 pb-8 pt-5 lg:hidden">
+        <div className="flex items-center justify-between">
+          <Logo className="h-8 w-auto" />
+          <span className="text-xs font-semibold text-brown-soft">{date}</span>
+        </div>
+        <div>
+          <p className="text-[13px] font-bold uppercase tracking-[2px] text-brown-warm">{t("roadmap.topEyebrow")}</p>
+          <h1 className="mt-1 font-display text-[27px] font-bold leading-tight text-brown">{headline}</h1>
+        </div>
+        <div className="flex items-center gap-4">
+          <ScoreRing score={score.menoScore} label={t("roadmap.menoScore")} size={96} inner={76} arc="#F47B4C" track="#FBE3CC" numberClass="text-[28px]" />
+          <p className="text-sm leading-snug text-brown-deep">{bandLine}</p>
         </div>
 
-        {/* Mission closer */}
-        <section className="relative overflow-hidden bg-mandi-gradient-dusk py-16">
-          <AmbientBlobs intensity="soft" />
-          <div className="pointer-events-none absolute inset-0 bg-brown/25" />
-          <div className="relative z-10 max-w-2xl mx-auto px-6 text-center">
-            <Reveal>
-              <p className="mx-auto max-w-lg font-display text-2xl sm:text-3xl leading-snug text-cream">
-                {t("landing.mission")}
-              </p>
-            </Reveal>
-          </div>
-        </section>
+        <Safety selfHarm={score.selfHarmFlag} colleen={score.colleenFlag} />
+
+        {areas.length > 0 && (
+          <section className={`${WHITE_CARD} p-5`}>
+            <h2 className="text-base font-bold text-brown">{t("roadmap.topTitle")}</h2>
+            <div className="mt-3 divide-y divide-cream-deep">
+              {areas.map((area, i) => (
+                <div key={area.domain} className="py-3 first:pt-0 last:pb-0">
+                  {open === i ? (
+                    <>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="text-[15px] font-bold text-brown">{area.name}</h3>
+                        <span className="text-sm font-bold text-terra-dark">{area.percent}%</span>
+                      </div>
+                      <Bar percent={area.percent} />
+                      {area.extreme.length > 0 && (
+                        <div className={`${CREAM_CARD} mt-3 p-3`}>
+                          <ExtremeLine area={area} joinList={joinList} inSentence={inSentence} />
+                          <ArticleLinks area={area} />
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-expanded={false}
+                      onClick={() => setOpen(i)}
+                      className="flex w-full items-center justify-between gap-2 text-left text-sm font-semibold text-brown"
+                    >
+                      <span>{t("roadmap.results.moreAbout", { area: inSentence(area.name) })}</span>
+                      <span className="flex items-center gap-2 text-terra-dark">
+                        {area.percent}% <Chevron />
+                      </span>
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <SummaryCards phone />
+        <div className="mt-auto pt-2">{next}</div>
       </main>
-      <Footer />
-    </>
+
+      {/* ── Computer (1024 px and wider): board B ── */}
+      <main className="hidden min-h-[100dvh] lg:flex">
+        <aside className="flex w-[440px] flex-shrink-0 flex-col gap-5 bg-mandi-split px-9 py-10">
+          <Logo className="h-auto w-[110px]" />
+          <p className="text-[13px] font-bold uppercase tracking-[2px] text-brown-warm">{t("roadmap.results.eyebrow", { date })}</p>
+          <h1 className="font-display text-[32px] font-bold leading-tight text-brown">{headline}</h1>
+          <div className="flex items-center gap-4">
+            <ScoreRing
+              score={score.menoScore}
+              label={t("roadmap.menoScore")}
+              size={112}
+              inner={88}
+              arc="#673C33"
+              track="rgba(255,251,243,.6)"
+              numberClass="text-[32px]"
+            />
+            <p className="text-sm leading-snug text-brown">{bandLine}</p>
+          </div>
+          {patches.length > 0 && (
+            <div className="w-[197px]" role="img" aria-label={t("roadmap.results.blanketAlt")}>
+              <Quilt patches={patches} answered={patches.length} className="!max-w-none" />
+            </div>
+          )}
+        </aside>
+
+        <div className="flex flex-1 flex-col gap-5 px-11 py-8">
+          <h2 className="text-[13px] font-bold uppercase tracking-[2px] text-terra">{t("roadmap.results.areasTitle")}</h2>
+          <Safety selfHarm={score.selfHarmFlag} colleen={score.colleenFlag} />
+          <div className="grid grid-cols-3 gap-4">
+            {areas.map((area) => (
+              <section key={area.domain} className={`${WHITE_CARD} p-5`}>
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="text-[15px] font-bold leading-snug text-brown">{area.name}</h3>
+                  <span className="text-sm font-bold text-terra-dark">{area.percent}%</span>
+                </div>
+                <Bar percent={area.percent} />
+                <ExtremeLine area={area} joinList={joinList} inSentence={inSentence} />
+                <ArticleLinks area={area} />
+              </section>
+            ))}
+          </div>
+          <SummaryCards />
+          {next}
+        </div>
+      </main>
+    </div>
   );
 }

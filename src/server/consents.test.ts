@@ -15,11 +15,11 @@ const PINNED: Record<string, Record<string, string>> = {
     xh: "4eeebf7465a92dab2fadb163a5f31bc65868bc15b91afc7c9552deb501a9d14a",
     af: "4490a127783ff14d43c672a32e3fdadafb52dc42ecd6ebd71f2afa59d7572f68",
   },
-  "C6-2026-11-30b": {
-    en: "42aa544ad760d46bcbe75db693513e9b196b933ffae92c52835e3d6ff6e03b0d",
-    zu: "b1134f9232b990d739ba5e480d1f9bc37a58a92670165bf101a119fe2a9cbbb0",
-    xh: "94f66779f7de3c80ce1d07c2d9e1366c44c664cb8334399293a9553cbb5d16c1",
-    af: "5b240c948c3a5ce3da353adf014e3c64cb1a879788f8393ec4821b273f809a7f",
+  "C6-2026-11-30c": {
+    en: "08d12a4754ac59e7d947ace5554a65424d86d47891612bcbef8eac028c8415ea",
+    zu: "fd7b48f6b6419a0a7bafa0d75159cd6187f1ab16ae61634d6384dfe28e76f077",
+    xh: "ad2c85dc59170cf046fbb5729e24b2511aff2d06c97dabfcded7d7d8bc0b5001",
+    af: "931301a69dba2423fbc5cf29d0e1d6f286c84a96d0a3ea694ca6587bf02e4668",
   },
 };
 
@@ -80,8 +80,8 @@ describe("writeConsent", () => {
     await writeConsent(db, { code: "C6", language: "zu", visitorId: "v-1" });
     const [, code, , version, hash, lang] = calls[0].values;
     expect(code).toBe("C6");
-    expect(version).toBe("C6-2026-11-30b");
-    expect(hash).toBe(PINNED["C6-2026-11-30b"].zu);
+    expect(version).toBe("C6-2026-11-30c");
+    expect(hash).toBe(PINNED["C6-2026-11-30c"].zu);
     expect(lang).toBe("zu");
   });
 

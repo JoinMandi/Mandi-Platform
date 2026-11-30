@@ -431,7 +431,14 @@
       "cta": "Gaan voort na my resultate"
     },
     "saveLink": "Stoor en kom terug",
-    "saveLinkCopied": "Skakel gekopieer"
+    "saveLinkCopied": "Skakel gekopieer",
+    "reveal": {
+      "eyebrow": "Jou Mandi-kombers",
+      "title": "{{count}} antwoorde. Een kombers.",
+      "line": "Niemand anders s'n lyk presies soos joune nie.",
+      "cta": "Wys my wat dit beteken",
+      "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4 boards)."
+    }
   },
   "units": {
     "cm": "cm",
@@ -563,9 +570,9 @@
     "topEyebrow": "JOU RESULTATE",
     "topTitle": "Waar dit die swaarste druk",
     "doctorSummaryTitle": "Jou doktersopsomming",
-    "doctorSummaryBody": "Een bladsy om na enige dokter te neem.",
+    "doctorSummaryBody": "Een bladsy om na enige dokter te neem: jou telling, waarvoor jy “uiters” gesê het en al 56 antwoorde.",
     "guidanceTitle": "Leiding vir die gesprek",
-    "guidanceBody": "Wat om te vra, en wat jou dokter jou kan vra.",
+    "guidanceBody": "Wat om saam te bring, wat om te vra, en wat jou dokter jou dalk sal vra.",
     "view": "Sien",
     "nextTitle": "Wat wil jy volgende doen?",
     "or": "of",
@@ -574,7 +581,7 @@
     "joinBody": "'n Huisarts wat hormone verstaan, jou taal praat en jou storie lees voor jy praat.",
     "joinCta": "Wys my wat aansluiting insluit",
     "emailTitle": "E-pos my resultate gratis",
-    "emailBody": "Een PDF met jou kombers, jou doktersopsomming, leiding vir die gesprek, en meer oor jou drie moeilikste areas.",
+    "emailBody": "Een PDF met jou kombers, jou dokter-opsomming, leiding vir die gesprek met jou dokter, en meer oor {{areas}}.",
     "emailCta": "E-pos my resultate",
     "pdfLanguage": "PDF-taal",
     "download": "Laai dit ook hier af",
@@ -605,7 +612,45 @@
         "visitor": "Ons kon nie jou plek in die loodsprojek kry nie. Begin asseblief weer van voor af.",
         "limit": "Ons het vandag al 'n paar keer jou resultate gestuur. Probeer asseblief môre weer.",
         "failed": "Ons kon dit nie nou stuur nie. Probeer asseblief binnekort weer."
-      }
+      },
+      "close": "Maak toe",
+      "file": "My-Mandi-uitslae.pdf · 4 bladsye"
+    },
+    "results": {
+      "eyebrow": "Jou resultate · {{date}}",
+      "areasTitle": "Waar dit die swaarste druk, en meer om te lees",
+      "extremeLine": "Jy het uiters gesê vir {{symptoms}}.",
+      "moreAbout": "Meer oor {{area}}",
+      "and": "en",
+      "blanketAlt": "Jou kombers",
+      "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4 boards)."
+    },
+    "next": {
+      "back": "Terug na my resultate",
+      "joinAlso": "As jy by Mandi aansluit, kry jy ook jou kombers veilig bewaar, 'n daaglikse dagboek, herinneringe, en 'n regte mens op WhatsApp.",
+      "point1": "My dokter-opsomming",
+      "point2": "Leiding vir die gesprek met my dokter",
+      "point3": "Meer oor {{areas}}",
+      "onePdf": "Een PDF om te hou, te druk of na enige dokter te neem.",
+      "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4 boards)."
+    },
+    "emailed": {
+      "title": "Jou resultate is op pad",
+      "line": "Dit is in jou inkassie, met leiding vir die gesprek met jou dokter.",
+      "moreTitle": "Wil jy meer hê as 'n kiekie?",
+      "moreLine": "Sluit by Mandi aan en ons stap die volgende maande saam met jou.",
+      "point1Lead": "Ons koppel jou aan 'n Mandi-dokter",
+      "point1": "wat eers jou storie lees en jou help om van jou mediese fonds te eis",
+      "point2Lead": "Hou jou kombers veilig",
+      "point2": "op enige toestel, en kyk hoe dit verander",
+      "point3Lead": "Jou daaglikse dagboek,",
+      "point3": "'n paar sekondes per dag",
+      "point4Lead": "Menopouse 101,",
+      "point4": "'n kort kursus",
+      "point5Lead": "'n Regte mens op WhatsApp,",
+      "point5": "'n regte persoon wat by jou inloer",
+      "cta": "Kyk wat aansluiting insluit",
+      "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4 boards)."
     }
   },
   "nav": {
@@ -1117,53 +1162,65 @@
     "back": "Terug na my resultate"
   },
   "join": {
-    "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4).",
+    "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4 boards).",
     "language": {
       "title": "In watter taal gaan ons voort?",
       "sub": "Van hier af is Mandi vir eers in Engels of Afrikaans.",
       "comingSoon": "Kom binnekort",
-      "note": "Jou resultate bly in jou taal. 'n Paar stappe is vir eers net in Engels: die betaalblad, die besprekingskalender en sy boodskappe, en Teams.",
-      "continue": "Gaan voort"
+      "note": "'n Paar stappe is vir eers net in Engels: die betaalblad, die besprekingskalender en sy SMS'e, en die Teams-toep vir jou afspraak.",
+      "continue": "Gaan voort",
+      "cardLead": "Jou resultate bly in jou taal.",
+      "cardRest": "Ons laat jou weet sodra Mandi heeltemal isiZulu en isiXhosa praat."
     },
     "paywall": {
       "eyebrow": "Wat jy kry as jy by Mandi aansluit",
       "title": "'n Dokter wat jou storie gelees het nog voor jy hallo sê",
       "sub": "Ons koppel jou aan 'n huisdokter wat in menopouse opgelei is en jou taal praat, en ons bly by jou in die maande daarna.",
       "monthsTitle": "Jou eerste vier maande",
-      "month1": "Binne 48 uur: ons koppel jou aan jou dokter.",
-      "month2": "Eerste afspraak: 30 rustige minute, vanaf 5 Januarie.",
-      "month3": "Ses weke later: 'n opvolgafspraak, en weer jou kombers.",
-      "month4": "Vier maande: kyk terug hoe ver jy gekom het.",
       "benefitsTitle": "Waarvoor jou maandelikse fooi aanhou betaal",
       "benefit1": "'n Mandi-dokter wat passievol is oor jou hormoongesondheid",
       "benefit2": "Eenvoudige hulp met wat jou mediese fonds dek en hoe om te eis",
-      "benefit3": "'n Regte mens by Mandi vir wie jy kan WhatsApp",
+      "benefit3": "'n Regte mens by Mandi vir wie jy kan WhatsApp oor bespreking, jou mediese fonds of wat volgende kom (nie 'n dokter nie)",
       "benefit4": "Herinneringe vir afsprake en behandeling, as jy dit wil hê",
-      "benefit5": "'n Vinnige afspraak van 15 minute om jou dokter gouer te sien",
+      "benefit5": "'n Vinnige afspraak van 15 minute om jou dokter gouer te sien, as iets jou bekommer",
       "benefit6": "Jou daaglikse dagboek, wat jou dokter ook sien",
       "benefit7": "Menopouse 101, 'n kort kursus in eenvoudige woorde",
       "benefit8": "'n Kort gids om met jou lewensmaat of familie te deel",
       "benefit9": "Jou data veilig bewaar, met elke opvolgsessie langs mekaar",
       "voiceTitle": "Jou storie help die volgende vrou.",
-      "voiceBody": "Mandi is in sy loodsfase, so elke afspraak se klank word opgeneem, nooit video nie. Dit help ons om gehalte na te gaan en te leer wat help. Net 'n klein navorsingspan sien die transkripsie, sonder jou naam.",
+      "voiceBody": "Mandi is in sy loodsfase, so elke afspraak se klank word opgeneem (nooit video nie), om gehalte na te gaan en te leer wat regtig help vir vroue ná jou. Net 'n klein navorsingspan sien die transkripsie, en ons hou daardie notas sonder jou naam.",
       "price": "R{{price}}",
       "perMonth": "per maand",
-      "fee": "Kanselleer enige tyd. Jou dokter se eie fooi is apart: omtrent R1 200 tot R1 800 vir die eerste 30 minute.",
       "join": "Sluit by Mandi aan",
-      "notNow": "Nie nou nie"
+      "notNow": "Nie nou nie",
+      "back": "Terug na my resultate",
+      "step1Title": "Binne 48 uur",
+      "step1": "Ons koppel jou aan jou dokter.",
+      "step2Title": "Eerste afspraak",
+      "step2": "30 rustige minute, vanaf 5 Januarie.",
+      "step3Title": "Ses weke later",
+      "step3": "'n Opvolgafspraak teen 'n laer fooi, en weer jou kombers.",
+      "step4Title": "Vier maande",
+      "step4": "Kyk terug hoe ver jy gekom het.",
+      "noContract": "Kanselleer enige tyd. Geen kontrak nie.",
+      "feeLead": "Jou dokter se eie fooi is apart: omtrent R1 200 tot R1 800 vir die eerste 30 minute, minder vir die opvolgafspraak.",
+      "feeRest": "Baie mediese fondse dek 'n deel daarvan, sommige teen 'n laer tarief vir aanlyn konsultasies."
     },
     "decline": {
       "title": "Nie nou nie. Dis reg so.",
       "body": "Mag ons vra hoekom? Dit help ons om Mandi beter te maak. Jy hoef nie te antwoord nie.",
       "reasonsLabel": "Hoekom nie nou nie?",
       "reason": {
-        "too_expensive": "Te duur",
-        "not_sure": "Nie seker dit is vir my nie",
-        "later": "Ek kom later terug",
-        "other": "Iets anders"
+        "other": "Iets anders",
+        "price": "Die prys",
+        "has_doctor": "Ek het reeds 'n dokter",
+        "try_own": "Ek wil dit eers self probeer",
+        "not_sure_help": "Ek is nie seker dit sal help nie",
+        "cant_afford_fee": "Ek kan nie ook die dokter se fooi bekostig nie"
       },
       "send": "Stuur",
-      "skip": "Slaan oor"
+      "skip": "Slaan oor",
+      "otherLabel": "Iets anders"
     },
     "keep": {
       "title": "Dankie dat jy ons laat weet het",
@@ -1173,7 +1230,9 @@
       "have3": "Antwoord enige tyd weer en vergelyk",
       "changeMind": "Van plan verander? Jy kan van jou resultate af aansluit wanneer jy gereed is.",
       "back": "Terug na my kombers",
-      "download": "Laai my opsomming af"
+      "download": "Laai my opsomming af",
+      "bodyComputer": "Wat jy reeds het, bly joune, hier op hierdie rekenaar.",
+      "bodyPhone": "Wat jy reeds het, bly joune, hier op hierdie foon."
     }
   },
   "pdf": {

@@ -431,7 +431,14 @@
       "cta": "Qhubeka emiphumeleni yami"
     },
     "saveLink": "Gcina futhi ubuya",
-    "saveLinkCopied": "Isixhumanisi sikhophiwe"
+    "saveLinkCopied": "Isixhumanisi sikhophiwe",
+    "reveal": {
+      "eyebrow": "Ingubo yakho kaMandi",
+      "title": "Izimpendulo ezingu-{{count}}. Ingubo eyodwa.",
+      "line": "Akekho omunye onengubo efana ncamashi neyakho.",
+      "cta": "Ngibonise ukuthi kusho ukuthini",
+      "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4 boards)."
+    }
   },
   "units": {
     "cm": "cm",
@@ -563,9 +570,9 @@
     "topEyebrow": "IMIPHUMELA YAKHO",
     "topTitle": "Lapho kucindezela kakhulu",
     "doctorSummaryTitle": "Isifinyezo sakho sikadokotela",
-    "doctorSummaryBody": "Ikhasi elilodwa ongalithatha kuwo wonke udokotela.",
+    "doctorSummaryBody": "Ikhasi elilodwa ongaliyisa kunoma yimuphi udokotela: amaphuzu akho, lokho othe “kakhulu kakhulu” kukho nazo zonke izimpendulo ezingu-56.",
     "guidanceTitle": "Isiqondiso sengxoxo",
-    "guidanceBody": "Okufanele ukubuza, nokuthi udokotela wakho angakubuza ini.",
+    "guidanceBody": "Okufanele ukuphathe, okufanele ukubuze, nalokho udokotela wakho angakubuza khona.",
     "view": "Buka",
     "nextTitle": "Ungathanda ukwenzani ngokulandelayo?",
     "or": "noma",
@@ -574,7 +581,7 @@
     "joinBody": "Udokotela womndeni oqonda amahomoni, okhuluma ulimi lwakho futhi ofunda indaba yakho ngaphambi kokuba nikhulume.",
     "joinCta": "Ngibonise okuhlanganiswa ukujoyina",
     "emailTitle": "Ngithumele imiphumela yami nge-imeyili mahhala",
-    "emailBody": "I-PDF eyodwa enengubo yakho, isifinyezo sakho sikadokotela, isiqondiso sengxoxo, nokuningi mayelana nezindawo zakho ezintathu ezinzima kakhulu.",
+    "emailBody": "I-PDF eyodwa enengubo yakho, isifinyezo sikadokotela wakho, isiqondiso sengxoxo nodokotela wakho, nokuningi nge-{{areas}}.",
     "emailCta": "Ngithumele imiphumela yami nge-imeyili",
     "pdfLanguage": "Ulimi lwe-PDF",
     "download": "Yilande lapha futhi",
@@ -591,7 +598,7 @@
     },
     "emailForm": {
       "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4). C6 wording: bump C6's version when this changes.",
-      "emailLabel": "I-imeyili yakho",
+      "emailLabel": "Ikheli lakho le-imeyili",
       "emailHint": "Imiphumela yakho iya kuleli kheli kuphela.",
       "tickResearch": "UMandi angasebenzisa izimpendulo zami, ngaphandle kwegama lami, ocwaningweni lwezempilo yabesifazane.",
       "tickHear": "UMandi angangithumelela ama-imeyili mayelana nemiphumela yami, ukujoyina uMandi nokusha. Ngingakumisa lokhu noma nini.",
@@ -605,7 +612,45 @@
         "visitor": "Asiyitholanga indawo yakho kuhlelo lokuhlola. Sicela uqale kabusha kusukela ekuqaleni.",
         "limit": "Sesiyithumele imiphumela yakho izikhathi ezimbalwa namuhla. Sicela uzame futhi kusasa.",
         "failed": "Asikwazanga ukuyithumela manje. Sicela uzame futhi maduze."
-      }
+      },
+      "close": "Vala",
+      "file": "My-Mandi-results.pdf · amakhasi angu-4"
+    },
+    "results": {
+      "eyebrow": "Imiphumela yakho · {{date}}",
+      "areasTitle": "Lapho kucindezela khona kakhulu, nokunye ongakufunda",
+      "extremeLine": "Uthe kakhulu kakhulu ku-{{symptoms}}.",
+      "moreAbout": "Okuningi nge-{{area}}",
+      "and": "kanye",
+      "blanketAlt": "Ingubo yakho",
+      "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4 boards)."
+    },
+    "next": {
+      "back": "Buyela emiphumeleni yami",
+      "joinAlso": "Uma ujoyina uMandi, uthola nokugcinwa kahle kwengubo yakho, idayari yansuku zonke, izikhumbuzo, nomuntu wangempela ku-WhatsApp.",
+      "point1": "Isifinyezo sikadokotela wami",
+      "point2": "Isiqondiso sengxoxo nodokotela wami",
+      "point3": "Okuningi nge-{{areas}}",
+      "onePdf": "I-PDF eyodwa ongayigcina, uyiphrinte noma uyiyise kunoma yimuphi udokotela.",
+      "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4 boards)."
+    },
+    "emailed": {
+      "title": "Imiphumela yakho isendleleni",
+      "line": "Isebhokisini lakho le-imeyili, kanye nesiqondiso sengxoxo nodokotela wakho.",
+      "moreTitle": "Ufuna okungaphezu kwesithombe esisodwa?",
+      "moreLine": "Joyina uMandi futhi sizohamba nawe izinyanga ezizayo.",
+      "point1Lead": "Sikuxhumanisa nodokotela kaMandi",
+      "point1": "ofunda indaba yakho kuqala futhi akusize ufake isicelo kusikimu sakho sezokwelapha",
+      "point2Lead": "Gcina ingubo yakho iphephile",
+      "point2": "kunoma iyiphi idivayisi, futhi ubone ishintsha",
+      "point3Lead": "Idayari yakho yansuku zonke,",
+      "point3": "imizuzwana embalwa ngosuku",
+      "point4Lead": "I-Menopause 101,",
+      "point4": "isifundo esifushane",
+      "point5Lead": "Umuntu wangempela ku-WhatsApp,",
+      "point5": "umuntu wangempela okubhekayo",
+      "cta": "Bona ukuthi ukujoyina kuhlanganisa ini",
+      "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4 boards)."
     }
   },
   "nav": {
@@ -1084,13 +1129,15 @@
     "back": "Buyela emiphumeleni yami"
   },
   "join": {
-    "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4). Only the language check is in isiZulu: from the paywall on, Mandi is in English or Afrikaans.",
+    "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4 boards). Only the language check is in this language: from the paywall on, Mandi is in English or Afrikaans.",
     "language": {
       "title": "Singaqhubeka ngaluphi ulimi?",
       "sub": "Kusukela lapha, uMandi usesiNgisini noma isiBhunu okwamanje.",
       "comingSoon": "Kuyeza maduze",
-      "note": "Imiphumela yakho ihlala ngolimi lwakho. Izinyathelo ezimbalwa zisesiNgisini kuphela okwamanje: ikhasi lokukhokha, ikhalenda yokubhuka nemiyalezo yayo, ne-Teams.",
-      "continue": "Qhubeka"
+      "note": "Izinyathelo ezimbalwa zisesiNgisini kuphela okwamanje: ikhasi lokukhokha, ikhalenda yokubhuka nemiyalezo yayo, ne-app ye-Teams yokubonana kwakho.",
+      "continue": "Qhubeka",
+      "cardLead": "Imiphumela yakho ihlala ngolimi lwakho.",
+      "cardRest": "Sizokwazisa ngokushesha lapho uMandi esekhuluma isiZulu nesiXhosa yonke indlela."
     }
   },
   "pdf": {

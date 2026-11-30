@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
+import { Actions, CREAM_CARD, Lead, MAIN_BUTTON, Split } from "@/components/v4/kit";
 import { defaultJoinLanguage, type JoinLanguage } from "@/lib/domain/paywall";
 
 const OPTIONS: { code: JoinLanguage; name: string; cta: string }[] = [
@@ -16,9 +16,9 @@ const SOON = [
 ];
 
 /**
- * TP27a: the language check before the paywall. From here on Mandi is in
- * English or Afrikaans: Afrikaans stays selected for her, everyone else
- * starts on English. isiZulu and isiXhosa are shown, as "Coming soon".
+ * TP27a, the language check before the paywall (board F). From here on
+ * Mandi is in English or Afrikaans: Afrikaans stays selected for her,
+ * everyone else starts on English. isiZulu and isiXhosa: "Coming soon".
  */
 export default function JoinLanguagePage() {
   const router = useRouter();
@@ -40,65 +40,49 @@ export default function JoinLanguagePage() {
   };
 
   return (
-    <main className="min-h-screen bg-cream">
-      <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col px-5 py-5 sm:px-8 sm:py-8 lg:mx-0 lg:max-w-none lg:flex-row lg:p-0">
-        <div className="lg:w-[440px] lg:flex-shrink-0 lg:bg-mandi-split lg:px-11 lg:py-10">
-          <Image src="/brand/mandi-v4-logo.png" alt="Mandi" width={586} height={261} className="h-8 w-auto lg:h-auto lg:w-[110px]" />
-          <h1 className="mt-8 max-w-md font-display text-3xl font-bold leading-tight text-brown sm:text-4xl lg:mt-10 lg:text-[38px]">
-            {t("join.language.title")}
-          </h1>
-          <p className="mt-2 text-sm text-brown-soft lg:text-[17px] lg:font-semibold">{t("join.language.sub")}</p>
-        </div>
-
-        <div className="flex flex-1 flex-col lg:justify-center lg:px-16 lg:py-11">
-          <div role="radiogroup" aria-label={t("join.language.title")} className="mt-7 grid gap-3 lg:mt-0">
-            {OPTIONS.map((option) => {
-              const isSelected = selected === option.code;
-              return (
-                <button
-                  key={option.code}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  lang={option.code}
-                  onClick={() => setSelected(option.code)}
-                  className={`flex items-center justify-between gap-3 rounded-2xl border-2 px-4 py-4 text-left text-base font-semibold transition-colors lg:rounded-[18px] lg:px-5 lg:py-[17px] lg:text-[17px] ${
-                    isSelected
-                      ? "border-coral bg-gradient-to-r from-cream-soft to-blush lg:bg-mandi-option"
-                      : "border-cream-deep bg-white hover:border-coral"
-                  }`}
-                >
-                  <span>{option.name}</span>
-                  <span className={`text-xs font-medium lg:text-sm ${isSelected ? "text-terra-dark" : "text-brown-soft"}`}>
-                    {option.cta}
-                  </span>
-                </button>
-              );
-            })}
-            {SOON.map((language) => (
-              <div
-                key={language.code}
-                aria-disabled="true"
-                className="flex items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-cream-deep bg-cream-soft/60 px-4 py-4 text-base font-semibold text-brown-soft lg:rounded-[18px] lg:px-5 lg:py-[17px] lg:text-[17px]"
-              >
-                <span lang={language.code}>{language.name}</span>
-                <span className="text-xs font-medium lg:text-sm">{t("join.language.comingSoon")}</span>
-              </div>
-            ))}
-          </div>
-
-          <p className="mt-5 text-xs leading-relaxed text-brown-soft lg:text-sm">{t("join.language.note")}</p>
-
-          <div className="flex-1 lg:hidden" />
-          <button
-            type="button"
-            onClick={proceed}
-            className="mt-8 w-full rounded-full bg-mandi-button px-8 py-4 text-base font-bold text-brown shadow-[0_8px_18px_rgba(244,123,76,0.35)] lg:w-auto lg:self-start lg:py-3.5"
+    <Split title={t("join.language.title")} line={t("join.language.sub")} rightClassName="lg:gap-3 lg:px-[100px] lg:py-10">
+      <div role="radiogroup" aria-label={t("join.language.title")} className="grid gap-3">
+        {OPTIONS.map((option) => {
+          const isSelected = selected === option.code;
+          return (
+            <button
+              key={option.code}
+              type="button"
+              role="radio"
+              aria-checked={isSelected}
+              lang={option.code}
+              onClick={() => setSelected(option.code)}
+              className={`flex items-center justify-between gap-3 rounded-[18px] border-2 px-5 py-4 text-left text-base font-semibold transition-colors lg:py-[17px] lg:text-[17px] ${
+                isSelected ? "border-coral bg-mandi-option" : "border-cream-deep bg-white hover:border-coral"
+              }`}
+            >
+              <span>{option.name}</span>
+              <span className={`text-xs font-medium lg:text-sm ${isSelected ? "text-terra-dark" : "text-brown-soft"}`}>{option.cta}</span>
+            </button>
+          );
+        })}
+        {SOON.map((language) => (
+          <div
+            key={language.code}
+            aria-disabled="true"
+            className="flex items-center justify-between gap-3 rounded-[18px] border-2 border-cream-deep bg-cream-soft px-5 py-4 text-base font-semibold text-brown-soft lg:py-[17px] lg:text-[17px]"
           >
-            {t("join.language.continue")}
-          </button>
-        </div>
+            <span lang={language.code}>{language.name}</span>
+            <span className="rounded-full bg-blush px-3 py-1 text-xs font-bold text-brown-deep">{t("join.language.comingSoon")}</span>
+          </div>
+        ))}
       </div>
-    </main>
+
+      <p className={`${CREAM_CARD} p-4 text-sm leading-relaxed text-brown-deep lg:p-5`}>
+        <Lead lead={t("join.language.cardLead")} rest={t("join.language.cardRest")} />
+      </p>
+      <p className="text-xs leading-relaxed text-brown-soft lg:text-sm">{t("join.language.note")}</p>
+
+      <Actions>
+        <button type="button" onClick={proceed} className={MAIN_BUTTON}>
+          {t("join.language.continue")}
+        </button>
+      </Actions>
+    </Split>
   );
 }

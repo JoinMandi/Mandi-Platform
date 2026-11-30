@@ -21,7 +21,10 @@ describe("language check before the paywall", () => {
 
 describe("Not now", () => {
   it("takes one of four reason codes, never free text", () => {
-    for (const r of ["too_expensive", "not_sure", "later", "other"]) expect(isDeclineReason(r)).toBe(true);
+    for (const r of ["price", "has_doctor", "try_own", "not_sure_help", "cant_afford_fee", "other"]) {
+      expect(isDeclineReason(r)).toBe(true);
+    }
+    expect(isDeclineReason("too_expensive")).toBe(false);
     expect(isDeclineReason("It costs too much for me")).toBe(false);
     expect(isDeclineReason(null)).toBe(false);
   });

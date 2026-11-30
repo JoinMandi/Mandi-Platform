@@ -42,10 +42,10 @@ export const CONSENT_WORDING: Partial<Record<ConsentCode, ConsentWording>> = {
    * C6, email me my results: the "Email me my results" form on /roadmap. Both
    * ticks are required: research use of her answers without her name, and
    * email about her results, joining and what's new (the board's words).
-   * C6-2026-11-30 had drafted ticks and was never on staging. Her address goes to the outbox only, never into this row.
+   * Earlier C6-2026-11-30 and -30b (drafted copy) were never on staging. Her address goes to the outbox only, never into this row.
    */
   C6: {
-    version: "C6-2026-11-30b",
+    version: "C6-2026-11-30c",
     keys: [
       "roadmap.emailTitle",
       "roadmap.emailBody",

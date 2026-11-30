@@ -73,7 +73,7 @@ describe("Email me my results", () => {
     expect(h.consents).toHaveLength(1);
     expect(h.consents[0]).toMatchObject({
       consent_code: "C6",
-      wording_version: "C6-2026-11-30b",
+      wording_version: "C6-2026-11-30c",
       language_code: "af",
       visitor_id: VISITOR,
     });
