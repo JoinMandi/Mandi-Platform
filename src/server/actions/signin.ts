@@ -3,35 +3,26 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
-  STEP_PATH,
-  amrFor,
   cleanTotpCode,
   clientIpFrom,
   looksLikeEmail,
   nativeSigninOn,
   normaliseEmail,
-  outcomeFor,
   passwordProblems,
   safeNext,
 } from "@/lib/domain/signin";
 import { attemptsBlocked, noteAttempt, noteFailure } from "@/server/auth/attempts";
-import { verifyIdTokenSignature } from "@/server/auth/cognito";
 import {
   answerNewPassword,
   answerTotp,
-  associateTotp,
   cognitoErrorName,
+  resetPasswordWithCode,
+  sendPasswordResetCode,
   startPasswordSignIn,
   verifyTotpAndFinish,
-  type CognitoStep,
 } from "@/server/auth/cognito-native";
-import {
-  clearPendingSignin,
-  readPendingSignin,
-  savePendingSignin,
-  type PendingSignin,
-} from "@/server/auth/signin-state";
-import { startUserSession } from "@/server/auth/user-session";
+import { advanceSignin, type SigninError } from "@/server/auth/signin-flow";
+import { clearPendingSignin, readPendingSignin, type PendingSignin } from "@/server/auth/signin-state";
 
 /**
  * Native sign-in (Stage 5a), behind NATIVE_SIGNIN_ENABLED. Each action takes
@@ -40,21 +31,12 @@ import { startUserSession } from "@/server/auth/user-session";
  * nothing she typed is logged: only Cognito's error name is.
  */
 
-export type SigninError =
-  /** Wrong email or password, or no such account: always the same message. */
-  | "invalid"
-  | "tooMany"
-  /** Wrong or malformed 6-digit code. */
-  | "code"
-  /** Cognito's session ran out: start again. */
-  | "expired"
-  /** New password doesn't meet the policy. */
-  | "weakPassword"
-  | "passwordMismatch"
-  | "unavailable";
+export type { SigninError };
 
 export interface SigninFormState {
   error?: SigninError;
+  /** Forgot password: the code has been asked for (never says whether the account exists). */
+  sent?: boolean;
 }
 
 const WRONG_CREDENTIALS = new Set([
@@ -84,53 +66,6 @@ function logFailure(stage: string, error: unknown) {
   console.warn(`[signin] ${stage} failed: ${cognitoErrorName(error)}`);
 }
 
-/**
- * Follows Cognito's answer: sets up the next page, or finishes the sign-in.
- * Returns the path to go to, or an error. `passedTotp` is true only when this
- * answer came back from a TOTP code she just entered.
- */
-async function advance(
-  step: CognitoStep,
-  context: { email: string; username: string; next: string; passedTotp: boolean },
-): Promise<{ path: string } | { error: SigninError }> {
-  const outcome = outcomeFor({
-    challengeName: step.challengeName,
-    hasTokens: !!step.tokens,
-  });
-
-  if (outcome.kind === "done" && step.tokens) {
-    const claims = await verifyIdTokenSignature(step.tokens.idToken);
-    await startUserSession({
-      sub: String(claims.sub),
-      email: typeof claims.email === "string" ? claims.email : context.email,
-      amr: amrFor(context.passedTotp),
-    });
-    await clearPendingSignin();
-    return { path: context.next };
-  }
-
-  if (outcome.kind !== "step" || !step.session) {
-    console.warn(`[signin] unsupported challenge: ${step.challengeName ?? "none"}`);
-    await clearPendingSignin();
-    return { error: "unavailable" };
-  }
-
-  const pending: PendingSignin = {
-    step: outcome.step,
-    cognitoSession: step.session,
-    username: step.username ?? context.username,
-    email: context.email,
-    next: context.next,
-  };
-  if (outcome.step === "setupMfa") {
-    const totp = await associateTotp(step.session);
-    pending.cognitoSession = totp.session;
-    pending.totpSecret = totp.secret;
-  }
-  await savePendingSignin(pending);
-  return { path: STEP_PATH[outcome.step] };
-}
-
 export async function signInWithPassword(
   _previous: SigninFormState,
   form: FormData,
@@ -154,7 +89,7 @@ export async function signInWithPassword(
   try {
     await clearPendingSignin();
     const step = await startPasswordSignIn(email, password);
-    result = await advance(step, { email, username: email, next, passedTotp: false });
+    result = await advanceSignin(step, { email, username: email, next, passedTotp: false });
   } catch (error) {
     logFailure("password", error);
     const name = cognitoErrorName(error);
@@ -217,7 +152,7 @@ export async function submitSigninCode(
   let result: { path: string } | { error: SigninError };
   try {
     const step = await answerTotp(pending.cognitoSession, pending.username, code);
-    result = await advance(step, { ...pending, passedTotp: true });
+    result = await advanceSignin(step, { ...pending, passedTotp: true });
   } catch (error) {
     return challengeFailed("code", error, pending, WRONG_CODE, "code");
   }
@@ -240,7 +175,7 @@ export async function finishAppSetup(
   let result: { path: string } | { error: SigninError };
   try {
     const step = await verifyTotpAndFinish(pending.cognitoSession, pending.username, code);
-    result = await advance(step, { ...pending, passedTotp: true });
+    result = await advanceSignin(step, { ...pending, passedTotp: true });
   } catch (error) {
     return challengeFailed("app setup", error, pending, WRONG_CODE, "code");
   }
@@ -268,7 +203,7 @@ export async function chooseNewPassword(
   let result: { path: string } | { error: SigninError };
   try {
     const step = await answerNewPassword(pending.cognitoSession, pending.username, password);
-    result = await advance(step, { ...pending, passedTotp: false });
+    result = await advanceSignin(step, { ...pending, passedTotp: false });
   } catch (error) {
     return challengeFailed(
       "new password",
@@ -281,3 +216,68 @@ export async function chooseNewPassword(
   if ("error" in result) return result;
   redirect(result.path);
 }
+
+/**
+ * Forgot password, part 1. Always answers "sent", whether or not there is an
+ * account for that email, so the page never tells anyone who is a member.
+ */
+export async function requestPasswordReset(
+  _previous: SigninFormState,
+  form: FormData,
+): Promise<SigninFormState> {
+  if (!enabled()) return { error: "unavailable" };
+  const email = normaliseEmail(form.get("email"));
+  const ip = ipAddress();
+  if (attemptsBlocked({ email, ip })) return { error: "tooMany" };
+  noteAttempt(ip);
+  if (!looksLikeEmail(email)) return { error: "email" };
+
+  try {
+    await sendPasswordResetCode(email);
+  } catch (error) {
+    logFailure("reset code", error);
+    const name = cognitoErrorName(error);
+    if (THROTTLED.has(name)) return { error: "tooMany" };
+    // No account, or an address not yet confirmed: the same answer as success.
+    if (!NO_RESET.has(name)) return { error: "unavailable" };
+  }
+  return { sent: true };
+}
+
+const NO_RESET = new Set(["UserNotFoundException", "InvalidParameterException", "NotAuthorizedException"]);
+
+/** Forgot password, part 2: the emailed code and her new password. */
+export async function resetPassword(
+  _previous: SigninFormState,
+  form: FormData,
+): Promise<SigninFormState> {
+  if (!enabled()) return { error: "unavailable", sent: true };
+  const email = normaliseEmail(form.get("email"));
+  const ip = ipAddress();
+  if (attemptsBlocked({ email, ip })) return { error: "tooMany", sent: true };
+  noteAttempt(ip);
+
+  const code = cleanTotpCode(form.get("code"));
+  const password = form.get("password");
+  const confirm = form.get("confirm");
+  if (!looksLikeEmail(email) || !code) return { error: "code", sent: true };
+  if (typeof password !== "string" || typeof confirm !== "string") return { error: "weakPassword", sent: true };
+  if (password !== confirm) return { error: "passwordMismatch", sent: true };
+  if (passwordProblems(password).length > 0) return { error: "weakPassword", sent: true };
+
+  try {
+    await resetPasswordWithCode(email, code, password);
+  } catch (error) {
+    logFailure("reset", error);
+    const name = cognitoErrorName(error);
+    if (THROTTLED.has(name)) return { error: "tooMany", sent: true };
+    if (name === "InvalidPasswordException") return { error: "weakPassword", sent: true };
+    if (["CodeMismatchException", "ExpiredCodeException", "UserNotFoundException"].includes(name)) {
+      noteFailure(email);
+      return { error: "code", sent: true };
+    }
+    return { error: "unavailable", sent: true };
+  }
+  redirect("/signin?reset=1");
+}
+

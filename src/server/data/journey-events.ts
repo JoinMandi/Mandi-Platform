@@ -50,3 +50,19 @@ export async function insertJourneyEvent(
   if (!row) throw new Error("journey event insert returned no row");
   return row;
 }
+
+/** Her latest event at one step (for example `paid`), or null. */
+export async function lastJourneyEventAt(
+  db: Db,
+  visitorId: string,
+  step: JourneyStep,
+): Promise<JourneyEventRow | null> {
+  return one<JourneyEventRow>(
+    db,
+    `select * from research.journey_events
+     where visitor_id = $1 and step = $2
+     order by occurred_at desc, id desc
+     limit 1`,
+    [visitorId, step],
+  );
+}

@@ -230,6 +230,15 @@ describe("the board's copy", () => {
     expect(e.text).toContain("Confirm my email and go to my Mandi: https://staging.joinmandi.co.za/my-journey");
   });
 
+  it("welcome leaves Hermi's card out, with no placeholder, when there is no WhatsApp number", () => {
+    for (const lang of ["en", "af"]) {
+      const e = renderEmail("welcome", lang, { confirmUrl: `${origin}/join/confirm-email?token=abcdefgh1234` }, ctx);
+      expect(e.text).not.toMatch(/Hermi|WhatsApp|\{hermiWhatsApp\}|\+27 00/);
+      expect(e.html).not.toMatch(/Hermi|WhatsApp/);
+      expect(e.text).toContain("https://staging.joinmandi.co.za/join/confirm-email?token=abcdefgh1234");
+    }
+  });
+
   it("meet your doctor (TP37) fills Dr [Name], [town], the fee range and the intro", () => {
     const e = renderEmail(
       "meet-doctor",

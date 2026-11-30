@@ -9,8 +9,9 @@ export const metadata = {
 };
 
 /**
- * Native sign-in (Stage 5a). Off unless NATIVE_SIGNIN_ENABLED is "true":
- * then these pages are a 404 and /auth/login uses Cognito's hosted page.
+ * Native sign-in (Stage 5a, on for everyone from Stage 5). Only with
+ * NATIVE_SIGNIN_ENABLED=false are these pages a 404 and /auth/login uses
+ * Cognito's hosted page.
  * Each step draws its own split (layout spec F), so the layout only gates.
  */
 export default function SigninLayout({ children }: { children: React.ReactNode }) {

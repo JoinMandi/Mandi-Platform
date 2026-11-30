@@ -39,6 +39,45 @@ export const CONSENT_WORDING: Partial<Record<ConsentCode, ConsentWording>> = {
     ],
   },
   /**
+   * C2, save my answers and results in my account: the tick on /join/account
+   * (TP21). After the paywall the wording is English or Afrikaans only.
+   */
+  C2: {
+    version: "C2-2026-11-30",
+    keys: ["join.account.title", "join.account.tick"],
+  },
+  /** C3, share my summary with my Mandi doctor: /join/share (TP30). */
+  C3: {
+    version: "C3-2026-11-30",
+    keys: [
+      "join.share.title",
+      "join.share.line",
+      "join.share.whatLead",
+      "join.share.whatRest",
+      "join.share.whoLead",
+      "join.share.whoRest",
+      "join.share.changeLead",
+      "join.share.changeRest",
+      "join.share.choiceLead",
+      "join.share.choiceRest",
+      "join.share.tick",
+    ],
+  },
+  /**
+   * C5, follow-up contact: /join/follow-up (TP35). The row also carries the
+   * channels she ticked (email, whatsapp). Never phone calls.
+   */
+  C5: {
+    version: "C5-2026-11-30",
+    keys: [
+      "join.followUp.title",
+      "join.followUp.body",
+      "join.followUp.tickCheckIns",
+      "join.followUp.tickWhatsApp",
+      "join.followUp.whatsappNote",
+    ],
+  },
+  /**
    * C6, email me my results: the "Email me my results" form on /roadmap. Both
    * ticks are required: research use of her answers without her name, and
    * email about her results, joining and what's new (the board's words).

@@ -100,7 +100,8 @@ export const TEMPLATE_FIELDS: Readonly<Record<EmailTemplate, Readonly<Record<str
   "ses-test": {},
   "blanket-kept": {},
   results: { joinUrl: req("url") },
-  welcome: { hermiWhatsApp: req("phone"), confirmUrl: req("url") },
+    // Hermi's card shows only when WHATSAPP_NUMBER is set (never a placeholder).
+  welcome: { hermiWhatsApp: opt("phone"), confirmUrl: req("url") },
   "meet-doctor": {
     doctorName: req("name"),
     doctorFullName: req("name"),
@@ -621,6 +622,25 @@ function fillBlock(b: Block, v: Record<string, string>): Block {
   }
 }
 
+/** Every {placeholder} a block uses. */
+function placeholders(b: Block): string[] {
+  const texts: string[] = [];
+  const walk = (x: Block) => {
+    if (x.kind === "heading" || x.kind === "p") texts.push(x.text);
+    else if (x.kind === "steps") texts.push(...x.items);
+    else if (x.kind === "button") texts.push(x.label, x.href);
+    else if (x.kind === "card") x.blocks.forEach(walk);
+  };
+  walk(b);
+  return texts.flatMap((t) => (t.match(/\{[A-Za-z]+\}/g) ?? []).map((m) => m.slice(1, -1)));
+}
+
+/** A block that needs an optional field she doesn't have (Hermi's card without a number) is left out. */
+function needsMissing(b: Block, template: EmailTemplate, fields: EmailParams): boolean {
+  const spec = TEMPLATE_FIELDS[template];
+  return placeholders(b).some((name) => spec[name]?.required === false && !fields[name]);
+}
+
 /**
  * Renders one email. Throws `EmailParamsError` if the fields are not exactly
  * what the template allows; the error names fields, never values.
@@ -645,7 +665,7 @@ export function renderEmail(
     preheader: fill(copy.preheader, v),
     banner: { label: copy.banner?.label, variant: copy.banner?.variant ?? "warm" },
     logo: { src: `${origin}/brand/mandi-v4-logo.png`, alt: "Mandi" },
-    blocks: copy.blocks.map((b) => fillBlock(b, v)),
+    blocks: copy.blocks.filter((b) => !needsMissing(b, template, fields)).map((b) => fillBlock(b, v)),
     footer: {
       lead: copy.footer.lead ? fill(copy.footer.lead, v) : undefined,
       links,

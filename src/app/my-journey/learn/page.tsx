@@ -28,7 +28,8 @@ export default function LearnPage() {
             {lessons.map((l) => (
               <div
                 key={l.n}
-                className="bg-cream-soft rounded-3xl p-5 flex items-center justify-between"
+                id={`lesson-${l.n}`}
+                className="bg-cream-soft rounded-3xl p-5 flex items-center justify-between scroll-mt-24"
               >
                 <div>
                   <p className="text-brown font-semibold">

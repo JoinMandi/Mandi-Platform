@@ -124,7 +124,10 @@ export function clientIpFrom(forwardedFor: string | null | undefined): string {
   return last ? last : "unknown";
 }
 
-/** Only the exact string "true" turns native sign-in on; unset is off. */
+/**
+ * Native sign-in is how members and staff sign in (Stage 5): on unless the
+ * setting is exactly "false", which brings back Cognito's hosted page.
+ */
 export function nativeSigninOn(flag: string | undefined): boolean {
-  return flag === "true";
+  return flag !== "false";
 }

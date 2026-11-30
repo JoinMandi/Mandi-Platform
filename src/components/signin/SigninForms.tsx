@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Actions, MAIN_BUTTON, Split, WHITE_CARD } from "@/components/v4/kit";
 import {
   chooseNewPassword,
   finishAppSetup,
+  requestPasswordReset,
+  resetPassword,
   signInWithPassword,
   submitSigninCode,
   type SigninFormState,
@@ -55,13 +58,18 @@ function ErrorMessage({ state }: { state: SigninFormState }) {
   );
 }
 
-export function PasswordForm({ next }: { next: string }) {
+export function PasswordForm({ next, resetDone = false }: { next: string; resetDone?: boolean }) {
   const { t } = useTranslation("common");
   const [state, action] = useFormState(signInWithPassword, {});
   return (
     <Split title={t("auth.native.title")} line={t("auth.native.subtitle")} rightClassName={RIGHT}>
       <form action={action} className={FORM} noValidate>
         <input type="hidden" name="next" value={next} />
+        {resetDone && !state.error && (
+          <p role="status" className="rounded-[14px] bg-blush px-4 py-3 text-sm text-brown">
+            {t("auth.native.forgotDone")}
+          </p>
+        )}
         <div>
           <label htmlFor="email" className={LABEL}>
             {t("auth.native.email")}
@@ -87,6 +95,12 @@ export function PasswordForm({ next }: { next: string }) {
             required
             className={FIELD}
           />
+          <Link
+            href="/signin/forgot"
+            className="mt-2 inline-block text-sm font-semibold text-terra underline-offset-2 hover:underline"
+          >
+            {t("auth.native.forgotLink")}
+          </Link>
         </div>
         <ErrorMessage state={state} />
         <Submit label={t("auth.native.submit")} />
@@ -215,3 +229,86 @@ export function NewPasswordForm() {
     </Split>
   );
 }
+
+/**
+ * Forgot password: the A split. First her email and "Send me a code"; then
+ * the emailed code and her new password. Her email stays in this page only.
+ */
+export function ForgotPasswordForm() {
+  const { t } = useTranslation("common");
+  const [email, setEmail] = useState("");
+  const [asked, ask] = useFormState(requestPasswordReset, {});
+  const [reset, save] = useFormState(resetPassword, {});
+  const sent = asked.sent === true;
+  const [other, setOther] = useState(false);
+  const showReset = sent && !other;
+
+  return (
+    <Split title={t("auth.native.forgotTitle")} rightClassName={RIGHT}>
+      {!showReset ? (
+        <form action={(form) => { setOther(false); ask(form); }} className={FORM} noValidate>
+          <div>
+            <label htmlFor="email" className={LABEL}>
+              {t("auth.native.email")}
+            </label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="username"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+              className={FIELD}
+            />
+          </div>
+          <ErrorMessage state={asked} />
+          <Submit label={t("auth.native.forgotSend")} />
+        </form>
+      ) : (
+        <form action={save} className={FORM} noValidate>
+          <input type="hidden" name="email" value={email} />
+          <p className="text-[15px] text-brown">{t("auth.native.forgotSentBody")}</p>
+          <div>
+            <label htmlFor="code" className={LABEL}>
+              {t("auth.native.forgotCode")}
+            </label>
+            <input
+              id="code"
+              name="code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9 ]*"
+              maxLength={7}
+              required
+              className={`${FIELD} max-w-[240px] tracking-[0.3em] !text-lg`}
+            />
+          </div>
+          <div>
+            <label htmlFor="password" className={LABEL}>
+              {t("auth.native.newPassword")}
+            </label>
+            <input id="password" name="password" type="password" autoComplete="new-password" minLength={12} required className={FIELD} />
+          </div>
+          <div>
+            <label htmlFor="confirm" className={LABEL}>
+              {t("auth.native.confirmPassword")}
+            </label>
+            <input id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={12} required className={FIELD} />
+          </div>
+          <ErrorMessage state={reset} />
+          <button
+            type="button"
+            onClick={() => setOther(true)}
+            className="self-start text-sm font-semibold text-terra underline-offset-2 hover:underline"
+          >
+            {t("auth.native.forgotOtherEmail")}
+          </button>
+          <Submit label={t("auth.native.forgotSave")} />
+        </form>
+      )}
+    </Split>
+  );
+}
+

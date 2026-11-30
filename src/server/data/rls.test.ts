@@ -12,7 +12,11 @@ import {
 import { enqueueEmail } from "./email-outbox";
 import { attachmentsFor, insertEmailAttachment } from "./email-attachments";
 import { finishJobRun, startJobRun } from "./job-runs";
-import { listRunItems, upsertRunItem } from "./questionnaire-runs";
+import { claimVisitorRuns, listRunItems, upsertRunItem } from "./questionnaire-runs";
+import { findMemberContact, saveMemberPhone } from "./member-contact";
+import { deleteUserRow } from "./users";
+import { findVisitorByUser, linkVisitorToUser, setPaidReason } from "./visitors";
+import { writeConsent } from "@/server/consents";
 import { dispatchEmails, emailContext } from "@/server/email";
 import { PaystackProvider } from "@/server/integrations/paystack";
 import {
@@ -362,7 +366,7 @@ describe.skipIf(!ownerUrl)("database authorisation", () => {
         expect(row.id.length).toBeLessThanOrEqual(8);
       }
       expect(Object.keys(consents[0]).sort()).toEqual(
-        ["at", "code", "has_visitor", "id", "language", "wording_version"],
+        ["at", "channels", "code", "has_user", "has_visitor", "id", "language", "wording_version"],
       );
       expect(Object.keys(runs[0]).sort()).toEqual(["at", "has_visitor", "id", "source", "status"]);
       expect(Object.keys(journey[0]).sort()).toEqual(["at", "from_step", "id", "price_group", "reason", "step"]);
@@ -971,5 +975,122 @@ describe.skipIf(!ownerUrl)("payments: webhook inbox and journey (Stage 3b)", () 
     expect(rows.length).toBe(6);
     expect(Object.keys(rows[0]).sort()).toEqual(["at", "processed", "provider", "type"]);
     expect(rows[0]).toMatchObject({ provider: "paystack", type: "charge.success", processed: true });
+  });
+});
+
+describe.skipIf(!ownerUrl)("joining (Stage 5): member contact, visitor link, C5 channels", () => {
+  const owner = ownerUrl ? client(ownerUrl) : null;
+  const HER = "99999999-9999-4999-8999-999999999991";
+  const OTHER = "99999999-9999-4999-8999-999999999992";
+  const STAFF = "99999999-9999-4999-8999-999999999993";
+  const HER_VISITOR = "99999999-9999-4999-8999-99999999aaa1";
+  const HER_RUN = "99999999-9999-4999-8999-99999999bbb1";
+
+  beforeAll(async () => {
+    if (!owner) return;
+    await owner.connect();
+    await owner.query(`delete from web.users where id in ($1,$2,$3)`, [HER, OTHER, STAFF]);
+    await owner.query(`delete from research.visitors where visitor_id = $1`, [HER_VISITOR]);
+    await owner.query(
+      `insert into web.users (id, email, role) values ($1,'her@example.test','member'),($2,'other@example.test','member'),($3,'staff@example.test','admin')`,
+      [HER, OTHER, STAFF],
+    );
+    await owner.query(
+      `insert into research.visitors (visitor_id, price_group, source) values ($1,'A','direct')`,
+      [HER_VISITOR],
+    );
+    await owner.query(
+      `insert into web.questionnaire_versions (id, version, definition, published_at)
+       values ($1,'v-join','{}'::jsonb, now()) on conflict do nothing`,
+      [VERSION],
+    );
+    await owner.query(
+      `insert into web.questionnaire_runs (id, user_id, version_id, visitor_id) values ($1, null, $2, $3)`,
+      [HER_RUN, VERSION, HER_VISITOR],
+    );
+  });
+
+  afterAll(async () => {
+    if (!owner) return;
+    await owner.query(`delete from web.questionnaire_runs where id = $1`, [HER_RUN]);
+    await owner.query(`delete from research.visitors where visitor_id = $1`, [HER_VISITOR]);
+    await owner.query(`delete from web.users where id in ($1,$2,$3)`, [HER, OTHER, STAFF]);
+    await owner.end();
+  });
+
+  it("a member keeps her own cellphone; no one else on the app role reads or writes it", async () => {
+    await as(HER, "member", async (c) => {
+      await saveMemberPhone(c, HER, "+27820000000");
+      await saveMemberPhone(c, HER, "+27830000000");
+      expect((await findMemberContact(c, HER))?.phone).toBe("+27830000000");
+      await expect(saveMemberPhone(c, OTHER, "+27820000000")).rejects.toThrow(/row-level security/);
+    });
+    await owner!.query(`insert into web.member_contact (user_id, phone) values ($1,'+27820000000')`, [HER]);
+    await as(OTHER, "member", async (c) => {
+      expect(await findMemberContact(c, HER)).toBeNull();
+      expect(await count(c, "select count(*)::int as n from web.member_contact")).toBe(0);
+      await c.query("update web.member_contact set phone = '+27840000000' where user_id = $1", [HER]);
+    });
+    await as(null, null, async (c) => {
+      expect(await count(c, "select count(*)::int as n from web.member_contact")).toBe(0);
+    });
+    await as(STAFF, "admin", async (c) => {
+      expect((await findMemberContact(c, HER))?.phone).toBe("+27820000000");
+    });
+  });
+
+  it("only a +27 cellphone is stored", async () => {
+    await as(OTHER, "member", async (c) => {
+      await expect(saveMemberPhone(c, OTHER, "0820000000")).rejects.toThrow(/member_contact_phone_check/);
+    });
+  });
+
+  it("the service role links her visitor to one account, claims its runs and saves what matters most", async () => {
+    await asService(async (c) => {
+      expect(await linkVisitorToUser(c, HER_VISITOR, HER)).toBe(true);
+      expect(await linkVisitorToUser(c, HER_VISITOR, HER)).toBe(true);
+      expect(await linkVisitorToUser(c, HER_VISITOR, OTHER)).toBe(false);
+      expect(await claimVisitorRuns(c, HER_VISITOR, HER)).toBe(1);
+      expect(await claimVisitorRuns(c, HER_VISITOR, OTHER)).toBe(0);
+      await setPaidReason(c, HER_VISITOR, "diary");
+      const visitor = await findVisitorByUser(c, HER);
+      expect(visitor).toMatchObject({ visitor_id: HER_VISITOR, user_id: HER, paid_reason: "diary" });
+    });
+    await as(HER, "member", async (c) => {
+      // The research schema stays out of the app role's reach, her own row included.
+      await expect(findVisitorByUser(c, HER)).rejects.toThrow(/permission denied/);
+    });
+  });
+
+  it("C5 carries email and WhatsApp channels; no other code carries any", async () => {
+    await as(HER, "member", async (c) => {
+      await writeConsent(c, { code: "C5", language: "en", userId: HER, channels: ["email", "whatsapp"] });
+      await expect(
+        c.query(
+          `insert into care.consent_records (consent_code, wording_version, wording_hash, user_id, channels)
+           values ('C5','v','h',$1,array['phone'])`,
+          [HER],
+        ),
+      ).rejects.toThrow(/consent_records_channels_check/);
+    });
+    await as(HER, "member", async (c) => {
+      await expect(
+        c.query(
+          `insert into care.consent_records (consent_code, wording_version, wording_hash, user_id, channels)
+           values ('C2','v','h',$1,array['email'])`,
+          [HER],
+        ),
+      ).rejects.toThrow(/consent_records_channels_check/);
+    });
+  });
+
+  it("erasing her account unlinks her visitor and removes her cellphone", async () => {
+    await asService(async (c) => {
+      await linkVisitorToUser(c, HER_VISITOR, HER);
+      await deleteUserRow(c, HER);
+    });
+    const visitor = await owner!.query(`select user_id from research.visitors where visitor_id = $1`, [HER_VISITOR]);
+    expect(visitor.rows[0].user_id).toBeNull();
+    expect(Number((await owner!.query(`select count(*)::int as n from web.member_contact where user_id = $1`, [HER])).rows[0].n)).toBe(0);
   });
 });

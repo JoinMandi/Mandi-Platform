@@ -74,6 +74,8 @@ export default function AdminChecksPage() {
               t("admin.checks.wording"),
               t("admin.checks.language"),
               t("admin.checks.hasVisitor"),
+              t("admin.checks.hasUser"),
+              t("admin.checks.channels"),
               t("admin.checks.time"),
             ]}
             rows={state.data.consents.map((r) => [
@@ -82,6 +84,8 @@ export default function AdminChecksPage() {
               r.wording_version,
               r.language ?? dash,
               r.has_visitor ? yes : no,
+              r.has_user ? yes : no,
+              r.channels?.length ? r.channels.join(", ") : dash,
               when(r.at),
             ])}
           />

@@ -11,6 +11,8 @@ const h = vi.hoisted(() => ({
   answerNewPassword: vi.fn(),
   associateTotp: vi.fn(),
   verifyTotpAndFinish: vi.fn(),
+  sendPasswordResetCode: vi.fn(),
+  resetPasswordWithCode: vi.fn(),
   startUserSession: vi.fn(async (_input: { sub: string; email: string | null; amr: string[] }) => {}),
 }));
 
@@ -41,6 +43,8 @@ vi.mock("@/server/auth/cognito-native", () => ({
   answerNewPassword: h.answerNewPassword,
   associateTotp: h.associateTotp,
   verifyTotpAndFinish: h.verifyTotpAndFinish,
+  sendPasswordResetCode: h.sendPasswordResetCode,
+  resetPasswordWithCode: h.resetPasswordWithCode,
   cognitoErrorName: (e: unknown) => (e instanceof Error ? e.name : "UnknownError"),
 }));
 
@@ -48,6 +52,8 @@ import { resetAttempts } from "@/server/auth/attempts";
 import {
   chooseNewPassword,
   finishAppSetup,
+  requestPasswordReset,
+  resetPassword,
   signInWithPassword,
   submitSigninCode,
 } from "./signin";
@@ -91,6 +97,8 @@ beforeEach(() => {
     h.answerNewPassword,
     h.associateTotp,
     h.verifyTotpAndFinish,
+    h.sendPasswordResetCode,
+    h.resetPasswordWithCode,
     h.startUserSession,
   ]) {
     fn.mockReset();
@@ -109,8 +117,8 @@ function expectNoSecretsLeaked(...results: unknown[]) {
 }
 
 describe("flag", () => {
-  it.each([undefined, "false", "1"])("does nothing when NATIVE_SIGNIN_ENABLED is %s", async (flag) => {
-    vi.stubEnv("NATIVE_SIGNIN_ENABLED", flag as string);
+  it("does nothing when NATIVE_SIGNIN_ENABLED is false", async () => {
+    vi.stubEnv("NATIVE_SIGNIN_ENABLED", "false");
     expect(await password()).toEqual({ state: { error: "unavailable" } });
     expect(h.startPasswordSignIn).not.toHaveBeenCalled();
   });
@@ -353,3 +361,44 @@ describe("without an MFA challenge", () => {
     expect(h.startUserSession).toHaveBeenCalledWith(expect.objectContaining({ amr: ["PASSWORD"] }));
   });
 });
+
+describe("forgot password (Stage 5)", () => {
+  it("says the code is sent whether or not the account exists", async () => {
+    h.sendPasswordResetCode.mockResolvedValueOnce(undefined);
+    expect(await run(requestPasswordReset({}, form({ email: "Busi@JoinMandi.com" })))).toEqual({ state: { sent: true } });
+    expect(h.sendPasswordResetCode).toHaveBeenCalledWith("busi@joinmandi.com");
+    for (const name of ["UserNotFoundException", "InvalidParameterException"]) {
+      h.sendPasswordResetCode.mockRejectedValueOnce(cognitoError(name, "no such user busi@joinmandi.com"));
+      expect(await run(requestPasswordReset({}, form({ email: "busi@joinmandi.com" })))).toEqual({ state: { sent: true } });
+    }
+    expectNoSecretsLeaked();
+  });
+
+  it("asks for a real email address first", async () => {
+    expect(await run(requestPasswordReset({}, form({ email: "busi" })))).toEqual({ state: { error: "email" } });
+    expect(h.sendPasswordResetCode).not.toHaveBeenCalled();
+  });
+
+  it("saves the new password with the emailed code, then back to sign in", async () => {
+    h.resetPasswordWithCode.mockResolvedValue(undefined);
+    const result = await run(
+      resetPassword({}, form({ email: "busi@joinmandi.com", code: "123 456", password: "Brand-New-Pass-1", confirm: "Brand-New-Pass-1" })),
+    );
+    expect(result).toEqual({ redirect: "/signin?reset=1" });
+    expect(h.resetPasswordWithCode).toHaveBeenCalledWith("busi@joinmandi.com", "123456", "Brand-New-Pass-1");
+  });
+
+  it("explains a wrong code, a weak password or a mismatch, and keeps the second step open", async () => {
+    h.resetPasswordWithCode.mockRejectedValueOnce(cognitoError("CodeMismatchException"));
+    const base = { email: "busi@joinmandi.com", code: "123456", password: "Brand-New-Pass-1", confirm: "Brand-New-Pass-1" };
+    expect(await run(resetPassword({}, form(base)))).toEqual({ state: { error: "code", sent: true } });
+    expect(await run(resetPassword({}, form({ ...base, confirm: "other" })))).toEqual({
+      state: { error: "passwordMismatch", sent: true },
+    });
+    expect(await run(resetPassword({}, form({ ...base, password: "short", confirm: "short" })))).toEqual({
+      state: { error: "weakPassword", sent: true },
+    });
+    expectNoSecretsLeaked();
+  });
+});
+

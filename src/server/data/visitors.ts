@@ -1,9 +1,10 @@
 /** Data access — research.visitors (service role only). */
 import type { Db } from "@/server/db/pool";
-import { one } from "@/server/db/sql";
+import { one, run } from "@/server/db/sql";
 import type { VisitorRow } from "@/lib/types/database";
 import type { PriceGroup } from "@/lib/domain/price-group";
 import type { Source } from "@/lib/domain/source";
+import type { PaidReason } from "@/lib/domain/joining";
 
 export type NewVisitor = {
   visitor_id: string;
@@ -44,5 +45,35 @@ export async function findVisitor(db: Db, visitorId: string): Promise<VisitorRow
     db,
     `select * from research.visitors where visitor_id = $1`,
     [visitorId],
+  );
+}
+
+/**
+ * Links her visitor to the account she just made. A visitor already linked
+ * to someone else is left alone (false); linking her again is a no-op (true).
+ */
+export async function linkVisitorToUser(db: Db, visitorId: string, userId: string): Promise<boolean> {
+  const row = await one<{ visitor_id: string }>(
+    db,
+    `update research.visitors set user_id = $2
+      where visitor_id = $1 and (user_id is null or user_id = $2)
+      returning visitor_id`,
+    [visitorId, userId],
+  );
+  return row !== null;
+}
+
+/** Her visitor, found from her account (on another device, or after cookies were cleared). */
+export async function findVisitorByUser(db: Db, userId: string): Promise<VisitorRow | null> {
+  return one<VisitorRow>(db, `select * from research.visitors where user_id = $1`, [userId]);
+}
+
+/** What matters most to her right now (TP34). Her latest choice wins. */
+export async function setPaidReason(db: Db, visitorId: string, reason: PaidReason): Promise<void> {
+  await run(
+    db,
+    `update research.visitors set paid_reason = $2, paid_reason_at = now()
+      where visitor_id = $1`,
+    [visitorId, reason],
   );
 }
