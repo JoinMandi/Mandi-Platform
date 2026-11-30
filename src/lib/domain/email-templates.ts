@@ -282,7 +282,7 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
       banner: { label: "My-Mandi-results.pdf attached" },
       blocks: [
         h("Here are your results"),
-        p("Thank you for taking the time to answer honestly. One PDF is attached: your blanket, your doctor summary, tips for the conversation with your doctor, and more about sleep, mood, and memory and focus. Keep it, print it, share it with someone you love."),
+        p("Thank you for taking the time to answer honestly. One PDF is attached: your blanket, your doctor summary, tips for the conversation with your doctor, and more about the areas that weigh on you most. Keep it, print it, share it with someone you love."),
         card(
           lead("Taking it to your doctor"),
           steps(
@@ -310,7 +310,7 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
       banner: { label: "My-Mandi-uitslae.pdf aangeheg" },
       blocks: [
         h("Hier is jou uitslae"),
-        p("Dankie dat jy die tyd geneem het om eerlik te antwoord. Een PDF is aangeheg: jou kombers, jou dokter-opsomming, wenke vir die gesprek met jou dokter, en meer oor slaap, gemoed, en geheue en fokus. Hou dit, druk dit, deel dit met iemand vir wie jy lief is."),
+        p("Dankie dat jy die tyd geneem het om eerlik te antwoord. Een PDF is aangeheg: jou kombers, jou dokter-opsomming, wenke vir die gesprek met jou dokter, en meer oor die areas wat die swaarste op jou weeg. Hou dit, druk dit, deel dit met iemand vir wie jy lief is."),
         card(
           lead("Neem dit na jou dokter"),
           steps(
