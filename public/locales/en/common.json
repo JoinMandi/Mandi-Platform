@@ -1022,7 +1022,12 @@
       "sesSending": "Sending…",
       "sesSent": "Sent. Check Busi's inbox.",
       "sesOff": "Email sending is switched off.",
-      "sesFailed": "That didn't send. Check the app logs."
+      "sesFailed": "That didn't send. Check the app logs.",
+      "outbox": "Email outbox",
+      "template": "Template",
+      "jobRuns": "Job runs",
+      "job": "Job",
+      "result": "Result"
     }
   }
 }

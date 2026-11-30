@@ -1,9 +1,10 @@
 "use server";
 
-import { sendExhibitionResultsEmail } from "@/server/email";
+import { randomUUID } from "node:crypto";
+import { queueEmail } from "@/server/email";
 import { insertExhibitionSignup, type SignupSource } from "@/server/data/exhibition-signups";
 import { withAnon } from "@/server/db/withUser";
-import { EXHIBITION_QUESTION_IDS, exhibitionStory } from "@/lib/domain/exhibition";
+import { EXHIBITION_QUESTION_IDS } from "@/lib/domain/exhibition";
 import type { AgeBand, ScoreBand } from "@/lib/types/database";
 
 const KNOWN_LANGS = new Set(["en", "zu", "xh", "af"]);
@@ -15,9 +16,11 @@ const EMAIL_RE = /^\S+@\S+\.\S+$/;
 const WHATSAPP_RE = /^[+0-9][0-9 ()-]{5,19}$/;
 
 /**
- * Festival email capture: stores the signup and sends the results email.
- * Each half is independently best-effort. Consent is required at this
- * trust boundary and is recorded on the row.
+ * Festival email capture: stores the signup and, for the exhibition, queues
+ * the "blanket kept" email in the same transaction, so the email exists only
+ * if the signup does. The sweep job sends it. The email carries no score,
+ * symptom or answer. Best-effort: a failure never strands a visitor. Consent
+ * is required at this trust boundary and is recorded on the row.
  */
 export async function submitExhibitionSignup(args: {
   email: string;
@@ -30,12 +33,12 @@ export async function submitExhibitionSignup(args: {
   consent: boolean;
   marketingOptIn?: boolean;
   source?: SignupSource;
-}): Promise<{ saved: boolean; emailed: boolean }> {
-  if (!args.consent) return { saved: false, emailed: false };
+}): Promise<{ saved: boolean; queued: boolean }> {
+  if (!args.consent) return { saved: false, queued: false };
   const source: SignupSource = args.source === "roadmap" ? "roadmap" : "exhibition";
   const email = (args.email ?? "").trim();
   if (!EMAIL_RE.test(email) || email.length > 254) {
-    return { saved: false, emailed: false };
+    return { saved: false, queued: false };
   }
 
   const lang =
@@ -55,9 +58,10 @@ export async function submitExhibitionSignup(args: {
         ) as Record<string, unknown>);
 
   let saved = false;
+  let queued = false;
   try {
-    saved = await withAnon((db) =>
-      insertExhibitionSignup(db, {
+    await withAnon(async (db) => {
+      saved = await insertExhibitionSignup(db, {
         email,
         whatsapp,
         age_band: ageBand,
@@ -68,28 +72,21 @@ export async function submitExhibitionSignup(args: {
         consent: true,
         marketing_opt_in: args.marketingOptIn === true,
         source,
-      }),
-    );
-  } catch {
-    /* best-effort — never strand a visitor at the stand */
-  }
-
-  if (source === "roadmap") return { saved, emailed: false };
-
-  let emailed = false;
-  try {
-    const numericAnswers = Object.fromEntries(
-      Object.entries(answers).filter(([, v]) => typeof v === "number"),
-    ) as Record<number, unknown>;
-    const domains = exhibitionStory(numericAnswers).map((c) => c.domain);
-    emailed = await sendExhibitionResultsEmail({
-      to: email,
-      lang: (lang ?? "en") as "en" | "zu" | "xh" | "af",
-      domains,
+      });
+      if (saved && source === "exhibition") {
+        queued = await queueEmail(db, {
+          key: `blanket-kept:${randomUUID()}`,
+          template: "blanket-kept",
+          lang,
+          to: email,
+        });
+      }
     });
   } catch {
-    /* best-effort */
+    /* best-effort — never strand a visitor at the stand */
+    saved = false;
+    queued = false;
   }
 
-  return { saved, emailed };
+  return { saved, queued };
 }

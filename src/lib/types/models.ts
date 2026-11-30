@@ -38,8 +38,22 @@ export type JourneyCheckRow = {
   at: string;
 };
 
+export type OutboxCheckRow = {
+  template: string;
+  status: string;
+  at: string;
+};
+
+export type JobRunCheckRow = {
+  job: string;
+  result: string;
+  at: string;
+};
+
 export type AdminChecks = {
   consents: ConsentCheckRow[];
   runs: RunCheckRow[];
   journey: JourneyCheckRow[];
+  outbox: OutboxCheckRow[];
+  jobRuns: JobRunCheckRow[];
 };

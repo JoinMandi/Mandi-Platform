@@ -1005,7 +1005,12 @@
       "sesSending": "Stuur tans…",
       "sesSent": "Gestuur. Kyk in Busi se inkassie.",
       "sesOff": "E-pos stuur is afgeskakel.",
-      "sesFailed": "Dit is nie gestuur nie. Kyk na die app se logs."
+      "sesFailed": "Dit is nie gestuur nie. Kyk na die app se logs.",
+      "outbox": "E-pos-uitkassie",
+      "template": "Sjabloon",
+      "jobRuns": "Taaklopies",
+      "job": "Taak",
+      "result": "Uitslag"
     }
   }
 }

@@ -1005,7 +1005,12 @@
       "sesSending": "Iyathumela…",
       "sesSent": "Ithunyelwe. Jonga ibhokisi likaBusi.",
       "sesOff": "Ukuthumela ii-imeyile kuvaliwe.",
-      "sesFailed": "Ayithunyelwanga. Jonga ii-log zenkqubo."
+      "sesFailed": "Ayithunyelwanga. Jonga ii-log zenkqubo.",
+      "outbox": "Ii-imeyile ezilindele ukuthunyelwa",
+      "template": "Itemplate",
+      "jobRuns": "Imisebenzi eqhutyiweyo",
+      "job": "Umsebenzi",
+      "result": "Iziphumo"
     }
   }
 }

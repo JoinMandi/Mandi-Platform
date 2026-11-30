@@ -57,7 +57,11 @@ jobs:
       - run: npm ci
       - run: npm run db:provision
       - run: npm run db:migrate
-      - run: npm run db:rollback -- --count 100
+      # node-pg-migrate 9 takes the count as a positional argument;
+      # `--count 100` was ignored and rolled back only the last migration.
+      - run: npm run db:rollback -- 100
+      - name: Every migration rolled back
+        run: test "$(psql "$DATABASE_URL" -tAc 'select count(*) from pgmigrations')" = 0
       - run: npm run db:migrate
       - run: npm run test:db
 

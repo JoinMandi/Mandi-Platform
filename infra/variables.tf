@@ -19,6 +19,12 @@ variable "alert_email" {
   default     = "info@joinmandi.com"
 }
 
+variable "jobs_alert_email" {
+  type        = string
+  description = "Who the scheduled-jobs dead-letter alarm emails"
+  default     = "dev@joinmandi.com"
+}
+
 variable "budget_limit_usd" {
   type    = number
   default = 50

@@ -8,6 +8,7 @@ import { getUserAccount, deleteUserRow } from "@/server/data/users";
 import { insertDeletionLog } from "@/server/data/deletion-log";
 import { insertAuditLog } from "@/server/data/audit";
 import { deleteExhibitionSignupsByEmail } from "@/server/data/exhibition-signups";
+import { deleteOutboxByEmail } from "@/server/data/email-outbox";
 import { withService } from "@/server/db/withUser";
 
 export const runtime = "nodejs";
@@ -76,6 +77,7 @@ export async function POST(req: Request) {
   const email = target.email ?? body.userEmail ?? null;
   await withService(async (db) => {
     if (email) await deleteExhibitionSignupsByEmail(db, email);
+    if (email) await deleteOutboxByEmail(db, email);
     await deleteUserRow(db, body.userId!);
     await insertDeletionLog(db, { user_email: email, deleted_by: actor.id });
     await insertAuditLog(db, {

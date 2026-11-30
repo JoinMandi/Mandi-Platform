@@ -1005,7 +1005,12 @@
       "sesSending": "Iyathumela…",
       "sesSent": "Ithunyelwe. Hlola ibhokisi likaBusi.",
       "sesOff": "Ukuthumela ama-imeyili kuvaliwe.",
-      "sesFailed": "Ayithunyelwanga. Hlola ama-log ohlelo."
+      "sesFailed": "Ayithunyelwanga. Hlola ama-log ohlelo.",
+      "outbox": "Ama-imeyili alindele ukuthunyelwa",
+      "template": "Isifanekiso",
+      "jobRuns": "Imisebenzi eqhutshiwe",
+      "job": "Umsebenzi",
+      "result": "Umphumela"
     }
   }
 }
