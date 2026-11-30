@@ -5,7 +5,7 @@ import { sendSesEmail } from "@/server/ses";
 
 /** Stage 2a proof of concept: fixed sender, fixed recipient, fixed text. */
 const FROM = "hello@joinmandi.com";
-const TO = "busi@joinmandi.com";
+const TO = "dev@joinmandi.com";
 const SUBJECT = "Mandi test email through Amazon SES";
 const TEXT = [
   "Hi Busi,",
