@@ -10,6 +10,14 @@ interface QuiltProps {
   highlightDomain?: number;
   /** Staggered cascade reveal — used on the completion screen. */
   reveal?: boolean;
+  /**
+   * Fixed patch size and gap in px (Stage 1d boards, e.g. 26 and 5 for the
+   * 243 px side-panel blanket). Without it the grid fills its container.
+   */
+  patchPx?: number;
+  gapPx?: number;
+  /** Draw patches still to come as dashed outlines instead of a faint ghost. */
+  pendingOutline?: boolean;
   className?: string;
 }
 
@@ -219,14 +227,36 @@ function PatchCell({
   stitched,
   highlighted,
   reveal,
+  outline,
 }: {
   patch: QuiltPatch;
   stitched: boolean;
   highlighted: boolean;
   reveal: boolean;
+  outline: boolean;
 }) {
   // A square viewBox + width:100% + height:auto makes the patch size itself.
   const svgClass = "block h-auto w-full";
+
+  if (!stitched && outline) {
+    // Stage 1d boards: a patch still to come is a dashed #F2C9A8 outline.
+    return (
+      <svg viewBox="0 0 100 100" className={svgClass} aria-hidden>
+        <rect
+          x={4}
+          y={4}
+          width={92}
+          height={92}
+          rx={14}
+          fill="none"
+          stroke="#F2C9A8"
+          strokeWidth={1.5}
+          strokeDasharray="3 2"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+    );
+  }
 
   if (!stitched) {
     return (
@@ -319,14 +349,22 @@ export default function Quilt({
   variant = "compact",
   highlightDomain,
   reveal = false,
+  patchPx,
+  gapPx = 5,
+  pendingOutline = false,
   className = "",
 }: QuiltProps) {
   const gap = variant === "compact" ? "gap-1" : "gap-1.5";
   const max = variant === "compact" ? "max-w-[304px]" : "max-w-[440px]";
+  const sized = patchPx !== undefined;
   return (
     <div
-      className={`grid ${gap} ${max} w-full ${className}`}
-      style={{ gridTemplateColumns: `repeat(${QUILT_COLS}, minmax(0, 1fr))` }}
+      className={sized ? `grid flex-shrink-0 ${className}` : `grid ${gap} ${max} w-full ${className}`}
+      style={
+        sized
+          ? { gridTemplateColumns: `repeat(${QUILT_COLS}, ${patchPx}px)`, gap: `${gapPx}px` }
+          : { gridTemplateColumns: `repeat(${QUILT_COLS}, minmax(0, 1fr))` }
+      }
     >
       {patches.map((p) => (
         <PatchCell
@@ -335,6 +373,7 @@ export default function Quilt({
           stitched={p.index < answered}
           highlighted={highlightDomain !== undefined && p.domainIndex === highlightDomain}
           reveal={reveal}
+          outline={pendingOutline}
         />
       ))}
     </div>

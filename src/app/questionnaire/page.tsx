@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import {
   questions,
@@ -30,7 +29,9 @@ import DomainTransition from "@/components/ui/DomainTransition";
 import TransitionScreen from "@/components/ui/TransitionScreen";
 import BlanketReveal from "@/components/results/BlanketReveal";
 import Quilt from "@/components/ui/Quilt";
-import Button from "@/components/ui/Button";
+import { MAIN_BUTTON } from "@/components/v4/kit";
+import { OptionRow, TickRow } from "@/components/questionnaire/Options";
+import { ResumeScreen, SafetyScreen, WelcomeScreen } from "@/components/questionnaire/IntroScreens";
 
 const NA_SENTINEL = "__na__";
 
@@ -328,158 +329,50 @@ export default function QuestionnairePage() {
   if (phase === "loading") return null;
 
   if (phase === "welcome") {
-    return (
-      <main className="relative min-h-screen overflow-hidden bg-mandi-gradient-soft flex items-center justify-center px-5 py-12">
-        <div className="absolute inset-0 bg-cream/45" />
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="relative z-10 w-full max-w-xl rounded-5xl border border-cream-deep/60 bg-cream-soft/95 p-8 sm:p-10 shadow-warm-xl"
-        >
-          <p className="text-[11px] uppercase tracking-[0.28em] text-terra font-semibold">
-            {t("questionnaire.welcome.eyebrow")}
-          </p>
-          <h1 className="mt-3 font-display text-3xl sm:text-4xl text-brown leading-tight">
-            {t("questionnaire.welcome.title")}
-          </h1>
-          <p className="mt-3 text-sm text-brown/70 leading-relaxed">
-            {t("questionnaire.welcome.sub")}
-          </p>
-          <p className="mt-4 text-sm text-brown/75 leading-relaxed">
-            {t("questionnaire.welcome.body")}
-          </p>
-          <ul className="mt-5 space-y-2">
-            {[
-              "point1", "point2", "point3", "point4",
-              "point5", "point6", "point7",
-            ].map((key) => (
-              <li key={key} className="flex gap-2 text-sm text-brown/70">
-                <span className="text-golden">✦</span>
-                <span>{t(`questionnaire.welcome.${key}`)}</span>
-              </li>
-            ))}
-          </ul>
-          <Button
-            variant="primary"
-            size="lg"
-            className="w-full mt-7"
-            onClick={() => setPhase("question")}
-          >
-            {t("questionnaire.welcome.cta")} →
-          </Button>
-        </motion.div>
-      </main>
-    );
+    return <WelcomeScreen onStart={() => setPhase("question")} />;
   }
 
   if (phase === "resume") {
     const saved = savedRef.current;
-    const count = saved ? Object.keys(saved.answers).length : 0;
+    const savedAnswers = (saved?.answers ?? {}) as Record<number, unknown>;
+    const savedVisible = questions.filter((q) => !q.skipCondition || !q.skipCondition(savedAnswers));
+    const savedAnswered = savedVisible.filter((q) => isAnsweredFor(q, savedAnswers[q.id])).length;
     return (
-      <main className="relative min-h-screen overflow-hidden bg-mandi-gradient-soft flex items-center justify-center px-5 py-12">
-        <div className="absolute inset-0 bg-cream/45" />
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="relative z-10 w-full max-w-md rounded-5xl border border-cream-deep/60 bg-cream-soft/95 p-8 sm:p-10 text-center shadow-warm-xl"
-        >
-          <p className="text-[11px] uppercase tracking-[0.28em] text-terra font-semibold">
-            {t("landing.eyebrow").split("·")[0].trim()}
-          </p>
-          <h1 className="mt-3 font-display text-3xl text-brown">
-            {t("questionnaire.resumeTitle")}
-          </h1>
-          <p className="mt-3 text-sm text-brown/70 leading-relaxed">
-            {t("questionnaire.resumeBody", { progress: `${count} of ${total} patches` })}
-          </p>
-          <Button
-            variant="primary"
-            size="lg"
-            className="w-full mt-7"
-            onClick={() => {
-              if (saved) {
-                setAnswers(saved.answers);
-                setCurrentIndex(saved.currentIndex);
-              }
-              setPhase("question");
-            }}
-          >
-            {t("questionnaire.resumeContinue")} →
-          </Button>
-          <button
-            onClick={() => {
-              clearProgress();
-              resetSync(localStorage);
-              responseIdRef.current = crypto.randomUUID();
-              resumeTokenRef.current = null;
-              setResumeToken(null);
-              localStorage.removeItem("mandi-resume-token");
-              setPhase("question");
-              void startRunAfterConsent()
-                .then((token) => {
-                  if (!token) return;
-                  resumeTokenRef.current = token;
-                  localStorage.setItem("mandi-resume-token", token);
-                  setResumeToken(token);
-                })
-                .catch(() => {});
-            }}
-            className="mt-3 text-sm font-medium text-brown/55 hover:text-terra"
-          >
-            {t("questionnaire.resumeFresh")}
-          </button>
-        </motion.div>
-      </main>
+      <ResumeScreen
+        questionNumber={Math.min((saved?.currentIndex ?? 0) + 1, savedVisible.length)}
+        total={savedVisible.length}
+        patches={buildQuilt(savedVisible)}
+        answered={savedAnswered}
+        onContinue={() => {
+          if (saved) {
+            setAnswers(saved.answers);
+            setCurrentIndex(saved.currentIndex);
+          }
+          setPhase("question");
+        }}
+        onStartAgain={() => {
+          clearProgress();
+          resetSync(localStorage);
+          responseIdRef.current = crypto.randomUUID();
+          resumeTokenRef.current = null;
+          setResumeToken(null);
+          localStorage.removeItem("mandi-resume-token");
+          setPhase("question");
+          void startRunAfterConsent()
+            .then((token) => {
+              if (!token) return;
+              resumeTokenRef.current = token;
+              localStorage.setItem("mandi-resume-token", token);
+              setResumeToken(token);
+            })
+            .catch(() => {});
+        }}
+      />
     );
   }
 
   if (phase === "safety") {
-    return (
-      <main className="relative min-h-screen overflow-hidden bg-mandi-gradient flex items-center justify-center px-5 py-12">
-        <div className="absolute inset-0 bg-brown/10" />
-        <div className="relative z-10 w-full max-w-lg rounded-5xl border border-cream/30 bg-cream-soft/95 p-8 sm:p-10 text-center shadow-warm-xl">
-          <p className="text-[11px] uppercase tracking-[0.25em] text-terra font-semibold">
-            {t("questionnaire.safety.eyebrow")}
-          </p>
-          <h1 className="mt-3 font-display text-3xl text-brown leading-tight">
-            {t("questionnaire.safety.title")}
-          </h1>
-          <p className="mt-3 text-sm text-brown/70 leading-relaxed">
-            {t("questionnaire.safety.body")}
-          </p>
-          <div className="mt-6 rounded-3xl border-l-4 border-terra bg-white p-5 text-left shadow-warm">
-            <p className="font-semibold text-brown">
-              {t("questionnaire.safety.sadagLabel")}
-            </p>
-            <p className="mt-1 text-sm text-brown/70">
-              {t("questionnaire.safety.sadagNote")}
-            </p>
-            <a
-              href="tel:0800567567"
-              className="mt-2 inline-block font-display text-2xl text-terra hover:text-terra-dark"
-            >
-              0800 567 567
-            </a>
-            <p className="mt-2 text-xs text-brown/60">
-              {t("questionnaire.safety.emergency")}
-            </p>
-          </div>
-          <p className="mt-4 text-xs leading-relaxed text-brown/60">
-            {t("questionnaire.safety.note")}
-          </p>
-          <Button
-            variant="primary"
-            size="lg"
-            className="w-full mt-6"
-            onClick={() => setPhase("final")}
-          >
-            {t("questionnaire.safety.cta")} →
-          </Button>
-        </div>
-      </main>
-    );
+    return <SafetyScreen onCarryOn={() => setPhase("final")} />;
   }
 
   if (phase === "final") {
@@ -495,8 +388,17 @@ export default function QuestionnairePage() {
 
   if (!current) return null;
 
-  return (
+  const isMulti = current.type === "multi-select";
+  const saveControls = (
     <>
+      {/* Visible way out: saving is automatic, so exiting is always safe. */}
+      <button
+        type="button"
+        onClick={() => router.push("/")}
+        className="min-h-[44px] text-sm font-semibold text-terra-dark underline underline-offset-2"
+      >
+        {t("questionnaire.saveExit")}
+      </button>
       {/* Cross-device save: copy a bearer link she can open elsewhere. */}
       {resumeToken && (
         <button
@@ -511,26 +413,16 @@ export default function QuestionnairePage() {
               /* clipboard unavailable — on-device resume still works */
             }
           }}
-          className="fixed left-4 top-4 z-[60] rounded-full border border-brown/15 bg-cream-soft/90 px-4 py-2
-            text-xs font-semibold text-brown/60 shadow-warm backdrop-blur-sm transition-colors
-            hover:border-terra hover:text-terra"
+          className="min-h-[44px] text-sm font-semibold text-terra-dark underline underline-offset-2"
         >
           {saveCopied ? t("questionnaire.saveLinkCopied") : t("questionnaire.saveLink")}
         </button>
       )}
+    </>
+  );
 
-      {/* Visible way out — saving is automatic, so exiting is always safe.
-          Same chip recipe as the exhibition's start-over control. */}
-      <button
-        type="button"
-        onClick={() => router.push("/")}
-        className="fixed right-4 top-4 z-[60] rounded-full border border-brown/15 bg-cream-soft/90 px-4 py-2
-          text-xs font-semibold text-brown/60 shadow-warm backdrop-blur-sm transition-colors
-          hover:border-terra hover:text-terra"
-      >
-        {t("questionnaire.saveExit")}
-      </button>
-
+  return (
+    <>
       {domainTransition && (
         <DomainTransition
           key={`domain-${domainTransition.nextDomain}`}
@@ -539,6 +431,7 @@ export default function QuestionnairePage() {
           patches={patches}
           answeredCount={answeredCount}
           onDone={onDomainTransitionDone}
+          onPause={() => router.push("/")}
         />
       )}
 
@@ -551,35 +444,37 @@ export default function QuestionnairePage() {
         patches={patches}
         answeredCount={answeredCount}
         onQuiltTap={() => setExpanded(true)}
+        saveControls={saveControls}
       >
-        <div key={current.id} className="flex flex-col gap-6 animate-rise-in">
-            <div className="text-center">
-              <h2 className="font-display text-2xl sm:text-3xl text-brown leading-tight px-2">
-                {t(`questionnaire.${current.textKey}`)}
-              </h2>
-              {current.hintKey && (
-                <p className="mt-3 text-sm text-brown/60 italic leading-relaxed max-w-md mx-auto">
-                  {t(`questionnaire.${current.hintKey}`)}
-                </p>
-              )}
-            </div>
+        <div key={current.id} className="flex flex-1 flex-col animate-rise-in">
+          <h1
+            className={`font-display text-[23px] font-bold leading-tight text-brown ${
+              isMulti ? "lg:text-[28px]" : "lg:text-[32px]"
+            }`}
+          >
+            {t(`questionnaire.${current.textKey}`)}
+          </h1>
+          {(current.hintKey || isMulti) && (
+            <p className="mt-2 text-sm leading-relaxed text-brown-soft">
+              {current.hintKey ? t(`questionnaire.${current.hintKey}`) : t("questionnaire.multiSelectHint")}
+            </p>
+          )}
 
-            {renderInput(current, currentAnswer, setAnswer, t)}
+          <div className="mt-6">{renderInput(current, currentAnswer, setAnswer, t)}</div>
 
-            <div className="flex flex-col gap-3 mt-2">
-              <Button
-                variant="primary"
-                size="lg"
+          {/* Single choices move on by themselves; the rest get Next. */}
+          {!SINGLE_SELECT.has(current.type) && (
+            <div className="mt-auto pt-6 lg:mt-6 lg:pt-0">
+              <button
+                type="button"
                 onClick={goNext}
                 disabled={!isAnswered}
-                className="w-full"
+                className={`${MAIN_BUTTON} w-full lg:w-auto`}
               >
                 {currentIndex < total - 1 ? t("questionnaire.next") : t("questionnaire.finish")}
-              </Button>
-              <p className="text-center text-xs text-brown/50">
-                {t("questionnaire.autosaveNote")}
-              </p>
+              </button>
             </div>
+          )}
         </div>
       </QuestionScreen>
 
@@ -662,7 +557,7 @@ function renderInput(
       return <YesNo answer={answer} setAnswer={setAnswer} t={t} withNotSure />;
     case "number":
       return (
-        <div className="max-w-xs mx-auto w-full">
+        <div className="max-w-xs mx-auto w-full lg:mx-0">
           <input
             type="number"
             inputMode="numeric"
@@ -695,26 +590,12 @@ function Choices({
   t: TranslateFn;
 }) {
   return (
-    <div className="flex flex-col gap-2.5">
-      {q.options?.map((opt) => {
-        const selected = answer === opt.value;
-        return (
-          <motion.button
-            key={opt.value}
-            type="button"
-            onClick={() => setAnswer(opt.value)}
-            whileHover={{ x: 2 }}
-            whileTap={{ scale: 0.99 }}
-            className={`text-left px-5 py-4 rounded-2xl border-2 text-sm sm:text-base font-medium
-              transition-colors
-              ${selected
-                ? "bg-terra text-cream border-terra shadow-warm"
-                : "bg-cream-soft border-coral/25 text-brown hover:border-terra hover:bg-coral/5"}`}
-          >
-            {t(`questionnaire.${opt.labelKey}`)}
-          </motion.button>
-        );
-      })}
+    <div className="flex flex-col gap-3">
+      {q.options?.map((opt) => (
+        <OptionRow key={opt.value} selected={answer === opt.value} onClick={() => setAnswer(opt.value)}>
+          {t(`questionnaire.${opt.labelKey}`)}
+        </OptionRow>
+      ))}
     </div>
   );
 }
@@ -745,40 +626,14 @@ function MultiChoice({
     }
   };
 
+  // Computer: a 2-column grid with 12 px gaps. Phone: one per row.
   return (
-    <div className="flex flex-col gap-2.5">
-      <p className="text-xs text-brown/55 text-center italic">
-        {t("questionnaire.multiSelectHint")}
-      </p>
-      {q.options?.map((opt) => {
-        const selected = selectedArr.includes(opt.value);
-        return (
-          <motion.button
-            key={opt.value}
-            type="button"
-            onClick={() => toggle(opt.value)}
-            whileHover={{ x: 2 }}
-            whileTap={{ scale: 0.99 }}
-            className={`flex items-center gap-3 text-left px-5 py-3.5 rounded-2xl border-2 text-sm
-              font-medium transition-colors
-              ${selected
-                ? "bg-terra text-cream border-terra shadow-warm"
-                : "bg-cream-soft border-coral/25 text-brown hover:border-terra"}`}
-          >
-            <span
-              className={`w-5 h-5 rounded-md flex-shrink-0 border-2 flex items-center justify-center
-                ${selected ? "bg-cream border-cream" : "bg-transparent border-terra/50"}`}
-            >
-              {selected && (
-                <svg className="w-3 h-3 text-terra" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                </svg>
-              )}
-            </span>
-            {t(`questionnaire.${opt.labelKey}`)}
-          </motion.button>
-        );
-      })}
+    <div className="grid gap-3 lg:grid-cols-2">
+      {q.options?.map((opt) => (
+        <TickRow key={opt.value} selected={selectedArr.includes(opt.value)} onClick={() => toggle(opt.value)}>
+          {t(`questionnaire.${opt.labelKey}`)}
+        </TickRow>
+      ))}
     </div>
   );
 }
@@ -806,26 +661,12 @@ function YesNo({
       ];
 
   return (
-    <div className={`grid ${withNotSure ? "grid-cols-3" : "grid-cols-2"} gap-3`}>
-      {opts.map(({ v, label }) => {
-        const selected = answer === v;
-        return (
-          <motion.button
-            key={v}
-            type="button"
-            onClick={() => setAnswer(v)}
-            animate={{ scale: selected ? 1.04 : 1 }}
-            transition={{ type: "spring", stiffness: 400, damping: 20 }}
-            whileTap={{ scale: 0.97 }}
-            className={`py-5 rounded-2xl border-2 font-semibold text-base capitalize
-              ${selected
-                ? "bg-terra text-cream border-terra shadow-warm-lg"
-                : "bg-cream-soft border-coral/30 text-brown hover:border-terra"}`}
-          >
-            {label}
-          </motion.button>
-        );
-      })}
+    <div className="flex flex-col gap-3">
+      {opts.map(({ v, label }) => (
+        <OptionRow key={v} selected={answer === v} onClick={() => setAnswer(v)}>
+          <span className="capitalize">{label}</span>
+        </OptionRow>
+      ))}
     </div>
   );
 }
@@ -849,7 +690,7 @@ function Measurement({
   const outOfRange = meas.value > 0 && !measurementInRange(q.id, meas);
 
   return (
-    <div className="max-w-sm mx-auto w-full flex flex-col gap-3">
+    <div className="max-w-sm mx-auto w-full flex flex-col gap-3 lg:mx-0">
       <input
         type="number"
         inputMode="decimal"
