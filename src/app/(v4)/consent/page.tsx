@@ -27,15 +27,15 @@ function Check({
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 text-[15px] leading-relaxed text-brown">
+    <label className="flex cursor-pointer items-start gap-3 text-[15px] leading-relaxed text-brown lg:text-base">
       <input
         type="checkbox"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
-        className="sr-only"
+        className="peer sr-only"
       />
       <span
-        className={`mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg border-2 ${
+        className={`mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg border-2 peer-focus-visible:ring-2 peer-focus-visible:ring-terra-dark peer-focus-visible:ring-offset-2 ${
           checked ? "border-0 bg-mandi-button" : "border-cream-deep bg-white"
         }`}
       >
@@ -126,7 +126,7 @@ export default function V4Consent() {
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-8 sm:px-10 lg:mx-0 lg:flex lg:max-w-none lg:flex-1 lg:flex-col lg:justify-center lg:gap-6 lg:px-[110px] lg:py-11">
+      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-8 sm:px-10 lg:mx-0 lg:flex lg:max-w-none lg:flex-1 lg:flex-col lg:justify-center lg:gap-6 lg:px-16 lg:py-11">
         <div className="flex flex-col gap-5">
           <p className="max-w-2xl text-sm leading-relaxed text-brown-deep sm:text-base">
             {t("v4.consent.body")}

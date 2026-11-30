@@ -22,10 +22,12 @@ import {
 } from "@/server/actions/questionnaire-run";
 import { logEngagement } from "@/server/actions/engagement";
 import { loadProgress, saveProgress, clearProgress } from "@/lib/questionnaire-progress";
+import { markFinished, markUnsynced, resetSync, syncAnswers } from "@/lib/answer-sync";
 import QuestionScreen from "@/components/ui/QuestionScreen";
 import ScaleInput from "@/components/ui/ScaleInput";
 import DomainTransition from "@/components/ui/DomainTransition";
 import TransitionScreen from "@/components/ui/TransitionScreen";
+import BlanketReveal from "@/components/results/BlanketReveal";
 import Quilt from "@/components/ui/Quilt";
 import Button from "@/components/ui/Button";
 
@@ -139,6 +141,30 @@ export default function QuestionnairePage() {
   const goNextRef = useRef<() => void>(() => {});
   const advanceTimer = useRef<number | undefined>(undefined);
 
+  // Answers the server hasn't stored yet go once she is online, C1 first.
+  const answersRef = useRef(answers);
+  answersRef.current = answers;
+  const syncRef = useRef<() => Promise<number>>(async () => 0);
+  syncRef.current = () =>
+    syncAnswers(
+      localStorage,
+      // Before she taps "Continue" on resume, her answers are only in saved progress.
+      () => ({ ...(loadProgress()?.answers ?? {}), ...answersRef.current }) as Record<string, unknown>,
+      {
+      online: () => navigator.onLine,
+      consentReady,
+      runToken: ensureRun,
+      saveAnswer: saveRunAnswer,
+      completeRun,
+      },
+    );
+
+  useEffect(() => {
+    const sync = () => void syncRef.current();
+    window.addEventListener("online", sync);
+    return () => window.removeEventListener("online", sync);
+  }, []);
+
   // ── Load saved progress on mount ─────────────────────────────
   useEffect(() => {
     if (!responseIdRef.current) responseIdRef.current = crypto.randomUUID();
@@ -176,7 +202,13 @@ export default function QuestionnairePage() {
       const saved = loadProgress();
       savedRef.current = saved;
       setPhase(saved ? "resume" : "welcome");
-      if (!saved) {
+      if (saved) {
+        void syncRef.current();
+      } else {
+        // A finished run's last answers get one more try, then a new run
+        // starts clean.
+        await syncRef.current().catch(() => 0);
+        resetSync(localStorage);
         track("questionnaire_start", "/questionnaire");
         void startRunAfterConsent()
           .then((newToken) => {
@@ -226,7 +258,7 @@ export default function QuestionnairePage() {
       if (typeof window !== "undefined") {
         const previous = localStorage.getItem("mandi-answers");
         if (previous) localStorage.setItem("mandi-previous-answers", previous);
-        localStorage.setItem("mandi-score", JSON.stringify(result));
+        localStorage.setItem("mandi-score", JSON.stringify({ ...result, completedAt: new Date().toISOString() }));
         localStorage.setItem("mandi-answers", JSON.stringify(answers));
       }
       clearProgress();
@@ -237,9 +269,9 @@ export default function QuestionnairePage() {
         localStorage.removeItem("mandi-resume-token");
       }
       if (finishedToken) {
-        void consentReady().then((ready) => {
-          if (ready) void completeRun(finishedToken);
-        });
+        // Completed once every answer is stored, now or when she is back online.
+        markFinished(localStorage, finishedToken);
+        void syncRef.current();
       }
       const responseId = responseIdRef.current ?? crypto.randomUUID();
       responseIdRef.current = responseId;
@@ -268,10 +300,11 @@ export default function QuestionnairePage() {
   const setAnswer = (value: unknown) => {
     const q = visibleQuestions[currentIndex];
     if (!q) return;
-    setAnswers((prev) => ({ ...prev, [q.id]: value }));
-    void ensureRun().then((token) => {
-      if (token) void saveRunAnswer(token, String(q.id), value);
-    });
+    const next = { ...answersRef.current, [q.id]: value };
+    answersRef.current = next;
+    setAnswers(next);
+    markUnsynced(localStorage, String(q.id));
+    void syncRef.current();
     if (q.id === goldenId) {
       const n = 1 + Math.floor(Math.random() * 4);
       setAffirmation(t(`questionnaire.affirmations.${n}`));
@@ -377,6 +410,7 @@ export default function QuestionnairePage() {
           <button
             onClick={() => {
               clearProgress();
+              resetSync(localStorage);
               responseIdRef.current = crypto.randomUUID();
               resumeTokenRef.current = null;
               setResumeToken(null);
@@ -451,12 +485,11 @@ export default function QuestionnairePage() {
     const isCheckin =
       typeof window !== "undefined" &&
       new URLSearchParams(window.location.search).has("checkin");
-    return (
-      <TransitionScreen
-        patches={patches}
-        onDone={() => router.push(isCheckin ? "/check-in/then-and-now" : "/roadmap")}
-      />
-    );
+    // A check-in keeps its own transition; the first time, her blanket is revealed (TP17).
+    if (isCheckin) {
+      return <TransitionScreen patches={patches} onDone={() => router.push("/check-in/then-and-now")} />;
+    }
+    return <BlanketReveal patches={buildQuilt(visibleQuestions, answers)} onDone={() => router.push("/roadmap")} />;
   }
 
   if (!current) return null;

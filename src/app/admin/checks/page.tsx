@@ -111,6 +111,7 @@ export default function AdminChecksPage() {
               t("admin.checks.step"),
               t("admin.checks.fromStep"),
               t("admin.checks.priceGroup"),
+              t("admin.checks.reason"),
               t("admin.checks.time"),
             ]}
             rows={state.data.journey.map((r) => [
@@ -118,6 +119,7 @@ export default function AdminChecksPage() {
               r.step,
               r.from_step ?? dash,
               r.price_group,
+              r.reason ?? dash,
               when(r.at),
             ])}
           />

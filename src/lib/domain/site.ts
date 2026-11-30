@@ -33,6 +33,15 @@ export const NOT_FOUND_PATH = "/_not-found-by-site";
 /** Public files in /public that the public pages load. */
 const PUBLIC_ASSET_DIRS = ["/brand/", "/fonts/", "/gradients/", "/images/", "/team/", "/videos/"];
 
+/**
+ * praatmetmandi.co.za is the Afrikaans door (kykNET viewers): with no saved
+ * choice, /language asks in Afrikaans with Afrikaans selected.
+ */
+export function languageForHost(host: string | null | undefined): "af" | null {
+  const name = (host ?? "").trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
+  return name === "praatmetmandi.co.za" || name.endsWith(".praatmetmandi.co.za") ? "af" : null;
+}
+
 export type SiteRoute =
   | { kind: "next" }
   | { kind: "rewrite"; to: string }

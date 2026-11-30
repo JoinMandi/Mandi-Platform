@@ -66,3 +66,22 @@ export async function visitorHasConsent(
   );
   return row?.action === "granted";
 }
+
+/**
+ * How many `code` grants a visitor has made since `since` (service client).
+ * C6 is written once per results email, so this caps how often she can ask.
+ */
+export async function countVisitorConsentsSince(
+  db: Db,
+  visitorId: string,
+  code: ConsentCode,
+  since: Date,
+): Promise<number> {
+  const row = await one<{ n: string }>(
+    db,
+    `select count(*) as n from care.consent_records
+     where visitor_id = $1 and consent_code = $2 and action = 'granted' and recorded_at >= $3`,
+    [visitorId, code, since.toISOString()],
+  );
+  return Number(row?.n ?? 0);
+}

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
+import { languageForHost } from "@/lib/domain/site";
 
 const LANGUAGES = [
   { code: "en", name: "English", cta: "Talk to Mandi" },
@@ -18,7 +19,8 @@ export default function V4Language() {
   const [selected, setSelected] = useState<string>("en");
 
   // Keep the highlighted language in step with the saved choice (the header
-  // language pills set it before this screen mounts).
+  // language pills set it before this screen mounts). With no saved choice,
+  // praatmetmandi.co.za asks in Afrikaans with Afrikaans selected (TP07).
   useEffect(() => {
     let saved: string | null = null;
     try {
@@ -26,18 +28,35 @@ export default function V4Language() {
     } catch {
       /* private browsing */
     }
+    const hostLanguage = saved ? null : languageForHost(window.location.host);
+    if (hostLanguage) {
+      setSelected(hostLanguage);
+      if (i18n.language !== hostLanguage) void i18n.changeLanguage(hostLanguage);
+      return;
+    }
     const current = (saved || i18n.language || "en").slice(0, 2);
     if (LANGUAGES.some((language) => language.code === current)) {
       setSelected(current);
     }
-  }, [i18n.language]);
+  }, [i18n]);
+
+  const save = (code: string) => {
+    try {
+      localStorage.setItem("mandi-lang", code);
+    } catch {
+      /* private browsing: the choice lasts for this visit */
+    }
+  };
 
   const choose = (code: string) => {
     setSelected(code);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("mandi-lang", code);
-    }
+    save(code);
     void i18n.changeLanguage(code);
+  };
+
+  const proceed = () => {
+    save(selected);
+    router.push("/");
   };
 
   return (
@@ -68,6 +87,8 @@ export default function V4Language() {
                 <button
                   key={language.code}
                   type="button"
+                  lang={language.code}
+                  aria-pressed={isSelected}
                   onClick={() => choose(language.code)}
                   className={`flex items-center justify-between gap-3 rounded-2xl border-2 px-4 py-4 text-left text-base font-semibold transition-colors lg:rounded-[18px] lg:px-5 lg:py-[17px] lg:text-[17px] ${
                     isSelected
@@ -87,7 +108,7 @@ export default function V4Language() {
           <div className="flex-1 lg:hidden" />
           <button
             type="button"
-            onClick={() => router.push("/")}
+            onClick={proceed}
             className="mt-8 w-full rounded-full bg-mandi-button px-8 py-4 text-base font-bold text-brown shadow-[0_8px_18px_rgba(244,123,76,0.35)] lg:w-auto lg:self-start lg:py-3.5"
           >
             {selected === "af" ? t("v4.language.continueAf") : t("v4.language.continue")}

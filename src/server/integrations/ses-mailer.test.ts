@@ -20,6 +20,27 @@ describe("SES mailer", () => {
     expect(cmd.input.Content?.Simple?.Body?.Text?.Data).toBe("The body text");
   });
 
+  it("attaches files as base64 attachments, and none when there are none", async () => {
+    const send = vi.fn(async (_cmd: unknown) => ({ MessageId: "m-3" }));
+    const pdf = new Uint8Array([37, 80, 68, 70]);
+    await createSesMailer(send as never).send({
+      ...email,
+      attachments: [{ filename: "My-Mandi-results.pdf", contentType: "application/pdf", content: pdf }],
+    });
+    const cmd = send.mock.calls[0][0] as SendEmailCommand;
+    expect(cmd.input.Content?.Simple?.Attachments).toEqual([
+      {
+        FileName: "My-Mandi-results.pdf",
+        ContentType: "application/pdf",
+        ContentDisposition: "ATTACHMENT",
+        ContentTransferEncoding: "BASE64",
+        RawContent: pdf,
+      },
+    ]);
+    await createSesMailer(send as never).send(email);
+    expect((send.mock.calls[1][0] as SendEmailCommand).input.Content?.Simple?.Attachments).toBeUndefined();
+  });
+
   it("sends HTML and text as Mandi, with Reply-To and headers", async () => {
     const send = vi.fn(async (_cmd: unknown) => ({ MessageId: "m-2" }));
     await createSesMailer(send as never).send({

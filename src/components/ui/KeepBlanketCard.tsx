@@ -101,7 +101,7 @@ export default function KeepBlanketCard({
               className="w-full rounded-2xl border-2 border-coral/30 bg-white px-5 py-4 text-brown placeholder:text-brown/40 focus:border-terra focus:outline-none"
             />
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-brown/60">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-brown-soft">
                 {t("exhibition.capture.whatsapp")}
               </label>
               <input
@@ -134,7 +134,7 @@ export default function KeepBlanketCard({
             >
               {sending ? "…" : `${t("roadmap.keep.submit")} →`}
             </Button>
-            <p className="text-center text-xs leading-relaxed text-brown/50">
+            <p className="text-center text-xs leading-relaxed text-brown-soft">
               {t("exhibition.capture.finePrint")}
             </p>
           </form>

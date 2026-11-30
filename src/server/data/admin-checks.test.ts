@@ -51,7 +51,8 @@ describe.each([
   it("cuts the id to 8 characters and selects nothing sensitive", async () => {
     const { db, calls } = fakeDb();
     await fn(db);
-    const select = selectList(calls[0].text);
+    // The one exception to "no meta": the "Not now" reason code, and nothing else from meta.
+    const select = selectList(calls[0].text).replace("meta->>'reason'           as reason", "");
     expect(select).toContain("left(id::text, 8)");
     expect(select).not.toMatch(/select \*/);
     for (const word of FORBIDDEN) expect(select).not.toContain(word);
@@ -63,5 +64,15 @@ describe.each([
     const row = { id: "1a2b3c4d" };
     const { db } = fakeDb([row]);
     expect(await fn(db)).toEqual([row]);
+  });
+});
+
+describe("latestJourneyEvents reason", () => {
+  it("reads only the reason code out of meta", async () => {
+    const { db, calls } = fakeDb();
+    await latestJourneyEvents(db);
+    const select = selectList(calls[0].text);
+    expect(select.match(/meta/g)).toHaveLength(1);
+    expect(select).toContain("meta->>'reason'");
   });
 });

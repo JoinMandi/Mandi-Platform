@@ -4,7 +4,9 @@
  * - `queueEmail` runs inside the caller's transaction, beside the change that
  *   needs the email, so the email is queued only if that change commits. It
  *   checks the template's fields first and throws EmailParamsError (fields and
- *   reasons only) if any is unknown, missing or looks like health data.
+ *   reasons only) if any is unknown, missing or looks like health data. Only
+ *   the results email takes an attachment (her PDF); it waits in
+ *   web.email_attachments and is deleted once the email is sent or fails.
  * - `dispatchEmails` (the sweep job) claims pending rows, renders each (the
  *   fields are checked again), sends it through the mailer port once, and
  *   marks it sent. Claiming commits before sending, so a second sweep can't
@@ -22,6 +24,7 @@ import {
   TEMPLATE_FIELDS,
 } from "@/lib/domain/email-templates";
 import { assertFields, EmailParamsError, type EmailParams } from "@/lib/domain/email-fields";
+import { attachmentsFor, insertEmailAttachment, type NewEmailAttachment } from "@/server/data/email-attachments";
 import type { Db } from "@/server/db/pool";
 import { withService } from "@/server/db/withUser";
 import {
@@ -30,7 +33,13 @@ import {
   markEmailFailed,
   markEmailSent,
 } from "@/server/data/email-outbox";
-import { isPlainAddress, replyToAddress, type MailHeader, type Mailer } from "@/server/integrations/mailer";
+import {
+  isPlainAddress,
+  replyToAddress,
+  type MailAttachment,
+  type MailHeader,
+  type Mailer,
+} from "@/server/integrations/mailer";
 import { getMailer } from "@/server/integrations/ses-mailer";
 
 const LANGS = new Set<string>(["en", "af", "zu", "xh"]);
@@ -71,19 +80,39 @@ export function unsubscribeHeaders(email: RenderedEmail, replyTo: string): MailH
   return [{ name: "List-Unsubscribe", value: `<${mailto}>, <${email.unsubscribeUrl}>` }];
 }
 
+/** The only template that carries an attachment: her results PDF. */
+export const ATTACHMENT_TEMPLATES: ReadonlySet<EmailTemplate> = new Set<EmailTemplate>(["results"]);
+
 export async function queueEmail(
   db: Db,
-  args: { key: string; template: EmailTemplate; lang: string | null; to: string; params?: EmailParams },
+  args: {
+    key: string;
+    template: EmailTemplate;
+    lang: string | null;
+    to: string;
+    params?: EmailParams;
+    attachments?: NewEmailAttachment[];
+  },
 ): Promise<boolean> {
   const lang = (args.lang && LANGS.has(args.lang) ? args.lang : "en") as EmailLanguage;
   const params = assertFields(TEMPLATE_FIELDS[args.template], args.params ?? {}, emailContext());
-  return enqueueEmail(db, {
+  const attachments = args.attachments ?? [];
+  if (attachments.length > 0 && !ATTACHMENT_TEMPLATES.has(args.template)) {
+    throw new Error(`template ${args.template} takes no attachments`);
+  }
+  const queued = await enqueueEmail(db, {
     idempotency_key: args.key,
     template: args.template,
     language_code: lang,
     to_address: args.to,
     params,
   });
+  if (queued) {
+    for (let position = 0; position < attachments.length; position++) {
+      await insertEmailAttachment(db, args.key, position, attachments[position]);
+    }
+  }
+  return queued;
 }
 
 export interface DispatchResult {
@@ -132,6 +161,21 @@ export async function dispatchEmails(
         continue;
       }
 
+      let attachments: MailAttachment[] = [];
+      if (ATTACHMENT_TEMPLATES.has(row.template)) {
+        attachments = (await service((db) => attachmentsFor(db, row.idempotency_key))).map((a) => ({
+          filename: a.filename,
+          contentType: a.content_type,
+          content: a.content,
+        }));
+        // "PDF attached" without the PDF would be wrong: stop it and clear it.
+        if (attachments.length === 0) {
+          const outcome = await service((db) => markEmailFailed(db, row.id, "NoAttachment", { final: true }));
+          result[outcome]++;
+          continue;
+        }
+      }
+
       const sent = row.to_address
         ? await mailer.send({
             to: row.to_address,
@@ -141,6 +185,7 @@ export async function dispatchEmails(
             text: email.text,
             html: email.html,
             headers: unsubscribeHeaders(email, replyTo),
+            ...(attachments.length > 0 ? { attachments } : {}),
           })
         : ({ ok: false, code: "NoAddress" } as const);
 

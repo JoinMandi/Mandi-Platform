@@ -37,6 +37,11 @@ const config: Config = {
         "mandi-split":  "linear-gradient(160deg,#FFE58A 0%,#FFB65A 50%,#F47B4C 100%)",
         "mandi-band":   "linear-gradient(120deg,#FFE58A 0%,#FFB65A 45%,#F47B4C 100%)",
         "mandi-option": "linear-gradient(90deg,#FFF0D2 0%,#FFE2D2 100%)",
+        // Stage 4 boards.
+        "mandi-reveal":       "linear-gradient(170deg,#FFE58A 0%,#FFC04D 45%,#FF934B 100%)",
+        "mandi-reveal-wide":  "linear-gradient(160deg,#FFE58A 0%,#FFC04D 45%,#FF934B 100%)",
+        "mandi-dark":         "linear-gradient(135deg,#673C33 0%,#8A4A35 100%)",
+        "mandi-gold":         "linear-gradient(90deg,#FFD66B 0%,#F2C14E 100%)",
       },
       fontFamily: {
         sans:    ["var(--font-montserrat)", "Montserrat", "ui-sans-serif", "system-ui", "sans-serif"],

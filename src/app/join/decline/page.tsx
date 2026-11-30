@@ -1,27 +1,63 @@
-import Link from "next/link";
-import NavBar from "@/components/NavBar";
+"use client";
 
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useTranslation } from "react-i18next";
+import { Actions, MAIN_BUTTON, Split } from "@/components/v4/kit";
+import { DECLINE_OPTIONS, type DeclineReason } from "@/lib/domain/paywall";
+import { declinePaywall } from "@/server/actions/paywall";
+
+/**
+ * TP28, "Not now" (board H). One of five reasons, or Skip. Her journey
+ * records `declined` with the reason code only. No free-text field for the
+ * pilot: what she typed could hold her name or her health.
+ */
 export default function DeclinePage() {
+  const router = useRouter();
+  const { t } = useTranslation("common");
+  const [reason, setReason] = useState<DeclineReason | null>(null);
+  const [pending, setPending] = useState(false);
+
+  const finish = async (withReason: DeclineReason | null) => {
+    setPending(true);
+    await declinePaywall(withReason).catch(() => {});
+    router.push("/join/keep");
+  };
+
   return (
-    <>
-      <NavBar />
-      <main className="min-h-screen bg-cream">
-        <div className="max-w-md mx-auto px-6 py-12">
-          <h1 className="font-display text-2xl text-brown">Not now. That&rsquo;s fine.</h1>
-          <p className="text-brown/70 text-sm mt-1">May we ask why? It helps us make Mandi better. You don&rsquo;t have to answer.</p>
-          <div className="space-y-2 mt-5">
-            {["Too expensive", "Not sure it's for me", "I'll come back later", "Something else"].map((r) => (
-              <button key={r} className="block w-full text-left bg-cream-soft rounded-2xl p-4 text-sm text-brown">
-                {r}
-              </button>
-            ))}
-          </div>
-          <div className="flex gap-3 mt-6">
-            <Link href="/join/keep" className="flex-1 text-center rounded-full bg-terra text-cream px-5 py-3 text-sm">Send</Link>
-            <Link href="/join/keep" className="flex-1 text-center rounded-full border border-brown/20 text-brown px-5 py-3 text-sm">Skip</Link>
-          </div>
-        </div>
-      </main>
-    </>
+    <Split title={t("join.decline.title")} line={t("join.decline.body")}>
+      <div role="radiogroup" aria-label={t("join.decline.reasonsLabel")} className="grid gap-3">
+        {DECLINE_OPTIONS.map((code) => {
+          const isSelected = reason === code;
+          return (
+            <button
+              key={code}
+              type="button"
+              role="radio"
+              aria-checked={isSelected}
+              onClick={() => setReason(code)}
+              className={`rounded-[18px] border-2 px-5 py-4 text-left text-base font-semibold text-brown transition-colors ${
+                isSelected ? "border-coral bg-mandi-option" : "border-cream-deep bg-white hover:border-coral"
+              }`}
+            >
+              {t(`join.decline.reason.${code}`)}
+            </button>
+          );
+        })}
+      </div>
+      <Actions>
+        <button type="button" disabled={pending || reason === null} onClick={() => void finish(reason)} className={MAIN_BUTTON}>
+          {t("join.decline.send")}
+        </button>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => void finish(null)}
+          className="py-2 text-center text-base font-bold text-terra-dark underline-offset-2 hover:underline disabled:opacity-50"
+        >
+          {t("join.decline.skip")}
+        </button>
+      </Actions>
+    </Split>
   );
 }

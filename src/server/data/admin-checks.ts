@@ -58,6 +58,7 @@ export function latestJourneyEvents(db: Db): Promise<JourneyCheckRow[]> {
             step,
             from_step,
             price_group,
+            meta->>'reason'           as reason,
             occurred_at               as at
        from research.journey_events
       order by occurred_at desc, id desc

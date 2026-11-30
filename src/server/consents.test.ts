@@ -15,6 +15,12 @@ const PINNED: Record<string, Record<string, string>> = {
     xh: "4eeebf7465a92dab2fadb163a5f31bc65868bc15b91afc7c9552deb501a9d14a",
     af: "4490a127783ff14d43c672a32e3fdadafb52dc42ecd6ebd71f2afa59d7572f68",
   },
+  "C6-2026-11-30c": {
+    en: "08d12a4754ac59e7d947ace5554a65424d86d47891612bcbef8eac028c8415ea",
+    zu: "fd7b48f6b6419a0a7bafa0d75159cd6187f1ab16ae61634d6384dfe28e76f077",
+    xh: "ad2c85dc59170cf046fbb5729e24b2511aff2d06c97dabfcded7d7d8bc0b5001",
+    af: "931301a69dba2423fbc5cf29d0e1d6f286c84a96d0a3ea694ca6587bf02e4668",
+  },
 };
 
 function fakeDb() {
@@ -34,7 +40,7 @@ describe("consent wording proof", () => {
       const pinned = PINNED[wording!.version];
       expect(pinned, `pin hashes for ${wording!.version}`).toBeDefined();
       for (const lang of ["en", "zu", "xh", "af"]) {
-        const proof = consentWordingProof(code as "C1", lang);
+        const proof = consentWordingProof(code as "C1" | "C6", lang);
         expect(proof.hash, `${code} ${lang}`).toBe(pinned[lang]);
       }
     }
@@ -67,6 +73,22 @@ describe("writeConsent", () => {
     expect(userId).toBeNull();
     expect(runId).toBeNull();
     expect(visitorId).toBe("v-1");
+  });
+
+  it("writes C6 with its own version and hash", async () => {
+    const { db, calls } = fakeDb();
+    await writeConsent(db, { code: "C6", language: "zu", visitorId: "v-1" });
+    const [, code, , version, hash, lang] = calls[0].values;
+    expect(code).toBe("C6");
+    expect(version).toBe("C6-2026-11-30c");
+    expect(hash).toBe(PINNED["C6-2026-11-30c"].zu);
+    expect(lang).toBe("zu");
+  });
+
+  it("C6's wording is the email form she ticked: both ticks are in it", () => {
+    const keys = CONSENT_WORDING.C6!.keys;
+    expect(keys).toContain("roadmap.emailForm.tickResearch");
+    expect(keys).toContain("roadmap.emailForm.tickHear");
   });
 
   it("refuses a code without registered wording and writes nothing", async () => {

@@ -20,8 +20,6 @@ import { retryPayment, startPayment, type PaymentFormState } from "@/server/acti
  * translator (public/locales/af, joinPayment._status).
  */
 
-const BUTTON = "block w-full text-center rounded-full bg-terra text-cream px-6 py-3 text-sm font-semibold disabled:opacity-60";
-
 /** Stage 1c's standard buttons, as on the board for TP32/TP33. Same height: the outline's 2 px border comes out of its padding. */
 const MAIN_BUTTON =
   "block w-full text-center rounded-full bg-mandi-button px-8 py-4 text-base font-bold text-brown shadow-[0_8px_18px_rgba(244,123,76,0.35)] disabled:opacity-60 lg:w-auto lg:py-3.5";
@@ -65,13 +63,17 @@ function FormError({ state }: { state: PaymentFormState }) {
   );
 }
 
-/** The paywall's last part: her email, right above "Join Mandi". */
-export function PaywallJoinForm() {
+/**
+ * The paywall's last part: her email, right above "Join Mandi" (Stage 3b),
+ * with the Stage 4 board's gradient button. `beside` sits next to the button
+ * ("Not now").
+ */
+export function PaywallJoinForm({ beside }: { beside?: React.ReactNode }) {
   const { t } = useTranslation("common");
   const [state, action] = useFormState(startPayment, {});
   return (
-    <form action={action} className="mt-4 max-w-sm" noValidate>
-      <label htmlFor="pay-email" className="block text-sm font-semibold text-brown">
+    <form action={action} className="flex flex-col gap-1" noValidate>
+      <label htmlFor="pay-email" className="block text-sm font-bold text-brown">
         {t("joinPayment.emailLabel")}
       </label>
       <input
@@ -82,14 +84,15 @@ export function PaywallJoinForm() {
         inputMode="email"
         required
         aria-describedby="pay-email-hint"
-        className="mt-1 w-full rounded-2xl border border-brown/20 bg-cream-soft px-4 py-3 text-sm text-brown"
+        className="w-full rounded-2xl border-2 border-cream-deep bg-white px-4 py-3 text-base text-brown focus:border-coral focus:outline-none"
       />
-      <p id="pay-email-hint" className="mt-1 text-xs text-brown/60">
+      <p id="pay-email-hint" className="text-xs text-brown-soft">
         {t("joinPayment.emailHint")}
       </p>
       <FormError state={state} />
-      <div className="mt-4">
-        <Submit label={t("joinPayment.join")} className={BUTTON} />
+      <div className="mt-4 flex flex-col items-center gap-3 lg:flex-row lg:gap-5">
+        <Submit label={t("joinPayment.join")} className={`${MAIN_BUTTON} w-full lg:w-auto`} />
+        {beside}
       </div>
     </form>
   );

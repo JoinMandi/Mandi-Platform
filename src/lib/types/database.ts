@@ -405,6 +405,19 @@ export interface EmailOutboxRow {
   sent_at: string | null;
 }
 
+/**
+ * web.email_attachments (0011): the results PDF while its email waits. Health
+ * data: deleted by a trigger once the email is sent or finally fails.
+ */
+export interface EmailAttachmentRow {
+  idempotency_key: string;
+  position: number;
+  filename: string;
+  content_type: "application/pdf";
+  content: Buffer;
+  created_at: string;
+}
+
 export type JobRunResult = "running" | "ok" | "error";
 
 /** web.job_runs — service role only. */
