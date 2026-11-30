@@ -176,19 +176,19 @@ export default function QuestionnairePage() {
         if (remote && Object.keys(remote.answers).length > 0) {
           const remoteAnswers = remote.answers as Record<number, unknown>;
           resumeTokenRef.current = token;
-          setAnswers(remoteAnswers);
           const visible = questions.filter(
             (q) => !q.skipCondition || !q.skipCondition(remoteAnswers),
           );
           const firstUnanswered = visible.findIndex(
             (q) => !isAnsweredFor(q, remoteAnswers[q.id]),
           );
-          setCurrentIndex(
-            firstUnanswered < 0
-              ? Math.max(0, visible.length - 1)
-              : firstUnanswered,
-          );
-          setPhase("question");
+          // TP15 "Welcome back" first, as for answers saved on the device.
+          savedRef.current = {
+            answers: remoteAnswers,
+            currentIndex: firstUnanswered < 0 ? Math.max(0, visible.length - 1) : firstUnanswered,
+            savedAt: Date.now(),
+          };
+          setPhase("resume");
           track("questionnaire_start", "/questionnaire");
           return;
         }
