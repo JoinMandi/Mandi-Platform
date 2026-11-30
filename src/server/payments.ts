@@ -22,9 +22,11 @@ import {
   isPaymentReference,
   paymentReference,
   readSummary,
+  returnTarget,
   returnView,
   stepForOutcome,
   stepsBeforeCheckout,
+  type LookupStatus,
   type ReturnView,
 } from "@/lib/domain/payment";
 import { priceCentsFor } from "@/lib/domain/price-group";
@@ -60,8 +62,8 @@ export interface PaymentDeps {
   provider?: PaymentProvider;
   /** Sends the alert straight away; the sweep would otherwise send it within 15 minutes. */
   dispatch?: (opts: { key: string }) => Promise<unknown>;
-  /** Busi's address. Defaults to PAYMENT_ALERT_TO. */
-  alertTo?: string | null;
+  /** Busi's address. Defaults to PAYMENT_ALERT_TO, then dev@joinmandi.com. */
+  alertTo?: string;
 }
 
 function codeOf(error: unknown): string {
@@ -70,10 +72,50 @@ function codeOf(error: unknown): string {
   return "unknown";
 }
 
-/** PAYMENT_ALERT_TO, if it is one plain address. */
-export function paymentAlertAddress(value: string | undefined = process.env.PAYMENT_ALERT_TO): string | null {
+/** Where failed-payment alerts go when PAYMENT_ALERT_TO is unset. */
+export const DEFAULT_PAYMENT_ALERT_TO = "dev@joinmandi.com";
+
+/** PAYMENT_ALERT_TO if it is one plain address, otherwise dev@joinmandi.com. */
+export function paymentAlertAddress(value: string | undefined = process.env.PAYMENT_ALERT_TO): string {
   const v = value?.trim();
-  return v && isPlainAddress(v) ? v : null;
+  return v && isPlainAddress(v) ? v : DEFAULT_PAYMENT_ALERT_TO;
+}
+
+// ── Writing paid / payment_failed ─────────────────────────────────
+
+type StepWrite = { result: string; alertKey: string | null };
+
+/**
+ * Writes the journey step for a paid or failed payment through
+ * recordJourneyStep. A failure after she has paid writes nothing. A failed
+ * payment's alert is keyed by its reference, so each attempt alerts once,
+ * whichever path (webhook or return) saw it first.
+ */
+async function writePaymentStep(
+  visitor: Visitor,
+  outcome: "paid" | "failed",
+  provider: PaymentProviderName,
+  reference: string | null,
+  meta: Record<string, unknown>,
+  service: ServiceRunner,
+): Promise<StepWrite> {
+  const step = stepForOutcome(outcome, await currentJourneyStep(visitor.visitor_id, service));
+  if (!step) return { result: "already_paid", alertKey: null };
+  try {
+    const record = await recordJourneyStep(visitor, step, { provider, reference, ...meta }, service);
+    return {
+      result: record.recorded ? step : `${step}_again`,
+      alertKey: step === "payment_failed" && reference ? `payment-failed:${provider}:${reference}` : null,
+    };
+  } catch (error) {
+    if (!(error instanceof JourneyMoveError)) throw error;
+    return { result: "move_refused", alertKey: null };
+  }
+}
+
+async function dispatchAlert(key: string, deps: PaymentDeps): Promise<void> {
+  const dispatch = deps.dispatch ?? ((opts: { key: string }) => dispatchEmails(opts));
+  await dispatch({ key }).catch(() => console.error("[payments] alert dispatch failed"));
 }
 
 // ── Webhook ───────────────────────────────────────────────────────
@@ -122,45 +164,24 @@ export async function processInboxEvent(id: number, deps: PaymentDeps = {}): Pro
 
   try {
     const summary = readSummary(row.summary);
-    let result = "ignored";
-    let alertKey: string | null = null;
+    let write: StepWrite = { result: "ignored", alertKey: null };
 
     if (summary.outcome !== "ignore") {
       const visitor = summary.visitorId ? await service((db) => findVisitor(db, summary.visitorId!)) : null;
-      if (!visitor) {
-        result = "no_visitor";
-      } else {
-        const step = stepForOutcome(summary.outcome, await currentJourneyStep(visitor.visitor_id, service));
-        if (!step) {
-          result = "already_paid";
-        } else {
-          try {
-            const meta = { provider: row.provider, reference: summary.reference, amount_cents: summary.amountCents };
-            const record = await recordJourneyStep(visitor, step, meta, service);
-            result = record.recorded ? step : `${step}_again`;
-            if (step === "payment_failed") alertKey = `payment-failed:${row.provider}:${row.event_id}`;
-          } catch (error) {
-            if (!(error instanceof JourneyMoveError)) throw error;
-            result = "move_refused";
-          }
-        }
-      }
+      write = visitor
+        ? await writePaymentStep(visitor, summary.outcome, row.provider, summary.reference, { amount_cents: summary.amountCents, via: "webhook" }, service)
+        : { result: "no_visitor", alertKey: null };
     }
 
-    const alertTo = deps.alertTo === undefined ? paymentAlertAddress() : deps.alertTo;
+    const alertKey = write.alertKey;
+    const alertTo = deps.alertTo ?? paymentAlertAddress();
     let queued = false;
     await service(async (db) => {
-      if (alertKey && alertTo) {
-        queued = await queueEmail(db, { key: alertKey, template: "payment-failed-alert", lang: "en", to: alertTo });
-      }
-      await markInboxProcessed(db, id, result);
+      if (alertKey) queued = await queueEmail(db, { key: alertKey, template: "payment-failed-alert", lang: "en", to: alertTo });
+      await markInboxProcessed(db, id, write.result);
     });
-    if (alertKey && !alertTo) console.warn("[payments] PAYMENT_ALERT_TO is not set: failed-payment alert skipped");
-    if (alertKey && queued) {
-      const dispatch = deps.dispatch ?? ((opts: { key: string }) => dispatchEmails(opts));
-      await dispatch({ key: alertKey }).catch(() => console.error("[payments] alert dispatch failed"));
-    }
-    return result;
+    if (alertKey && queued) await dispatchAlert(alertKey, deps);
+    return write.result;
   } catch (error) {
     const code = codeOf(error);
     await service((db) => releaseInboxEvent(db, id, `error:${code}`)).catch(() => {});
@@ -282,4 +303,51 @@ export async function paymentReturn(
     }
   }
   return { view: returnView({ step, lookup }), amountCents: priceCentsFor(visitor.price_group), step };
+}
+
+/**
+ * The return route (Paystack's callback and its cancel action): looks her
+ * attempt up with the read-only verify call and picks the next screen. A
+ * verified failed attempt is recorded as payment_failed (and alerts), because
+ * Paystack sends no webhook for a declined first payment. This path never
+ * records paid: only the webhook does.
+ */
+export async function handlePaymentReturn(
+  visitor: Visitor | null,
+  reference: string | null,
+  deps: PaymentDeps = {},
+): Promise<string> {
+  if (!visitor) return "/join";
+  const service = deps.service ?? withService;
+  const ref = reference && isPaymentReference(reference) ? reference : null;
+  const step = await currentJourneyStep(visitor.visitor_id, service);
+  const provider = deps.provider ?? getPaymentProvider();
+
+  let lookup: LookupStatus | null = null;
+  if (ref && !hasPaid(step)) {
+    try {
+      const found = await provider.lookup(ref);
+      lookup = found.visitorId === visitor.visitor_id ? found.status : null;
+    } catch (error) {
+      console.error(`[payments] verify failed: ${codeOf(error)}`);
+      lookup = "unknown";
+    }
+  }
+
+  const target = returnTarget({ step, reference: ref, lookup });
+  if (target.recordFailure && ref) {
+    try {
+      const write = await writePaymentStep(visitor, "failed", provider.name, ref, { via: "return" }, service);
+      if (write.alertKey) {
+        const key = write.alertKey;
+        const queued = await service((db) =>
+          queueEmail(db, { key, template: "payment-failed-alert", lang: "en", to: deps.alertTo ?? paymentAlertAddress() }),
+        );
+        if (queued) await dispatchAlert(key, deps);
+      }
+    } catch (error) {
+      console.error(`[payments] recording the failed return failed: ${codeOf(error)}`);
+    }
+  }
+  return target.path;
 }

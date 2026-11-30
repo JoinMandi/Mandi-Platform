@@ -91,7 +91,19 @@ function visitorIdOf(metadata: unknown): string | null {
   return typeof id === "string" && isVisitorId(id.toLowerCase()) ? id.toLowerCase() : null;
 }
 
-function lookupStatus(status: unknown): LookupStatus {
+/** Failed card attempts on Paystack's page, from the verify call's `log`. */
+function failedAttempts(log: unknown): number {
+  const errors = log && typeof log === "object" ? (log as Record<string, unknown>).errors : null;
+  return typeof errors === "number" && errors > 0 ? errors : 0;
+}
+
+/**
+ * Paystack's status, as the port's. A transaction she closed after a declined
+ * card can still read "abandoned"; its log counts the failed attempts, so it
+ * is a failure, not a close without trying.
+ */
+function lookupStatus(status: unknown, log: unknown): LookupStatus {
+  if (status === "abandoned" && failedAttempts(log) > 0) return "failed";
   switch (status) {
     case "success":
       return "success";
@@ -184,7 +196,7 @@ export class PaystackProvider implements PaymentProvider {
     const customer = (data.customer && typeof data.customer === "object" ? data.customer : {}) as Record<string, unknown>;
     return {
       reference,
-      status: data.domain === "test" ? lookupStatus(data.status) : "unknown",
+      status: data.domain === "test" ? lookupStatus(data.status, data.log) : "unknown",
       visitorId: visitorIdOf(data.metadata),
       email: str(customer.email, 254),
       amountCents: int(data.amount),

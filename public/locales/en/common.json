@@ -1105,6 +1105,7 @@
     "back": "Back to Mandi"
   },
   "joinPayment": {
+    "_status": "TP32 and TP33: Evelien's board 5 · Paying and joining, as written.",
     "wait": "One moment…",
     "emailLabel": "Your email",
     "emailHint": "Paystack sends your receipt here, and it becomes your Mandi account.",
@@ -1118,15 +1119,17 @@
     },
     "success": {
       "title": "Welcome to Mandi",
-      "body": "Your first payment of R{{amount}} went through.",
-      "receipt": "Paystack will email you a receipt.",
+      "body": "Your first payment of R{{amount}} went through. Paystack will email you a receipt.",
+      "glad": "We're so glad you're here.",
       "cta": "Create my account"
     },
     "failed": {
       "title": "The payment didn't go through",
       "body": "It happens, and it isn't your fault. Usually the bank just didn't approve it. Nothing was taken from your account.",
       "anotherCard": "Try another card",
-      "sameCard": "Try the same card again"
+      "sameCard": "Try the same card again",
+      "worthTryLead": "Worth a try:",
+      "worthTryBody": "check that your card is open for online payments, or use another card."
     },
     "confirming": {
       "title": "We're confirming your payment",

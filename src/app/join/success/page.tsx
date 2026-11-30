@@ -16,7 +16,7 @@ function referenceOf(search: Search): string | null {
 }
 
 /**
- * Paystack's callback. With PAYSTACK_POC_ENABLED on, this page only reads:
+ * After Paystack (via /api/payments/return). With PAYSTACK_POC_ENABLED on, this page only reads:
  * her journey (the webhook alone marks her paid) and Paystack's verify call
  * for the reference she came back with. Opening it directly marks nothing.
  */
@@ -33,16 +33,13 @@ export default async function SuccessPage({ searchParams }: { searchParams: Sear
   }
   if (back.view === "paywall") redirect("/join");
 
+  if (back.view === "success") return <PaymentSuccess amount={randsFromCents(back.amountCents)} />;
   return (
     <>
       <NavBar />
       <main className="min-h-screen bg-cream">
         <div className="max-w-md mx-auto px-6 py-12">
-          {back.view === "success" ? (
-            <PaymentSuccess amount={randsFromCents(back.amountCents)} />
-          ) : (
-            <PaymentConfirming />
-          )}
+          <PaymentConfirming />
         </div>
       </main>
     </>

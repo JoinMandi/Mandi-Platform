@@ -65,9 +65,16 @@ export interface CheckoutRequest {
   amountCents: number;
   /** Where the provider sends her back after paying (or failing). */
   callbackUrl: string;
-  /** Where she goes if she closes the provider's page without paying. */
+  /** Where she goes if she closes the provider's page: the same return route, with this attempt's reference. */
   cancelUrl: string;
 }
+
+/**
+ * Both ways back from checkout land here (the provider's callback, which adds
+ * `?reference=`, and its cancel action): the return route looks the attempt up
+ * and sends her on to the right screen.
+ */
+export const RETURN_PATH = "/api/payments/return";
 
 export function buildCheckout(input: {
   reference: string;
@@ -83,8 +90,8 @@ export function buildCheckout(input: {
     visitorId: input.visitorId.trim().toLowerCase(),
     group: input.group,
     amountCents: priceCentsFor(input.group),
-    callbackUrl: `${origin}/join/success`,
-    cancelUrl: `${origin}/join`,
+    callbackUrl: `${origin}${RETURN_PATH}`,
+    cancelUrl: `${origin}${RETURN_PATH}?reference=${encodeURIComponent(input.reference)}`,
   };
 }
 
@@ -197,5 +204,34 @@ export function returnView(input: {
       return "confirming";
     case null:
       return input.step === "payment_failed" ? "failed" : "paywall";
+  }
+}
+
+/**
+ * Where the return route sends her, and whether it records the failed attempt
+ * it just verified. A verified failure is recorded (payment_failed, never
+ * paid): Paystack sends no webhook for a declined first payment. Closing
+ * Paystack without trying goes back to the paywall.
+ */
+export function returnTarget(input: {
+  step: JourneyStep | null;
+  reference: string | null;
+  /** The verify result for her own attempt; null without one. */
+  lookup: LookupStatus | null;
+}): { path: string; recordFailure: boolean } {
+  const withRef = (path: string) =>
+    input.reference ? `${path}?reference=${encodeURIComponent(input.reference)}` : path;
+  if (hasPaid(input.step)) return { path: "/join/success", recordFailure: false };
+  switch (input.lookup) {
+    case "failed":
+      return { path: withRef("/join/failed"), recordFailure: true };
+    case "success":
+    case "pending":
+    case "unknown":
+      return { path: withRef("/join/success"), recordFailure: false };
+    case "abandoned":
+      return { path: "/join", recordFailure: false };
+    case null:
+      return { path: input.step === "payment_failed" ? "/join/failed" : "/join", recordFailure: false };
   }
 }

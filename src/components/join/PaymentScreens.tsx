@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -12,6 +13,11 @@ import { retryPayment, startPayment, type PaymentFormState } from "@/server/acti
  * screens back from Paystack (TP32 success, TP33 failed, and "confirming").
  * Presentation only: the server actions and pages decide. No card fields
  * anywhere: Paystack's own page takes the card.
+ *
+ * TP32 and TP33 follow Evelien's board "5 · Paying and joining": full screen
+ * on a phone, a centred column about 520 px wide on a computer, on the same
+ * background. English is the board's; Afrikaans is machine-drafted for the
+ * translator (public/locales/af, joinPayment._status).
  */
 
 const BUTTON = "block w-full text-center rounded-full bg-terra text-cream px-6 py-3 text-sm font-semibold disabled:opacity-60";
@@ -67,18 +73,33 @@ export function PaywallJoinForm() {
   );
 }
 
+/** The board's screen: full height on a phone, a ~520 px column on a computer. */
+function Screen({ className, children }: { className: string; children: React.ReactNode }) {
+  return (
+    <main className={`min-h-[100dvh] ${className}`}>
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[520px] flex-col px-6 pb-8 pt-10">
+        <Image src="/brand/mandi-v4-logo.png" alt="Mandi" width={586} height={261} priority className="h-auto w-[110px]" />
+        {children}
+      </div>
+    </main>
+  );
+}
+
 /** TP32: her first payment went through (the webhook said so). */
 export function PaymentSuccess({ amount }: { amount: string }) {
   const { t } = useTranslation("common");
   return (
-    <div className="text-center">
-      <h1 className="font-display text-3xl text-brown">{t("joinPayment.success.title")}</h1>
-      <p className="text-brown/70 text-sm mt-2">{t("joinPayment.success.body", { amount })}</p>
-      <p className="text-brown/70 text-sm mt-2">{t("joinPayment.success.receipt")}</p>
-      <Link href="/join/account" className={`${BUTTON} mt-6`}>
+    <Screen className="bg-[linear-gradient(170deg,#FFE58A,#FFC04D_45%,#FF934B)]">
+      <h1 className="mt-10 font-display text-[34px] leading-tight text-brown">{t("joinPayment.success.title")}</h1>
+      <p className="mt-3 text-base text-brown">{t("joinPayment.success.body", { amount })}</p>
+      <p className="mt-3 text-base font-semibold text-brown">{t("joinPayment.success.glad")}</p>
+      <Link
+        href="/join/account"
+        className="mt-auto block w-full rounded-full bg-cream px-6 py-3.5 text-center text-sm font-semibold text-brown shadow-warm"
+      >
         {t("joinPayment.success.cta")}
       </Link>
-    </div>
+    </Screen>
   );
 }
 
@@ -103,10 +124,14 @@ export function PaymentFailed({ reference }: { reference: string | null }) {
   const another = t("joinPayment.failed.anotherCard");
   const same = t("joinPayment.failed.sameCard");
   return (
-    <div className="text-center">
-      <h1 className="font-display text-2xl text-brown">{t("joinPayment.failed.title")}</h1>
-      <p className="text-brown/70 text-sm mt-2">{t("joinPayment.failed.body")}</p>
-      <div className="space-y-3 mt-6">
+    <Screen className="bg-cream">
+      <h1 className="mt-10 font-display text-[28px] leading-tight text-brown">{t("joinPayment.failed.title")}</h1>
+      <p className="mt-3 text-base text-brown/80">{t("joinPayment.failed.body")}</p>
+      <div className="mt-5 rounded-3xl border border-cream-deep bg-cream-soft p-5 text-sm text-brown">
+        <strong className="font-semibold">{t("joinPayment.failed.worthTryLead")}</strong>{" "}
+        {t("joinPayment.failed.worthTryBody")}
+      </div>
+      <div className="mt-auto space-y-3 pt-8">
         {reference ? (
           <>
             <RetryButton reference={reference} label={another} />
@@ -118,9 +143,9 @@ export function PaymentFailed({ reference }: { reference: string | null }) {
             <Link href="/join" className={BUTTON_2}>{same}</Link>
           </>
         )}
+        <p className="pt-2 text-center text-xs text-brown/60">{t("joinPayment.help")}</p>
       </div>
-      <p className="text-brown/60 text-xs mt-6">{t("joinPayment.help")}</p>
-    </div>
+    </Screen>
   );
 }
 

@@ -26,16 +26,7 @@ export default async function FailedPage({ searchParams }: { searchParams: { ref
   if (back.view === "confirming") redirect(`/join/success?reference=${encodeURIComponent(reference ?? "")}`);
   if (back.view === "paywall") redirect("/join");
 
-  return (
-    <>
-      <NavBar />
-      <main className="min-h-screen bg-cream">
-        <div className="max-w-md mx-auto px-6 py-12">
-          <PaymentFailed reference={reference} />
-        </div>
-      </main>
-    </>
-  );
+  return <PaymentFailed reference={reference} />;
 }
 
 function FailedOff() {

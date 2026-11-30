@@ -98,8 +98,12 @@ describe("startCheckout", () => {
       plan: "PLN_a",
       reference: `mandi-${VID}`,
       channels: ["card"],
-      callback_url: "https://staging.joinmandi.co.za/join/success",
-      metadata: { pilot_visitor_id: VID, price_group: "A", cancel_action: "https://staging.joinmandi.co.za/join" },
+      callback_url: "https://staging.joinmandi.co.za/api/payments/return",
+      metadata: {
+        pilot_visitor_id: VID,
+        price_group: "A",
+        cancel_action: `https://staging.joinmandi.co.za/api/payments/return?reference=mandi-${VID}`,
+      },
     });
   });
 
@@ -152,6 +156,20 @@ describe("lookup (verify)", () => {
     ];
     for (const [domain, status, want] of cases) {
       const fetchImpl = reply(200, { status: true, data: { domain, status } });
+      expect((await provider(fetchImpl).lookup("mandi-x")).status).toBe(want);
+    }
+  });
+});
+
+describe("lookup: closed after a declined card", () => {
+  it("abandoned with failed attempts in its log is a failure; with none, a close without trying", async () => {
+    const cases: [unknown, string][] = [
+      [{ attempts: 1, errors: 1 }, "failed"],
+      [{ attempts: 0, errors: 0 }, "abandoned"],
+      [null, "abandoned"],
+    ];
+    for (const [log, want] of cases) {
+      const fetchImpl = reply(200, { status: true, data: { domain: "test", status: "abandoned", log } });
       expect((await provider(fetchImpl).lookup("mandi-x")).status).toBe(want);
     }
   });

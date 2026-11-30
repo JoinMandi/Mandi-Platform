@@ -72,10 +72,10 @@ describe("retryCheckout", () => {
 });
 
 describe("paymentAlertAddress", () => {
-  it("is one plain address, or nothing", () => {
+  it("is PAYMENT_ALERT_TO when it is one plain address, otherwise dev@joinmandi.com", () => {
     expect(paymentAlertAddress(" busi@example.test ")).toBe("busi@example.test");
-    expect(paymentAlertAddress("Busi <busi@example.test>")).toBeNull();
-    expect(paymentAlertAddress("")).toBeNull();
-    expect(paymentAlertAddress(undefined)).toBeNull();
+    expect(paymentAlertAddress("Busi <busi@example.test>")).toBe("dev@joinmandi.com");
+    expect(paymentAlertAddress("")).toBe("dev@joinmandi.com");
+    expect(paymentAlertAddress(undefined)).toBe("dev@joinmandi.com");
   });
 });

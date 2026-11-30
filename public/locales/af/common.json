@@ -1052,6 +1052,7 @@
     "back": "Terug na Mandi"
   },
   "joinPayment": {
+    "_status": "MACHINE-DRAFTED: waiting for the translator (board 5 · Paying and joining).",
     "wait": "Net 'n oomblik…",
     "emailLabel": "Jou e-posadres",
     "emailHint": "Paystack stuur jou kwitansie hierheen, en dit word jou Mandi-rekening.",
@@ -1065,15 +1066,17 @@
     },
     "success": {
       "title": "Welkom by Mandi",
-      "body": "Jou eerste betaling van R{{amount}} het deurgegaan.",
-      "receipt": "Paystack sal vir jou 'n kwitansie e-pos.",
+      "body": "Jou eerste betaling van R{{amount}} het deurgegaan. Paystack sal vir jou 'n kwitansie e-pos.",
+      "glad": "Ons is so bly jy is hier.",
       "cta": "Skep my rekening"
     },
     "failed": {
       "title": "Die betaling het nie deurgegaan nie",
       "body": "Dit gebeur, en dit is nie jou skuld nie. Gewoonlik het die bank dit net nie goedgekeur nie. Niks is van jou rekening afgetrek nie.",
       "anotherCard": "Probeer 'n ander kaart",
-      "sameCard": "Probeer weer dieselfde kaart"
+      "sameCard": "Probeer weer dieselfde kaart",
+      "worthTryLead": "Die moeite werd om te probeer:",
+      "worthTryBody": "maak seker jou kaart is oop vir aanlyn betalings, of gebruik 'n ander kaart."
     },
     "confirming": {
       "title": "Ons bevestig jou betaling",

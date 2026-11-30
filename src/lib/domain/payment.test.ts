@@ -13,6 +13,7 @@ import {
   planFor,
   randsFromCents,
   readSummary,
+  returnTarget,
   returnView,
   stepForOutcome,
   stepsBeforeCheckout,
@@ -49,12 +50,12 @@ describe("plan and price by group", () => {
     expect(buildCheckout({ ...base, group: "B" }).amountCents).toBe(14_900);
   });
 
-  it("sends her back to /join/success, and to the paywall if she cancels", () => {
+  it("both ways back (callback and cancel) land on the return route; cancel carries the reference", () => {
     const c = buildCheckout({ reference: "mandi-x", email: "her@example.test", visitorId: VID.toUpperCase(), group: "A", origin: "https://s.example/" });
     expect(c).toMatchObject({
       visitorId: VID,
-      callbackUrl: "https://s.example/join/success",
-      cancelUrl: "https://s.example/join",
+      callbackUrl: "https://s.example/api/payments/return",
+      cancelUrl: "https://s.example/api/payments/return?reference=mandi-x",
     });
   });
 
@@ -153,5 +154,34 @@ describe("returnView", () => {
     expect(returnView({ step: "payment_failed", lookup: null })).toBe("failed");
     expect(returnView({ step: "paywall_seen", lookup: null })).toBe("paywall");
     expect(returnView({ step: null, lookup: null })).toBe("paywall");
+  });
+});
+
+describe("returnTarget (back from Paystack)", () => {
+  const ref = `mandi-${VID}`;
+
+  it("a verified failed attempt goes to the failed screen and is recorded", () => {
+    expect(returnTarget({ step: "paywall_seen", reference: ref, lookup: "failed" }))
+      .toEqual({ path: `/join/failed?reference=${ref}`, recordFailure: true });
+    expect(returnTarget({ step: "payment_failed", reference: ref, lookup: "failed" }).recordFailure).toBe(true);
+  });
+
+  it("never records anything once she has paid, and never records paid", () => {
+    for (const lookup of ["failed", "success", "abandoned", null] as const) {
+      expect(returnTarget({ step: "paid", reference: ref, lookup })).toEqual({ path: "/join/success", recordFailure: false });
+    }
+    expect(returnTarget({ step: "paywall_seen", reference: ref, lookup: "success" }))
+      .toEqual({ path: `/join/success?reference=${ref}`, recordFailure: false });
+  });
+
+  it("closed without trying: back to the paywall", () => {
+    expect(returnTarget({ step: "paywall_seen", reference: ref, lookup: "abandoned" })).toEqual({ path: "/join", recordFailure: false });
+  });
+
+  it("pending or unknown: confirming; no attempt to look up: by her journey", () => {
+    expect(returnTarget({ step: "paywall_seen", reference: ref, lookup: "pending" }).path).toBe(`/join/success?reference=${ref}`);
+    expect(returnTarget({ step: "paywall_seen", reference: ref, lookup: "unknown" }).path).toBe(`/join/success?reference=${ref}`);
+    expect(returnTarget({ step: "payment_failed", reference: null, lookup: null })).toEqual({ path: "/join/failed", recordFailure: false });
+    expect(returnTarget({ step: "paywall_seen", reference: null, lookup: null })).toEqual({ path: "/join", recordFailure: false });
   });
 });
