@@ -21,13 +21,35 @@ import { retryPayment, startPayment, type PaymentFormState } from "@/server/acti
  */
 
 const BUTTON = "block w-full text-center rounded-full bg-terra text-cream px-6 py-3 text-sm font-semibold disabled:opacity-60";
-const BUTTON_2 = "block w-full text-center rounded-full border border-brown/20 text-brown px-6 py-3 text-sm disabled:opacity-60";
 
-function Submit({ label, secondary = false }: { label: string; secondary?: boolean }) {
+/** Stage 1c's standard buttons, as on the board for TP32/TP33. Same height: the outline's 2 px border comes out of its padding. */
+const MAIN_BUTTON =
+  "block w-full text-center rounded-full bg-mandi-button px-8 py-4 text-base font-bold text-brown shadow-[0_8px_18px_rgba(244,123,76,0.35)] disabled:opacity-60 lg:w-auto lg:py-3.5";
+const OUTLINE_BUTTON =
+  "block w-full text-center rounded-full border-2 border-[#F7A267] bg-white px-8 py-3.5 text-base font-bold text-terra-dark disabled:opacity-60 lg:w-auto lg:py-3";
+
+const HELP_EMAIL = "hello@joinmandi.com";
+
+/** "Still stuck? hello@joinmandi.com", with the address as a mailto link. */
+function Help({ className }: { className: string }) {
+  const { t } = useTranslation("common");
+  const [before, after = ""] = t("joinPayment.help").split(HELP_EMAIL);
+  return (
+    <p className={className}>
+      {before}
+      <a href={`mailto:${HELP_EMAIL}`} className="text-terra underline underline-offset-2">
+        {HELP_EMAIL}
+      </a>
+      {after}
+    </p>
+  );
+}
+
+function Submit({ label, className }: { label: string; className: string }) {
   const { t } = useTranslation("common");
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={secondary ? BUTTON_2 : BUTTON}>
+    <button type="submit" disabled={pending} className={className}>
       {pending ? t("joinPayment.wait") : label}
     </button>
   );
@@ -67,7 +89,7 @@ export function PaywallJoinForm() {
       </p>
       <FormError state={state} />
       <div className="mt-4">
-        <Submit label={t("joinPayment.join")} />
+        <Submit label={t("joinPayment.join")} className={BUTTON} />
       </div>
     </form>
   );
@@ -104,7 +126,7 @@ export function PaymentSuccess({ amount }: { amount: string }) {
       <p className="mt-3 text-base font-semibold text-brown lg:mt-0 lg:text-[19px]">{t("joinPayment.success.glad")}</p>
       <Link
         href="/join/account"
-        className="mt-auto block w-full rounded-full bg-cream px-6 py-3.5 text-center text-sm font-semibold text-brown shadow-warm lg:mt-0 lg:w-auto lg:px-10"
+        className="mt-auto block w-full rounded-full bg-cream px-8 py-4 text-center text-base font-bold text-brown shadow-warm lg:mt-0 lg:w-auto lg:px-10 lg:py-3.5"
       >
         {t("joinPayment.success.cta")}
       </Link>
@@ -112,12 +134,12 @@ export function PaymentSuccess({ amount }: { amount: string }) {
   );
 }
 
-function RetryButton({ reference, label, secondary }: { reference: string; label: string; secondary?: boolean }) {
+function RetryButton({ reference, label, className }: { reference: string; label: string; className: string }) {
   const [state, action] = useFormState(retryPayment, {});
   return (
     <form action={action}>
       <input type="hidden" name="reference" value={reference} />
-      <Submit label={label} secondary={secondary} />
+      <Submit label={label} className={className} />
       <FormError state={state} />
     </form>
   );
@@ -137,7 +159,7 @@ export function PaymentFailed({ reference }: { reference: string | null }) {
       {/* Computer (lg): a 440 px gradient panel on the left, as on /language. */}
       <div className="lg:w-[440px] lg:flex-shrink-0 lg:bg-mandi-split lg:px-11 lg:py-10">
         <Logo />
-        <h1 className="mt-10 font-display text-[28px] leading-tight text-brown lg:text-[38px] lg:font-bold">
+        <h1 className="mt-10 font-display text-[28px] font-bold leading-tight text-brown lg:text-[38px]">
           {t("joinPayment.failed.title")}
         </h1>
       </div>
@@ -151,17 +173,17 @@ export function PaymentFailed({ reference }: { reference: string | null }) {
           <div className="space-y-3 lg:flex lg:items-start lg:gap-3 lg:space-y-0">
             {reference ? (
               <>
-                <RetryButton reference={reference} label={another} />
-                <RetryButton reference={reference} label={same} secondary />
+                <RetryButton reference={reference} label={another} className={MAIN_BUTTON} />
+                <RetryButton reference={reference} label={same} className={OUTLINE_BUTTON} />
               </>
             ) : (
               <>
-                <Link href="/join" className={`${BUTTON} lg:w-auto`}>{another}</Link>
-                <Link href="/join" className={`${BUTTON_2} lg:w-auto`}>{same}</Link>
+                <Link href="/join" className={MAIN_BUTTON}>{another}</Link>
+                <Link href="/join" className={OUTLINE_BUTTON}>{same}</Link>
               </>
             )}
           </div>
-          <p className="pt-2 text-center text-xs text-brown/60 lg:pt-0 lg:text-left lg:text-sm">{t("joinPayment.help")}</p>
+          <Help className="pt-2 text-center text-xs text-brown/60 lg:pt-0 lg:text-left lg:text-sm" />
         </div>
       </div>
     </Screen>
