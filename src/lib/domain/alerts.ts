@@ -19,3 +19,9 @@ export function paymentReceivedText(pilotId: string): string {
   if (!isPilotId(pilotId)) throw new Error("not a pilot ID");
   return `Payment received, ${pilotId}`;
 }
+
+/** "New member to match with a doctor, P-0001". Refuses anything that is not a pilot ID. */
+export function matchingNeededText(pilotId: string): string {
+  if (!isPilotId(pilotId)) throw new Error("not a pilot ID");
+  return `New member to match with a doctor, ${pilotId}`;
+}

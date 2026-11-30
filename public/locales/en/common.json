@@ -1152,7 +1152,7 @@
       "sesOff": "Email sending is switched off.",
       "sesFailed": "That didn't send: {{reason}}.",
       "alertTitle": "Team alert",
-      "alertIntro": "Posts the test alert \"Payment received, P-0001\" to #pilot-alerts through Make. A test ID only. Off unless MAKE_ALERTS_POC_ENABLED is true.",
+      "alertIntro": "Posts the test alert \"New member to match with a doctor, P-0001\" to #pilot-alerts through Make. A test ID only. Off unless MAKE_ALERTS_POC_ENABLED is true.",
       "alertSend": "Post test alert",
       "alertSent": "Posted. Check #pilot-alerts.",
       "alertOff": "Team alerts are switched off.",
