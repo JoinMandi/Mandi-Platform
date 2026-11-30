@@ -141,12 +141,12 @@ describe("Stage 2c: fields, layout and headers", () => {
     const sent = mailer.send.mock.calls[0][0];
     expect(sent).toMatchObject({
       to: "her@x.co",
-      fromName: "Hermi at Mandi",
+      fromName: "Mandi",
       replyTo: "hello@joinmandi.com",
       subject: "Meet your Mandi doctor, Dr Naidoo",
     });
     expect(sent.html).toContain("<!DOCTYPE html>");
-    expect(sent.text).toContain("I'm Hermi from Mandi. I've matched you with Dr Priya Naidoo");
+    expect(sent.text).toContain("We've matched you with Dr Priya Naidoo");
     expect(sent.headers).toEqual([
       {
         name: "List-Unsubscribe",

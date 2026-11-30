@@ -1021,7 +1021,7 @@
       "emailStatusValue": {
         "written": "Soos geskryf",
         "machine-drafted": "Masjien-opgestel, wag vir die vertaler",
-        "english-only": "Net Engels (Hermi skryf dit)",
+        "english-only": "Net Engels",
         "fallback": "Val terug op Engels"
       },
       "emailTemplate": {

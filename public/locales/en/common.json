@@ -1038,7 +1038,7 @@
       "emailStatusValue": {
         "written": "As written",
         "machine-drafted": "Machine-drafted, waiting for the translator",
-        "english-only": "English only (Hermi writes it)",
+        "english-only": "English only",
         "fallback": "Falls back to English"
       },
       "emailTemplate": {

@@ -57,8 +57,7 @@ data "aws_iam_policy_document" "instance" {
 
   # SES v2 SendEmail as hello@joinmandi.com only. ses:FromAddress is the bare
   # address (the display name has its own key, ses:FromDisplayName, left open),
-  # so it matches every template's sender: "Mandi", "Hermi at Mandi" and
-  # "Evelien, Hermi and Busi at Mandi", all <hello@joinmandi.com>. SES authorises the
+  # so it matches every email's sender, "Mandi <hello@joinmandi.com>". SES authorises the
   # identities (sender, and recipients while in the sandbox) and the
   # configuration set (joinmandi.com's default, my-first-configuration-set).
   statement {
