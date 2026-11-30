@@ -508,13 +508,13 @@
     "safety": {
       "selfHarm": {
         "title": "What you shared takes courage.",
-        "body": "You are not alone in this — and you do not have to face it alone. Please reach out. The South African Depression and Anxiety Group is available 24/7.",
+        "body": "You are not alone in this, and you do not have to face it alone. Please reach out. The South African Depression and Anxiety Group is available 24/7.",
         "sadag": "SADAG Helpline: 0800 567 567",
         "sadagLink": "tel:0800567567"
       },
       "colleen": {
         "title": "Specialist-led care recommended.",
-        "body": "Given your medical history, your roadmap prioritises connecting you with a specialist who can manage your hormonal health alongside your existing conditions. General HRT guidance is secondary here — your safety comes first."
+        "body": "Given your medical history, your roadmap prioritises connecting you with a specialist who can manage your hormonal health alongside your existing conditions. General HRT guidance is secondary here: your safety comes first."
       }
     },
     "steps": {
