@@ -747,8 +747,19 @@
         "expired": "That took a little too long, so please start again.",
         "weakPassword": "Your password needs at least 12 characters, with a capital letter, a small letter and a number.",
         "passwordMismatch": "The two passwords don't match yet.",
-        "unavailable": "We couldn't sign you in just now. Please try again in a moment."
-      }
+        "unavailable": "We couldn't sign you in just now. Please try again in a moment.",
+        "email": "Please check your email address.",
+        "link": "That link has expired or has already been used. Please ask for a new one."
+      },
+      "forgotLink": "Forgot your password?",
+      "forgotTitle": "Forgot your password?",
+      "forgotSend": "Send me a link",
+      "forgotSentBody": "If there's a Mandi account for that email, we've sent it a link to choose a new password. It works once, for one hour. It can take a minute to arrive.",
+      "forgotSave": "Save my new password",
+      "forgotDone": "Your new password is saved. Please sign in.",
+      "resetTitle": "Choose a new password",
+      "resetBody": "At least 12 characters, with a capital letter, a small letter and a number.",
+      "forgotAgain": "Send me a new link"
     }
   },
   "about": {
@@ -1125,6 +1136,8 @@
       "wording": "Wording version",
       "language": "Language",
       "hasVisitor": "Has visitor",
+      "hasUser": "Account",
+      "channels": "Channels",
       "time": "Time",
       "source": "Source",
       "status": "Status",
@@ -1231,7 +1244,7 @@
     "back": "Back to my results"
   },
   "join": {
-    "_status": "Evelien's v4 boards, Stage 4, as written.",
+    "_status": "Evelien's v4 boards, Stage 4 and Stage 5, as written. Meet Hermi and the sign-in pages are not drawn: their copy is ours.",
     "language": {
       "title": "Which language shall we continue in?",
       "sub": "From here on, Mandi is in English or Afrikaans for now.",
@@ -1301,6 +1314,89 @@
       "download": "Download my summary",
       "bodyComputer": "What you already have is still yours, here on this computer.",
       "bodyPhone": "What you already have is still yours, here on this phone."
+    },
+    "step": "{{n}} of 3",
+    "back": "Back",
+    "wait": "One moment...",
+    "account": {
+      "title": "Your Mandi account",
+      "lineComputer": "Your blanket from this computer moves into your account, so it's safe on any device.",
+      "linePhone": "Your blanket from this phone moves into your account, so it's safe on any device.",
+      "email": "Email",
+      "password": "Password",
+      "tick": "Save my answers and results in my account. I can delete it any time.",
+      "submit": "Create my account",
+      "signIn": "Sign in instead",
+      "error": {
+        "email": "Please check your email address.",
+        "weakPassword": "Your password needs at least 12 characters, with a capital letter, a small letter and a number.",
+        "tick": "Please tick the box so we can keep your answers in your account.",
+        "exists": "There's already a Mandi account with this email.",
+        "notPaid": "We can't see your payment yet. Please try again in a minute.",
+        "tooMany": "Too many tries. Please wait 15 minutes and try again.",
+        "unavailable": "We couldn't create your account just now. Please try again in a moment."
+      }
+    },
+    "whatMatters": {
+      "title": "What's most important to you right now?",
+      "line": "We'll take you there first. Everything else is waiting for you too.",
+      "doctorTitle": "See a doctor",
+      "doctorLine": "Be matched with a Mandi doctor and book a first appointment.",
+      "diaryTitle": "Start my daily diary",
+      "diaryLine": "A few seconds a day to see what changes.",
+      "learnTitle": "Learn: Menopause 101",
+      "learnLine": "A short course in plain words, at your own pace.",
+      "submit": "Take me there",
+      "error": "Please choose one."
+    },
+    "followUp": {
+      "title": "May we check in with you?",
+      "body": "Just before your six-week follow-up and again at four months, we'll ask you to answer the questions again. Then you, and we, can see what changed.",
+      "tickCheckIns": "Yes, Mandi may contact me about my check-ins if I don't answer.",
+      "phone": "Cellphone (optional)",
+      "phonePlaceholder": "082 000 0000",
+      "tickWhatsApp": "You may WhatsApp me",
+      "whatsappNote": "We never send health information by WhatsApp or text.",
+      "submit": "Continue",
+      "error": {
+        "phone": "That doesn't look like a cellphone number. Please check it.",
+        "whatsappPhone": "Please add your cellphone so we can WhatsApp you.",
+        "unavailable": "We couldn't save that just now. Please try again in a moment."
+      }
+    },
+    "share": {
+      "title": "Share your summary with your doctor",
+      "line": "So your doctor knows your story before you talk.",
+      "whatLead": "What they see.",
+      "whatRest": "Your MenoScore, your three hardest areas, all your answers, your last 30 days of diary and what you tell us before the appointment.",
+      "whoLead": "Who.",
+      "whoRest": "Only the doctor we match you with. They keep a copy in their practice records.",
+      "changeLead": "If you change doctor.",
+      "changeRest": "We'll ask you again before anything is shared with your new doctor.",
+      "choiceLead": "Your choice.",
+      "choiceRest": "Withdraw any time in My privacy.",
+      "tick": "I agree that Mandi shares my summary with my Mandi doctor.",
+      "submit": "Find my doctor",
+      "error": {
+        "tick": "Please tick the box so your doctor can see your summary.",
+        "unavailable": "We couldn't save that just now. Please try again in a moment."
+      }
+    },
+    "nextMonths": {
+      "title": "Your next four months",
+      "step1Lead": "Within 48 hours.",
+      "step1Rest": "We match you with a Mandi doctor who speaks your language.",
+      "step2Lead": "An email from Mandi",
+      "step2Rest": "with your doctor's name, photo and a calendar to pick a time.",
+      "step3Lead": "Questions",
+      "step3Rest": "about your medical history, medicines and supplements, family history and medical aid, so your doctor is ready.",
+      "step4Lead": "Your first appointment.",
+      "step4Rest": "30 minutes, online. Appointments start 5 January.",
+      "step5Lead": "Six weeks later.",
+      "step5Rest": "A shorter follow-up at a lower fee, and your blanket again.",
+      "step6Lead": "Four months after your first appointment.",
+      "step6Rest": "See how far you've come.",
+      "submit": "Go to my home"
     }
   },
   "pdf": {
@@ -1379,5 +1475,17 @@
     "answersTitle": "What I shared",
     "guidanceEyebrow": "Guidance",
     "footer": "Mandi is not a diagnosis or a substitute for medical care. If you are in danger, call 112. SADAG: 0800 567 567."
+  },
+  "helpHermi": {
+    "_status": "Ours, not drawn on the boards (Stage 5).",
+    "title": "Meet Hermi, your person at Mandi",
+    "line": "A real person who knows you.",
+    "name": "Hermi King · Co-founder, Mandi",
+    "body": "Message Hermi on WhatsApp about booking, your medical aid or what happens next.",
+    "notDoctor": "Hermi is not a doctor. Questions about your health, symptoms or treatment go to your doctor, who knows your story.",
+    "hours": "Weekdays 08:00 to 18:00. Hermi replies within one working day.",
+    "submit": "Say hello on WhatsApp",
+    "later": "Maybe later. I'll find Hermi under Help.",
+    "firstMessage": "Hello Hermi, I've just joined Mandi."
   }
 }

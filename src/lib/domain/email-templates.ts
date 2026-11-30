@@ -48,6 +48,7 @@ export const EMAIL_TEMPLATES = [
   "checkin-4month",
   "thank-you",
   "payment-failed-alert",
+  "password-reset",
 ] as const;
 export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number];
 
@@ -72,6 +73,7 @@ export const TEMPLATE_ROWS: Readonly<Record<EmailTemplate, string>> = {
   "checkin-4month": "TP58",
   "thank-you": "TP61",
   "payment-failed-alert": "Stage 3b",
+  "password-reset": "Stage 5",
 };
 
 type Written = "en" | "af";
@@ -86,6 +88,7 @@ const AF_DRAFTED = new Set<EmailTemplate>([
   "checkin-6week",
   "checkin-4month",
   "thank-you",
+  "password-reset",
 ]);
 
 const ENGLISH_ONLY = new Set<EmailTemplate>(["meet-doctor", "payment-failed-alert"]);
@@ -100,7 +103,8 @@ export const TEMPLATE_FIELDS: Readonly<Record<EmailTemplate, Readonly<Record<str
   "ses-test": {},
   "blanket-kept": {},
   results: { joinUrl: req("url") },
-  welcome: { hermiWhatsApp: req("phone"), confirmUrl: req("url") },
+    // Hermi's card shows only when WHATSAPP_NUMBER is set (never a placeholder).
+  welcome: { hermiWhatsApp: opt("phone"), confirmUrl: req("url") },
   "meet-doctor": {
     doctorName: req("name"),
     doctorFullName: req("name"),
@@ -132,6 +136,8 @@ export const TEMPLATE_FIELDS: Readonly<Record<EmailTemplate, Readonly<Record<str
   "thank-you": { findingsMonth: req("month"), feedbackUrl: req("url") },
   // To Busi only. No fields: nothing about her (no email, no reference) goes in it.
   "payment-failed-alert": {},
+  // Forgot password (Stage 5): Mandi's own signed, single-use link.
+  "password-reset": { resetUrl: req("url") },
 };
 
 /**
@@ -175,6 +181,7 @@ export function sampleParams(template: EmailTemplate, origin: string): EmailPara
     },
     "thank-you": { findingsMonth: "2027-05", feedbackUrl: `${o}/check-in/questions` },
     "payment-failed-alert": {},
+    "password-reset": { resetUrl: `${o}/signin/reset?token=SampleToken123` },
   };
   return samples[template];
 }
@@ -538,6 +545,33 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
       footer: { links: ["privacy"] },
     },
   },
+
+  // Stage 5 · forgot password, to members and staff. Not drawn on a board.
+  "password-reset": {
+    en: {
+      subject: "Choose a new Mandi password",
+      preheader: "The link works for one hour.",
+      blocks: [
+        h("Choose a new password"),
+        p("Someone asked to reset the password for your Mandi account. If it was you, choose a new one here. The link works once, for one hour."),
+        btn("Choose my new password", "{resetUrl}"),
+        small("Didn't ask for this? You can ignore this email. Your password stays the same."),
+      ],
+      footer: { lead: "Questions? Just reply.", links: ["privacy"] },
+    },
+    // MACHINE-DRAFTED: for the translator.
+    af: {
+      subject: "Kies 'n nuwe Mandi-wagwoord",
+      preheader: "Die skakel werk vir een uur.",
+      blocks: [
+        h("Kies 'n nuwe wagwoord"),
+        p("Iemand het gevra om die wagwoord vir jou Mandi-rekening te herstel. As dit jy was, kies hier 'n nuwe een. Die skakel werk een keer, vir een uur."),
+        btn("Kies my nuwe wagwoord", "{resetUrl}"),
+        small("Het jy nie hiervoor gevra nie? Dan kan jy hierdie e-pos ignoreer. Jou wagwoord bly dieselfde."),
+      ],
+      footer: { lead: "Vrae? Antwoord sommer op hierdie e-pos.", links: ["privacy"] },
+    },
+  },
 };
 
 // ── Rendering ─────────────────────────────────────────────────────
@@ -621,6 +655,25 @@ function fillBlock(b: Block, v: Record<string, string>): Block {
   }
 }
 
+/** Every {placeholder} a block uses. */
+function placeholders(b: Block): string[] {
+  const texts: string[] = [];
+  const walk = (x: Block) => {
+    if (x.kind === "heading" || x.kind === "p") texts.push(x.text);
+    else if (x.kind === "steps") texts.push(...x.items);
+    else if (x.kind === "button") texts.push(x.label, x.href);
+    else if (x.kind === "card") x.blocks.forEach(walk);
+  };
+  walk(b);
+  return texts.flatMap((t) => (t.match(/\{[A-Za-z]+\}/g) ?? []).map((m) => m.slice(1, -1)));
+}
+
+/** A block that needs an optional field she doesn't have (Hermi's card without a number) is left out. */
+function needsMissing(b: Block, template: EmailTemplate, fields: EmailParams): boolean {
+  const spec = TEMPLATE_FIELDS[template];
+  return placeholders(b).some((name) => spec[name]?.required === false && !fields[name]);
+}
+
 /**
  * Renders one email. Throws `EmailParamsError` if the fields are not exactly
  * what the template allows; the error names fields, never values.
@@ -645,7 +698,7 @@ export function renderEmail(
     preheader: fill(copy.preheader, v),
     banner: { label: copy.banner?.label, variant: copy.banner?.variant ?? "warm" },
     logo: { src: `${origin}/brand/mandi-v4-logo.png`, alt: "Mandi" },
-    blocks: copy.blocks.map((b) => fillBlock(b, v)),
+    blocks: copy.blocks.filter((b) => !needsMissing(b, template, fields)).map((b) => fillBlock(b, v)),
     footer: {
       lead: copy.footer.lead ? fill(copy.footer.lead, v) : undefined,
       links,

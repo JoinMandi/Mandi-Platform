@@ -1,26 +1,23 @@
-import Link from "next/link";
-import NavBar from "@/components/NavBar";
+import { redirect } from "next/navigation";
+import { AccountScreen } from "@/components/join/JoiningScreens";
+import { hasPaid } from "@/lib/domain/payment";
+import { nativeSigninOn } from "@/lib/domain/signin";
+import { getSessionUser } from "@/server/auth";
+import { currentJourneyStep } from "@/server/journey-events";
+import { paidEmailFor } from "@/server/payments";
+import { currentVisitor } from "@/server/visitor";
 
-export default function AccountPage() {
-  return (
-    <>
-      <NavBar />
-      <main className="min-h-screen bg-cream">
-        <div className="max-w-md mx-auto px-6 py-12">
-          <p className="text-brown/60 text-sm">1 of 3</p>
-          <h1 className="font-display text-2xl text-brown">Your Mandi account</h1>
-          <p className="text-brown/70 text-sm mt-1">
-            Your blanket from this device moves into your account, so it&rsquo;s safe on any device.
-          </p>
-          <div className="mt-5 space-y-3">
-            <input className="w-full rounded-2xl border border-brown/20 bg-cream-soft px-4 py-3 text-sm text-brown" placeholder="Email" />
-            <input className="w-full rounded-2xl border border-brown/20 bg-cream-soft px-4 py-3 text-sm text-brown" placeholder="Password" type="password" />
-          </div>
-          <Link href="/join/what-matters" className="block text-center mt-5 rounded-full bg-terra text-cream px-6 py-3 text-sm">
-            Create my account
-          </Link>
-        </div>
-      </main>
-    </>
-  );
+export const dynamic = "force-dynamic";
+
+/**
+ * TP21, step 1 of 3: her Mandi account, after she has paid. Her email is the
+ * one she gave Paystack, read back by her payment's reference (never stored).
+ */
+export default async function AccountPage() {
+  if (!nativeSigninOn(process.env.NATIVE_SIGNIN_ENABLED)) redirect("/auth/signup");
+  if (await getSessionUser()) redirect("/join/what-matters");
+  const visitor = await currentVisitor();
+  if (!visitor || !hasPaid(await currentJourneyStep(visitor.visitor_id))) redirect("/join");
+  const email = (await paidEmailFor(visitor)) ?? "";
+  return <AccountScreen email={email} />;
 }

@@ -7,6 +7,8 @@ import { Actions, MAIN_BUTTON, Split, WHITE_CARD } from "@/components/v4/kit";
 import {
   chooseNewPassword,
   finishAppSetup,
+  requestPasswordReset,
+  resetPassword,
   signInWithPassword,
   submitSigninCode,
   type SigninFormState,
@@ -55,13 +57,18 @@ function ErrorMessage({ state }: { state: SigninFormState }) {
   );
 }
 
-export function PasswordForm({ next }: { next: string }) {
+export function PasswordForm({ next, resetDone = false }: { next: string; resetDone?: boolean }) {
   const { t } = useTranslation("common");
   const [state, action] = useFormState(signInWithPassword, {});
   return (
     <Split title={t("auth.native.title")} line={t("auth.native.subtitle")} rightClassName={RIGHT}>
       <form action={action} className={FORM} noValidate>
         <input type="hidden" name="next" value={next} />
+        {resetDone && !state.error && (
+          <p role="status" className="rounded-[14px] bg-blush px-4 py-3 text-sm text-brown">
+            {t("auth.native.forgotDone")}
+          </p>
+        )}
         <div>
           <label htmlFor="email" className={LABEL}>
             {t("auth.native.email")}
@@ -87,6 +94,12 @@ export function PasswordForm({ next }: { next: string }) {
             required
             className={FIELD}
           />
+          <Link
+            href="/signin/forgot"
+            className="mt-2 inline-block text-sm font-semibold text-terra underline-offset-2 hover:underline"
+          >
+            {t("auth.native.forgotLink")}
+          </Link>
         </div>
         <ErrorMessage state={state} />
         <Submit label={t("auth.native.submit")} />
@@ -212,6 +225,74 @@ export function NewPasswordForm() {
         <ErrorMessage state={state} />
         <Submit label={t("auth.native.newPasswordSubmit")} />
       </form>
+    </Split>
+  );
+}
+
+/**
+ * Forgot password: the A split. Her email and "Send me a link"; Mandi emails
+ * her a signed link in her language. Nothing says whether the account exists.
+ */
+export function ForgotPasswordForm() {
+  const { t } = useTranslation("common");
+  const [state, action] = useFormState(requestPasswordReset, {});
+  return (
+    <Split title={t("auth.native.forgotTitle")} rightClassName={RIGHT}>
+      {state.sent ? (
+        <p role="status" className="rounded-[14px] bg-blush px-4 py-3 text-[15px] text-brown">
+          {t("auth.native.forgotSentBody")}
+        </p>
+      ) : (
+        <form action={action} className={FORM} noValidate>
+          <div>
+            <label htmlFor="email" className={LABEL}>
+              {t("auth.native.email")}
+            </label>
+            <input id="email" name="email" type="email" autoComplete="username" required className={FIELD} />
+          </div>
+          <ErrorMessage state={state} />
+          <Submit label={t("auth.native.forgotSend")} />
+        </form>
+      )}
+    </Split>
+  );
+}
+
+/** From the emailed link: her new password. A link that's old or used says so, with a way to ask again. */
+export function ResetPasswordForm({ token }: { token: string | null }) {
+  const { t } = useTranslation("common");
+  const [state, action] = useFormState(resetPassword, {});
+  const dead = !token || state.error === "link";
+  return (
+    <Split title={t("auth.native.resetTitle")} line={t("auth.native.resetBody")} rightClassName={RIGHT}>
+      {dead ? (
+        <div role="alert" className="flex flex-col gap-4">
+          <p className="rounded-[14px] bg-blush px-4 py-3 text-[15px] text-brown">{t("auth.native.error.link")}</p>
+          <Actions>
+            <Link href="/signin/forgot" className={MAIN_BUTTON}>
+              {t("auth.native.forgotAgain")}
+            </Link>
+          </Actions>
+        </div>
+      ) : (
+        <form action={action} className={FORM} noValidate>
+          <input type="hidden" name="token" value={token} />
+          <div>
+            <label htmlFor="password" className={LABEL}>
+              {t("auth.native.newPassword")}
+            </label>https://github.com/JoinMandi/Mandi-Platform/pull/48/conflict?name=src%252Fcomponents%252Fsignin%252FSigninForms.tsx&ancestor_oid=8ba4a8c3e029258e480c5ba2d36cb9997671d91d&base_oid=5d1bc8c8267dacbf4854bc8ae245c4cdb003436e&head_oid=16cb41e0ce5f8a9fe49df8f34871c55147c340b1
+            <input id="password" name="password" type="password" autoComplete="new-password" minLength={12} required className={FIELD} />
+          </div>
+          <div>
+            <label htmlFor="confirm" className={LABEL}>
+              {t("auth.native.confirmPassword")}
+            </label>
+            <input id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={12} required className={FIELD} />
+          </div>
+          <ErrorMessage state={state} />
+          <Submit label={t("auth.native.forgotSave")} />
+        </form>
+      )}
     </Split>
   );
 }

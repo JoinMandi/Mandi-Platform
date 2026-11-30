@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { Db } from "@/server/db/pool";
 import { one, run } from "@/server/db/sql";
 import type { ConsentCode } from "@/lib/domain/consent";
+import type { ContactChannel } from "@/lib/domain/joining";
 
 export type NewConsentRecord = {
   consent_code: ConsentCode;
@@ -13,6 +14,8 @@ export type NewConsentRecord = {
   user_id: string | null;
   run_id: string | null;
   visitor_id: string | null;
+  /** C5 only. */
+  channels?: ContactChannel[] | null;
 };
 
 /**
@@ -29,8 +32,8 @@ export async function insertConsentRecord(
     db,
     `insert into care.consent_records
        (id, consent_code, action, wording_version, wording_hash, language_code,
-        user_id, run_id, visitor_id)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+        user_id, run_id, visitor_id, channels)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
     [
       id,
       record.consent_code,
@@ -41,6 +44,7 @@ export async function insertConsentRecord(
       record.user_id,
       record.run_id,
       record.visitor_id,
+      record.channels ?? null,
     ],
   );
   return id;

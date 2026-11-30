@@ -230,6 +230,29 @@ describe("the board's copy", () => {
     expect(e.text).toContain("Confirm my email and go to my Mandi: https://staging.joinmandi.co.za/my-journey");
   });
 
+  it("password-reset carries Mandi's own link, in English or Afrikaans", () => {
+    const resetUrl = `${origin}/signin/reset?token=AbcDef123456`;
+    const en = renderEmail("password-reset", "en", { resetUrl }, ctx);
+    expect(en.fromName).toBe("Mandi");
+    expect(en.subject).toBe("Choose a new Mandi password");
+    expect(en.text).toContain(`Choose my new password: ${resetUrl}`);
+    expect(en.text).toContain("The link works once, for one hour.");
+    const af = renderEmail("password-reset", "af", { resetUrl }, ctx);
+    expect(af.subject).toBe("Kies 'n nuwe Mandi-wagwoord");
+    expect(af.status).toBe("machine-drafted");
+    expect(renderEmail("password-reset", "zu", { resetUrl }, ctx).subject).toBe(en.subject);
+    expect(() => renderEmail("password-reset", "en", { resetUrl: "https://evil.example/reset" }, ctx)).toThrow(/resetUrl/);
+  });
+
+  it("welcome leaves Hermi's card out, with no placeholder, when there is no WhatsApp number", () => {
+    for (const lang of ["en", "af"]) {
+      const e = renderEmail("welcome", lang, { confirmUrl: `${origin}/join/confirm-email?token=abcdefgh1234` }, ctx);
+      expect(e.text).not.toMatch(/Hermi|WhatsApp|\{hermiWhatsApp\}|\+27 00/);
+      expect(e.html).not.toMatch(/Hermi|WhatsApp/);
+      expect(e.text).toContain("https://staging.joinmandi.co.za/join/confirm-email?token=abcdefgh1234");
+    }
+  });
+
   it("meet your doctor (TP37) fills Dr [Name], [town], the fee range and the intro", () => {
     const e = renderEmail(
       "meet-doctor",

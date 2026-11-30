@@ -11,6 +11,13 @@ const h = vi.hoisted(() => ({
   answerNewPassword: vi.fn(),
   associateTotp: vi.fn(),
   verifyTotpAndFinish: vi.fn(),
+  setMemberPassword: vi.fn(),
+  confirmMemberEmail: vi.fn(async (_sub: string) => {}),
+  findUserByEmail: vi.fn(),
+  markResetLinkUsed: vi.fn(),
+  queueEmail: vi.fn(async (_db: unknown, _args: Record<string, unknown>) => true),
+  dispatchEmails: vi.fn(async (_opts: { key: string }) => ({})),
+  steps: [] as string[],
   startUserSession: vi.fn(async (_input: { sub: string; email: string | null; amr: string[] }) => {}),
 }));
 
@@ -41,13 +48,39 @@ vi.mock("@/server/auth/cognito-native", () => ({
   answerNewPassword: h.answerNewPassword,
   associateTotp: h.associateTotp,
   verifyTotpAndFinish: h.verifyTotpAndFinish,
+  setMemberPassword: h.setMemberPassword,
+  confirmMemberEmail: h.confirmMemberEmail,
   cognitoErrorName: (e: unknown) => (e instanceof Error ? e.name : "UnknownError"),
 }));
 
+vi.mock("@/server/db/withUser", () => ({
+  withService: async (fn: (db: unknown) => unknown) => {
+    h.steps.push("begin");
+    try {
+      const out = await fn({});
+      h.steps.push("commit");
+      return out;
+    } catch (error) {
+      h.steps.push("rollback");
+      throw error;
+    }
+  },
+}));
+vi.mock("@/server/data/users", () => ({ findUserByEmail: h.findUserByEmail }));
+vi.mock("@/server/data/password-resets", () => ({ markResetLinkUsed: h.markResetLinkUsed }));
+vi.mock("@/server/email", () => ({
+  queueEmail: h.queueEmail,
+  dispatchEmails: h.dispatchEmails,
+  emailContext: () => ({ origin: "https://staging.joinmandi.co.za" }),
+}));
+
 import { resetAttempts } from "@/server/auth/attempts";
+import { passwordResetToken, readPasswordResetToken } from "@/server/auth/password-reset-link";
 import {
   chooseNewPassword,
   finishAppSetup,
+  requestPasswordReset,
+  resetPassword,
   signInWithPassword,
   submitSigninCode,
 } from "./signin";
@@ -82,6 +115,11 @@ const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
 beforeEach(() => {
   vi.stubEnv("NATIVE_SIGNIN_ENABLED", "true");
+  vi.stubEnv("SESSION_SECRET", "s".repeat(40));
+  h.steps = [];
+  h.queueEmail.mockClear();
+  h.dispatchEmails.mockClear();
+  h.confirmMemberEmail.mockClear();
   resetAttempts();
   h.pending = null;
   h.forwardedFor = "41.0.0.1";
@@ -91,6 +129,9 @@ beforeEach(() => {
     h.answerNewPassword,
     h.associateTotp,
     h.verifyTotpAndFinish,
+    h.setMemberPassword,
+    h.findUserByEmail,
+    h.markResetLinkUsed,
     h.startUserSession,
   ]) {
     fn.mockReset();
@@ -109,8 +150,8 @@ function expectNoSecretsLeaked(...results: unknown[]) {
 }
 
 describe("flag", () => {
-  it.each([undefined, "false", "1"])("does nothing when NATIVE_SIGNIN_ENABLED is %s", async (flag) => {
-    vi.stubEnv("NATIVE_SIGNIN_ENABLED", flag as string);
+  it("does nothing when NATIVE_SIGNIN_ENABLED is false", async () => {
+    vi.stubEnv("NATIVE_SIGNIN_ENABLED", "false");
     expect(await password()).toEqual({ state: { error: "unavailable" } });
     expect(h.startPasswordSignIn).not.toHaveBeenCalled();
   });
@@ -351,5 +392,69 @@ describe("without an MFA challenge", () => {
     h.startPasswordSignIn.mockResolvedValue({ tokens: { idToken: "id.jwt", expiresIn: 3600 } });
     expect(await password()).toEqual({ redirect: "/admin" });
     expect(h.startUserSession).toHaveBeenCalledWith(expect.objectContaining({ amr: ["PASSWORD"] }));
+  });
+});
+
+describe("forgot password (Stage 5): Mandi's own reset link", () => {
+  const SUB = "0f1e2d3c-4b5a-4968-8776-655443322110";
+  const reset = (fields: Record<string, string>) => run(resetPassword({}, form(fields)));
+  const good = () => ({ token: passwordResetToken(SUB).token, password: "Brand-New-Pass-1", confirm: "Brand-New-Pass-1" });
+
+  it("queues a signed one-hour link in her language, even if she never confirmed her email", async () => {
+    h.findUserByEmail.mockResolvedValue({ id: SUB, email: "busi@joinmandi.com", language_code: "af" });
+    expect(await run(requestPasswordReset({}, form({ email: "Busi@JoinMandi.com" })))).toEqual({ state: { sent: true } });
+    expect(h.findUserByEmail).toHaveBeenCalledWith({}, "busi@joinmandi.com");
+    const args = h.queueEmail.mock.calls[0][1] as { key: string; template: string; lang: string; to: string; params: { resetUrl: string } };
+    expect(args).toMatchObject({ template: "password-reset", lang: "af", to: "busi@joinmandi.com" });
+    expect(args.key).toMatch(/^password-reset:[A-Za-z0-9-]+$/);
+    const url = new URL(args.params.resetUrl);
+    expect(url.origin + url.pathname).toBe("https://staging.joinmandi.co.za/signin/reset");
+    expect(readPasswordResetToken(url.searchParams.get("token"))?.sub).toBe(SUB);
+    expect(h.dispatchEmails).toHaveBeenCalledWith({ key: args.key });
+    expect(h.startPasswordSignIn).not.toHaveBeenCalled();
+  });
+
+  it("says sent for an unknown email too, and sends nothing", async () => {
+    h.findUserByEmail.mockResolvedValue(null);
+    expect(await run(requestPasswordReset({}, form({ email: "nobody@example.com" })))).toEqual({ state: { sent: true } });
+    expect(h.queueEmail).not.toHaveBeenCalled();
+    expect(h.dispatchEmails).not.toHaveBeenCalled();
+  });
+
+  it("asks for a real email, and caps links per address", async () => {
+    expect(await run(requestPasswordReset({}, form({ email: "busi" })))).toEqual({ state: { error: "email" } });
+    h.findUserByEmail.mockResolvedValue(null);
+    const results = [];
+    for (let i = 0; i < 7; i++) results.push(await run(requestPasswordReset({}, form({ email: "busi@joinmandi.com" }))));
+    expect(results.at(-1)).toEqual({ state: { error: "tooMany" } });
+  });
+
+  it("sets the new password once, in the transaction that uses the link, and confirms her email", async () => {
+    h.markResetLinkUsed.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    h.setMemberPassword.mockResolvedValue(undefined);
+    const fields = good();
+    expect(await reset(fields)).toEqual({ redirect: "/signin?reset=1" });
+    expect(h.setMemberPassword).toHaveBeenCalledWith(SUB, "Brand-New-Pass-1");
+    expect(h.steps).toEqual(["begin", "commit"]);
+    expect(h.confirmMemberEmail).toHaveBeenCalledWith(SUB);
+    // The same link again: used.
+    expect(await reset(fields)).toEqual({ state: { error: "link" } });
+    expect(h.setMemberPassword).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the link usable when Cognito refuses the password", async () => {
+    h.markResetLinkUsed.mockResolvedValue(true);
+    h.setMemberPassword.mockRejectedValue(cognitoError("InvalidPasswordException", "Password did not conform"));
+    expect(await reset(good())).toEqual({ state: { error: "weakPassword" } });
+    expect(h.steps).toEqual(["begin", "rollback"]);
+    expectNoSecretsLeaked();
+  });
+
+  it("refuses a link that isn't ours, a mismatch and a weak password before touching anything", async () => {
+    expect(await reset({ ...good(), token: "forged-token-1234567890" })).toEqual({ state: { error: "link" } });
+    expect(await reset({ ...good(), confirm: "other" })).toEqual({ state: { error: "passwordMismatch" } });
+    expect(await reset({ ...good(), password: "short", confirm: "short" })).toEqual({ state: { error: "weakPassword" } });
+    expect(h.markResetLinkUsed).not.toHaveBeenCalled();
+    expect(h.setMemberPassword).not.toHaveBeenCalled();
   });
 });

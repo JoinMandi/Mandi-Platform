@@ -116,10 +116,10 @@ describe("clientIpFrom", () => {
 });
 
 describe("nativeSigninOn", () => {
-  it("is on only for exactly 'true'", () => {
-    expect(nativeSigninOn("true")).toBe(true);
-    for (const value of [undefined, "", "false", "TRUE", "1", "yes"]) {
-      expect(nativeSigninOn(value)).toBe(false);
+  it("is on unless exactly 'false'", () => {
+    for (const value of [undefined, "", "true", "TRUE", "1"]) {
+      expect(nativeSigninOn(value)).toBe(true);
     }
+    expect(nativeSigninOn("false")).toBe(false);
   });
 });

@@ -52,7 +52,10 @@ describe.each([
     const { db, calls } = fakeDb();
     await fn(db);
     // The one exception to "no meta": the "Not now" reason code, and nothing else from meta.
-    const select = selectList(calls[0].text).replace("meta->>'reason'           as reason", "");
+    // Account and visitor ids only ever appear as a yes/no.
+    const select = selectList(calls[0].text)
+      .replace("meta->>'reason'           as reason", "")
+      .replace("(user_id is not null)", "");
     expect(select).toContain("left(id::text, 8)");
     expect(select).not.toMatch(/select \*/);
     for (const word of FORBIDDEN) expect(select).not.toContain(word);

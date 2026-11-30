@@ -38,6 +38,7 @@ import {
   releaseInboxEvent,
   unprocessedInboxIds,
 } from "@/server/data/payment-inbox";
+import { lastJourneyEventAt } from "@/server/data/journey-events";
 import { findVisitor } from "@/server/data/visitors";
 import { withService } from "@/server/db/withUser";
 import { dispatchEmails, emailContext, queueEmail } from "@/server/email";
@@ -278,6 +279,25 @@ export interface PaymentReturn {
   /** Her plan's monthly amount, in cents. */
   amountCents: number;
   step: JourneyStep | null;
+}
+
+/**
+ * The email she gave Paystack, to fill in on /join/account (TP21). Read back
+ * from the provider by the reference on her `paid` event; never stored or
+ * logged here. Null when she hasn't paid or the provider can't say.
+ */
+export async function paidEmailFor(visitor: Visitor, deps: PaymentDeps = {}): Promise<string | null> {
+  const service = deps.service ?? withService;
+  const paid = await service((db) => lastJourneyEventAt(db, visitor.visitor_id, "paid"));
+  const reference = typeof paid?.meta?.reference === "string" ? paid.meta.reference : null;
+  if (!reference || !isPaymentReference(reference)) return null;
+  try {
+    const found = await (deps.provider ?? getPaymentProvider()).lookup(reference);
+    return found.visitorId === visitor.visitor_id ? found.email : null;
+  } catch (error) {
+    console.error(`[payments] verify failed: ${codeOf(error)}`);
+    return null;
+  }
 }
 
 /**

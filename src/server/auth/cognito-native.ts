@@ -1,5 +1,9 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import {
+  AdminCreateUserCommand,
+  AdminDeleteUserCommand,
+  AdminSetUserPasswordCommand,
+  AdminUpdateUserAttributesCommand,
   AssociateSoftwareTokenCommand,
   CognitoIdentityProviderClient,
   InitiateAuthCommand,
@@ -135,6 +139,77 @@ export async function verifyTotpAndFinish(
     throw Object.assign(new Error("TOTP not verified"), { name: "CodeMismatchException" });
   }
   return respond("MFA_SETUP", verified.Session, username, {});
+}
+
+// ── Her account (Stage 5) ───────────────────────────────────────
+
+/** A throwaway password Cognito needs for AdminCreateUser; replaced at once. */
+function temporaryPassword(): string {
+  // Meets the pool policy: lower, upper, digit, 12+ characters.
+  return `Aa1${randomBytes(24).toString("base64url")}`;
+}
+
+/**
+ * Creates her member account with the password she chose (TP21). Made with
+ * the admin API so Cognito sends no email of its own: the welcome email
+ * confirms her address instead. Her email stays unverified until then.
+ * Returns her Cognito sub. UsernameExistsException means she has an account.
+ */
+export async function createMemberAccount(email: string, password: string): Promise<string> {
+  const { userPoolId } = cognitoConfig();
+  const created = await cognito().send(
+    new AdminCreateUserCommand({
+      UserPoolId: userPoolId,
+      Username: email,
+      MessageAction: "SUPPRESS",
+      TemporaryPassword: temporaryPassword(),
+      UserAttributes: [
+        { Name: "email", Value: email },
+        { Name: "email_verified", Value: "false" },
+      ],
+    }),
+  );
+  const sub = created.User?.Attributes?.find((a) => a.Name === "sub")?.Value;
+  const username = created.User?.Username ?? email;
+  await cognito().send(
+    new AdminSetUserPasswordCommand({
+      UserPoolId: userPoolId,
+      Username: username,
+      Password: password,
+      Permanent: true,
+    }),
+  );
+  if (!sub) throw Object.assign(new Error("AdminCreateUser returned no sub"), { name: "NoSub" });
+  return sub;
+}
+
+/** Removes an account whose joining failed before anything was kept, so she can try again. */
+export async function deleteMemberAccount(sub: string): Promise<void> {
+  const { userPoolId } = cognitoConfig();
+  await cognito().send(new AdminDeleteUserCommand({ UserPoolId: userPoolId, Username: sub }));
+}
+
+/** The welcome email's link: marks her email address verified. */
+export async function confirmMemberEmail(sub: string): Promise<void> {
+  const { userPoolId } = cognitoConfig();
+  await cognito().send(
+    new AdminUpdateUserAttributesCommand({
+      UserPoolId: userPoolId,
+      Username: sub,
+      UserAttributes: [{ Name: "email_verified", Value: "true" }],
+    }),
+  );
+}
+
+/**
+ * Forgot password: her new password, set by our server once she has opened
+ * Mandi's own signed reset link. Cognito sends no email of its own.
+ */
+export async function setMemberPassword(sub: string, password: string): Promise<void> {
+  const { userPoolId } = cognitoConfig();
+  await cognito().send(
+    new AdminSetUserPasswordCommand({ UserPoolId: userPoolId, Username: sub, Password: password, Permanent: true }),
+  );
 }
 
 /** The error's name only. Cognito messages can echo input, so they are never kept. */

@@ -6,7 +6,11 @@ import {
   answerTotp,
   associateTotp,
   cognitoErrorName,
+  confirmMemberEmail,
+  createMemberAccount,
+  deleteMemberAccount,
   secretHash,
+  setMemberPassword,
   startPasswordSignIn,
   verifyTotpAndFinish,
 } from "./cognito-native";
@@ -127,5 +131,59 @@ describe("Cognito calls", () => {
     const failure = await verifyTotpAndFinish("S2", "uuid-1", "000000").catch((e) => e);
     expect(cognitoErrorName(failure)).toBe("CodeMismatchException");
     expect(sent).toHaveLength(1);
+  });
+});
+
+describe("her account (Stage 5)", () => {
+  it("creates her with no Cognito email, then sets her own password", async () => {
+    replies = [{ User: { Username: "uuid-9", Attributes: [{ Name: "sub", Value: "uuid-9" }] } }, {}];
+    const sub = await createMemberAccount("her@example.com", "Her0wnPassword");
+    expect(sub).toBe("uuid-9");
+    expect(sent[0].constructor.name).toBe("AdminCreateUserCommand");
+    expect(sent[0].input).toMatchObject({
+      UserPoolId: "af-south-1_pool",
+      Username: "her@example.com",
+      MessageAction: "SUPPRESS",
+      UserAttributes: [
+        { Name: "email", Value: "her@example.com" },
+        { Name: "email_verified", Value: "false" },
+      ],
+    });
+    expect(String(sent[0].input.TemporaryPassword)).toMatch(/^Aa1.{20,}/);
+    expect(sent[1].constructor.name).toBe("AdminSetUserPasswordCommand");
+    expect(sent[1].input).toEqual({
+      UserPoolId: "af-south-1_pool",
+      Username: "uuid-9",
+      Password: "Her0wnPassword",
+      Permanent: true,
+    });
+  });
+
+  it("deletes an unkept account by her sub", async () => {
+    await deleteMemberAccount("uuid-9");
+    expect(sent[0].constructor.name).toBe("AdminDeleteUserCommand");
+    expect(sent[0].input).toEqual({ UserPoolId: "af-south-1_pool", Username: "uuid-9" });
+  });
+
+  it("confirms her email by her sub", async () => {
+    await confirmMemberEmail("uuid-9");
+    expect(sent[0].constructor.name).toBe("AdminUpdateUserAttributesCommand");
+    expect(sent[0].input).toEqual({
+      UserPoolId: "af-south-1_pool",
+      Username: "uuid-9",
+      UserAttributes: [{ Name: "email_verified", Value: "true" }],
+    });
+  });
+
+  it("sets her new password by her sub, with no Cognito email", async () => {
+    await setMemberPassword("uuid-9", "NewPassword12");
+    expect(sent).toHaveLength(1);
+    expect(sent[0].constructor.name).toBe("AdminSetUserPasswordCommand");
+    expect(sent[0].input).toEqual({
+      UserPoolId: "af-south-1_pool",
+      Username: "uuid-9",
+      Password: "NewPassword12",
+      Permanent: true,
+    });
   });
 });

@@ -94,7 +94,26 @@ export async function setUserRole(
   await run(service, `update web.users set role = $2 where id = $1`, [userId, role]);
 }
 
-/** Service-role-only: remove the profile row; health rows cascade. */
+/**
+ * Service-role-only: remove the profile row; health rows cascade. Her pilot
+ * visitor is unlinked, so the research rows go back to pseudonymous.
+ */
 export async function deleteUserRow(service: Db, userId: string): Promise<void> {
+  await run(service, `update research.visitors set user_id = null where user_id = $1`, [userId]);
   await run(service, `delete from web.users where id = $1`, [userId]);
+}
+
+/** Service-role-only: the account for an email (forgot password), case-insensitive. */
+export async function findUserByEmail(
+  service: Db,
+  email: string,
+): Promise<{ id: string; email: string; language_code: string | null } | null> {
+  return one(
+    service,
+    `select id, email, language_code from web.users
+      where lower(email) = lower($1)
+      order by created_at
+      limit 1`,
+    [email],
+  );
 }

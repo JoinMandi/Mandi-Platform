@@ -2,8 +2,8 @@ import { redirect } from "next/navigation";
 import { nativeSigninOn } from "@/lib/domain/signin";
 
 /**
- * Entry point. With NATIVE_SIGNIN_ENABLED=true it opens Mandi's own sign-in
- * page; otherwise (the default) it hands off to the Cognito hosted UI.
+ * Entry point for members and staff: Mandi's own sign-in page. Only
+ * NATIVE_SIGNIN_ENABLED=false hands off to the Cognito hosted UI instead.
  */
 export default function LoginPage({
   searchParams,

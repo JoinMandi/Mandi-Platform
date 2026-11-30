@@ -75,3 +75,18 @@ export async function submitRunByToken(db: Db, token: string): Promise<number> {
     [token],
   );
 }
+
+/**
+ * Gives her account the runs her visitor started before she had one. Runs
+ * that already belong to an account are left alone. Returns how many moved.
+ */
+export async function claimVisitorRuns(db: Db, visitorId: string, userId: string): Promise<number> {
+  const rows = await all<{ id: string }>(
+    db,
+    `update web.questionnaire_runs set user_id = $2
+      where visitor_id = $1 and user_id is null
+      returning id`,
+    [visitorId, userId],
+  );
+  return rows.length;
+}

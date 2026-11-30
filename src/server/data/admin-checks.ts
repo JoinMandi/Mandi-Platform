@@ -28,6 +28,8 @@ export function latestConsents(db: Db): Promise<ConsentCheckRow[]> {
             wording_version,
             language_code             as language,
             (visitor_id is not null)  as has_visitor,
+            (user_id is not null)     as has_user,
+            channels,
             recorded_at               as at
        from care.consent_records
       order by recorded_at desc

@@ -12,6 +12,7 @@
 import type { ConsentCode } from "@/lib/domain/consent";
 import type { EmailLanguage, EmailTemplate } from "@/lib/domain/email-templates";
 import type { JourneyStep } from "@/lib/domain/journey";
+import type { ContactChannel, PaidReason } from "@/lib/domain/joining";
 import type { PriceGroup } from "@/lib/domain/price-group";
 import type { Source } from "@/lib/domain/source";
 
@@ -357,6 +358,8 @@ export interface ConsentRecordRow {
   recorded_at: string;
   visitor_id: string | null;
   language_code: string | null;
+  /** C5 only: how she may be contacted (0012_joining). */
+  channels: ContactChannel[] | null;
 }
 
 /** research.visitors — pseudonymous; service role only. */
@@ -367,6 +370,18 @@ export interface VisitorRow {
   landing_path: string | null;
   landing_host: string | null;
   first_seen_at: string;
+  /** Her account, once she has made one after paying (0012_joining). */
+  user_id: string | null;
+  /** What matters most to her right now (TP34). */
+  paid_reason: PaidReason | null;
+  paid_reason_at: string | null;
+}
+
+/** web.member_contact — her optional cellphone (E.164, +27). */
+export interface MemberContactRow {
+  user_id: string;
+  phone: string | null;
+  updated_at: string;
 }
 
 /** research.journey_events — service role only. */

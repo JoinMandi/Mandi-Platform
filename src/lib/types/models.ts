@@ -19,6 +19,9 @@ export type ConsentCheckRow = {
   wording_version: string;
   language: string | null;
   has_visitor: boolean;
+  has_user: boolean;
+  /** C5 only: email, whatsapp. */
+  channels: string[] | null;
   at: string;
 };
 

@@ -11,6 +11,7 @@ import {
   type ConsentCode,
   type ConsentLanguage,
 } from "@/lib/domain/consent";
+import type { ContactChannel } from "@/lib/domain/joining";
 import { insertConsentRecord } from "@/server/data/consents";
 import type { Db } from "@/server/db/pool";
 import en from "../../public/locales/en/common.json";
@@ -27,6 +28,8 @@ export type ConsentInput = {
   userId?: string | null;
   runId?: string | null;
   visitorId?: string | null;
+  /** C5 only: the channels she ticked. */
+  channels?: ContactChannel[] | null;
 };
 
 /** Version and sha256 of the wording for a code in a language. */
@@ -42,6 +45,7 @@ export function consentWordingProof(code: ConsentCode, language: string | null) 
 }
 
 export async function writeConsent(db: Db, input: ConsentInput): Promise<string> {
+  if (input.channels && input.code !== "C5") throw new Error(`consent ${input.code} takes no channels`);
   const proof = consentWordingProof(input.code, input.language);
   return insertConsentRecord(db, {
     consent_code: input.code,
@@ -52,5 +56,6 @@ export async function writeConsent(db: Db, input: ConsentInput): Promise<string>
     user_id: input.userId ?? null,
     run_id: input.runId ?? null,
     visitor_id: input.visitorId ?? null,
+    channels: input.code === "C5" ? (input.channels ?? []).filter((c, i, all) => all.indexOf(c) === i) : null,
   });
 }

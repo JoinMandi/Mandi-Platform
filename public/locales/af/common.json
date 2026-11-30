@@ -717,6 +717,50 @@
       "invalidEmail": "Daardie e-pos lyk nie heeltemal reg nie.",
       "weakPassword": "Jou wagwoord het nie aan die vereistes voldoen nie. Probeer iets van minstens 8 karakters.",
       "generic": "Iets het verkeerd geloop. Probeer asseblief weer."
+    },
+    "native": {
+      "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 5 sign-in).",
+      "title": "Welkom terug",
+      "subtitle": "Meld aan by jou Mandi-rekening.",
+      "email": "E-pos",
+      "password": "Wagwoord",
+      "submit": "Meld aan",
+      "pending": "Een oomblik…",
+      "codeTitle": "Voer jou kode in.",
+      "codeBody": "Maak jou verifikasie-toep oop en tik die 6-syferkode in wat dit vir Mandi wys.",
+      "codeLabel": "6-syferkode",
+      "codeSubmit": "Gaan voort",
+      "setupTitle": "Voeg Mandi by jou verifikasie-toep.",
+      "setupBody": "Jou rekening het 'n tweede stap by aanmelding nodig. Skandeer hierdie kode met 'n verifikasie-toep, soos Google Authenticator of Microsoft Authenticator.",
+      "setupQrAlt": "QR-kode om Mandi by jou verifikasie-toep te voeg",
+      "setupKeyLabel": "Kan jy nie skandeer nie? Tik eerder hierdie sleutel in:",
+      "setupCodeBody": "Tik dan die 6-syferkode in wat die toep vir Mandi wys.",
+      "newPasswordTitle": "Kies jou wagwoord.",
+      "newPasswordBody": "Welkom by Mandi. Kies 'n wagwoord wat net jy ken. Gebruik ten minste 12 karakters, met 'n hoofletter, 'n kleinletter en 'n syfer.",
+      "newPassword": "Nuwe wagwoord",
+      "confirmPassword": "Tik dit weer",
+      "newPasswordSubmit": "Stoor wagwoord",
+      "startAgain": "Begin weer",
+      "error": {
+        "invalid": "Daardie e-pos en wagwoord pas nie bymekaar nie. Kyk asseblief weer en probeer weer.",
+        "tooMany": "Te veel pogings. Wag asseblief 15 minute en probeer weer.",
+        "code": "Daardie kode het nie gewerk nie. Kyk na die 6 syfers in jou toep en probeer weer.",
+        "expired": "Dit het 'n bietjie te lank gevat, so begin asseblief weer.",
+        "weakPassword": "Jou wagwoord moet ten minste 12 karakters hê, met 'n hoofletter, 'n kleinletter en 'n syfer.",
+        "passwordMismatch": "Die twee wagwoorde pas nog nie bymekaar nie.",
+        "unavailable": "Ons kon jou nie nou aanmeld nie. Probeer asseblief oor 'n oomblik weer.",
+        "email": "Kyk asseblief weer na jou e-posadres.",
+        "link": "Daardie skakel het verval of is reeds gebruik. Vra asseblief vir 'n nuwe een."
+      },
+      "forgotLink": "Wagwoord vergeet?",
+      "forgotTitle": "Wagwoord vergeet?",
+      "forgotSend": "Stuur vir my 'n skakel",
+      "forgotSentBody": "As daar 'n Mandi-rekening vir daardie e-pos is, het ons 'n skakel gestuur om 'n nuwe wagwoord te kies. Dit werk een keer, vir een uur. Dit kan 'n minuut neem.",
+      "forgotSave": "Stoor my nuwe wagwoord",
+      "forgotDone": "Jou nuwe wagwoord is gestoor. Meld asseblief aan.",
+      "resetTitle": "Kies 'n nuwe wagwoord",
+      "resetBody": "Ten minste 12 karakters, met 'n hoofletter, 'n kleinletter en 'n syfer.",
+      "forgotAgain": "Stuur vir my 'n nuwe skakel"
     }
   },
   "about": {
@@ -1076,6 +1120,8 @@
       "wording": "Bewoordingweergawe",
       "language": "Taal",
       "hasVisitor": "Het besoeker",
+      "hasUser": "Rekening",
+      "channels": "Kanale",
       "time": "Tyd",
       "source": "Bron",
       "status": "Status",
@@ -1178,7 +1224,7 @@
     "back": "Terug na my resultate"
   },
   "join": {
-    "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4 boards).",
+    "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 4 and Stage 5 boards).",
     "language": {
       "title": "In watter taal gaan ons voort?",
       "sub": "Van hier af is Mandi vir eers in Engels of Afrikaans.",
@@ -1248,6 +1294,89 @@
       "download": "Laai my opsomming af",
       "bodyComputer": "Wat jy reeds het, bly joune, hier op hierdie rekenaar.",
       "bodyPhone": "Wat jy reeds het, bly joune, hier op hierdie foon."
+    },
+    "step": "{{n}} van 3",
+    "back": "Terug",
+    "wait": "Een oomblik...",
+    "account": {
+      "title": "Jou Mandi-rekening",
+      "lineComputer": "Jou kombers op hierdie rekenaar skuif na jou rekening, sodat dit op enige toestel veilig is.",
+      "linePhone": "Jou kombers op hierdie foon skuif na jou rekening, sodat dit op enige toestel veilig is.",
+      "email": "E-pos",
+      "password": "Wagwoord",
+      "tick": "Bewaar my antwoorde en uitslae in my rekening. Ek kan dit enige tyd uitvee.",
+      "submit": "Skep my rekening",
+      "signIn": "Meld eerder aan",
+      "error": {
+        "email": "Kyk asseblief weer na jou e-posadres.",
+        "weakPassword": "Jou wagwoord moet ten minste 12 karakters hê, met 'n hoofletter, 'n kleinletter en 'n syfer.",
+        "tick": "Merk asseblief die blokkie sodat ons jou antwoorde in jou rekening kan hou.",
+        "exists": "Daar is reeds 'n Mandi-rekening met hierdie e-pos.",
+        "notPaid": "Ons sien nog nie jou betaling nie. Probeer asseblief oor 'n minuut weer.",
+        "tooMany": "Te veel pogings. Wag asseblief 15 minute en probeer weer.",
+        "unavailable": "Ons kon nie nou jou rekening skep nie. Probeer asseblief oor 'n oomblik weer."
+      }
+    },
+    "whatMatters": {
+      "title": "Wat is nou vir jou die belangrikste?",
+      "line": "Ons neem jou eers daarheen. Al die ander dinge wag ook vir jou.",
+      "doctorTitle": "Sien 'n dokter",
+      "doctorLine": "Word aan 'n Mandi-dokter gekoppel en bespreek 'n eerste afspraak.",
+      "diaryTitle": "Begin my daaglikse dagboek",
+      "diaryLine": "'n Paar sekondes per dag om te sien wat verander.",
+      "learnTitle": "Leer: Menopouse 101",
+      "learnLine": "'n Kort kursus in eenvoudige woorde, op jou eie tyd.",
+      "submit": "Neem my daarheen",
+      "error": "Kies asseblief een."
+    },
+    "followUp": {
+      "title": "Mag ons by jou inloer?",
+      "body": "Net voor jou opvolg ná ses weke en weer ná vier maande, vra ons jou om die vrae weer te beantwoord. Dan kan jy, en ons, sien wat verander het.",
+      "tickCheckIns": "Ja, Mandi mag my oor my inloer-vrae kontak as ek nie antwoord nie.",
+      "phone": "Selfoon (opsioneel)",
+      "phonePlaceholder": "082 000 0000",
+      "tickWhatsApp": "Julle mag my WhatsApp",
+      "whatsappNote": "Ons stuur nooit gesondheidsinligting per WhatsApp of SMS nie.",
+      "submit": "Gaan voort",
+      "error": {
+        "phone": "Dit lyk nie soos 'n selfoonnommer nie. Kyk asseblief weer.",
+        "whatsappPhone": "Voeg asseblief jou selfoonnommer by sodat ons jou kan WhatsApp.",
+        "unavailable": "Ons kon dit nie nou stoor nie. Probeer asseblief oor 'n oomblik weer."
+      }
+    },
+    "share": {
+      "title": "Deel jou opsomming met jou dokter",
+      "line": "Sodat jou dokter jou storie ken voordat julle praat.",
+      "whatLead": "Wat hulle sien.",
+      "whatRest": "Jou MenoScore, jou drie moeilikste areas, al jou antwoorde, jou laaste 30 dae se dagboek en wat jy ons voor die afspraak vertel.",
+      "whoLead": "Wie.",
+      "whoRest": "Net die dokter aan wie ons jou koppel. Hulle hou 'n afskrif in hul praktykrekords.",
+      "changeLead": "As jy van dokter verander.",
+      "changeRest": "Ons vra jou weer voordat enigiets met jou nuwe dokter gedeel word.",
+      "choiceLead": "Jou keuse.",
+      "choiceRest": "Trek dit enige tyd terug onder My privaatheid.",
+      "tick": "Ek stem in dat Mandi my opsomming met my Mandi-dokter deel.",
+      "submit": "Vind my dokter",
+      "error": {
+        "tick": "Merk asseblief die blokkie sodat jou dokter jou opsomming kan sien.",
+        "unavailable": "Ons kon dit nie nou stoor nie. Probeer asseblief oor 'n oomblik weer."
+      }
+    },
+    "nextMonths": {
+      "title": "Jou volgende vier maande",
+      "step1Lead": "Binne 48 uur.",
+      "step1Rest": "Ons koppel jou aan 'n Mandi-dokter wat jou taal praat.",
+      "step2Lead": "'n E-pos van Mandi",
+      "step2Rest": "met jou dokter se naam, foto en 'n kalender om 'n tyd te kies.",
+      "step3Lead": "Vrae",
+      "step3Rest": "oor jou mediese geskiedenis, medisyne en aanvullings, familiegeskiedenis en mediese fonds, sodat jou dokter gereed is.",
+      "step4Lead": "Jou eerste afspraak.",
+      "step4Rest": "30 minute, aanlyn. Afsprake begin op 5 Januarie.",
+      "step5Lead": "Ses weke later.",
+      "step5Rest": "'n Korter opvolg teen 'n laer fooi, en weer jou kombers.",
+      "step6Lead": "Vier maande ná jou eerste afspraak.",
+      "step6Rest": "Sien hoe ver jy gekom het.",
+      "submit": "Gaan na my tuisblad"
     }
   },
   "pdf": {
@@ -1326,5 +1455,17 @@
     "answersTitle": "Wat ek gedeel het",
     "guidanceEyebrow": "Leiding",
     "footer": "Mandi is nie 'n diagnose of 'n plaasvervanger vir mediese sorg nie. As jy in gevaar is, bel 112. SADAG: 0800 567 567."
+  },
+  "helpHermi": {
+    "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 5).",
+    "title": "Ontmoet Hermi, jou persoon by Mandi",
+    "line": "'n Regte mens wat jou ken.",
+    "name": "Hermi King · Medestigter, Mandi",
+    "body": "Stuur vir Hermi 'n WhatsApp oor bespreking, jou mediese fonds of wat volgende gebeur.",
+    "notDoctor": "Hermi is nie 'n dokter nie. Vrae oor jou gesondheid, simptome of behandeling gaan na jou dokter, wat jou storie ken.",
+    "hours": "Weeksdae 08:00 tot 18:00. Hermi antwoord binne een werksdag.",
+    "submit": "Sê hallo op WhatsApp",
+    "later": "Miskien later. Ek sal Hermi onder Hulp kry.",
+    "firstMessage": "Hallo Hermi, ek het pas by Mandi aangesluit."
   }
 }

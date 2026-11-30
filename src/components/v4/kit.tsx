@@ -44,6 +44,9 @@ export function Split({
   leftClassName = "lg:px-11 lg:py-10",
   phoneBand = false,
   titleClassName = "",
+  eyebrow,
+  phoneTop,
+  phoneTitleSize,
   children,
 }: {
   title: React.ReactNode;
@@ -58,8 +61,18 @@ export function Split({
    */
   phoneBand?: boolean;
   titleClassName?: string;
+  /**
+   * A small line above the heading, such as the joining step counter: on a
+   * computer under the logo (14 px, 600), on a phone beside the logo.
+   */
+  eyebrow?: React.ReactNode;
+  /** Phone only, above the logo (for example a Back link). */
+  phoneTop?: React.ReactNode;
+  /** Phone heading size, when the board differs from the default. */
+  phoneTitleSize?: string;
   children: React.ReactNode;
 }) {
+  const phoneSize = phoneTitleSize ?? (phoneBand ? "text-[30px]" : "text-[28px] sm:text-4xl");
   return (
     <main className="min-h-[100dvh] bg-cream">
       <div className="mx-auto flex min-h-[100dvh] w-full max-w-xl flex-col px-5 py-5 sm:px-8 sm:py-8 lg:mx-0 lg:max-w-none lg:flex-row lg:p-0">
@@ -68,11 +81,15 @@ export function Split({
             phoneBand ? "-mx-5 -mt-5 bg-mandi-hero px-5 pb-7 pt-6 sm:-mx-8 sm:-mt-8 sm:px-8 lg:m-0" : ""
           } ${leftClassName}`}
         >
-          <Logo className={phoneBand ? "h-auto w-[72px] lg:w-[110px]" : undefined} />
+          {phoneTop && <div className="mb-4 lg:hidden">{phoneTop}</div>}
+          <div className="flex items-center justify-between gap-4 lg:block">
+            <Logo className={phoneBand ? "h-auto w-[72px] lg:w-[110px]" : undefined} />
+            {eyebrow && <p className="text-sm font-semibold text-brown lg:mt-10">{eyebrow}</p>}
+          </div>
           <h1
-            className={`font-display font-bold leading-tight text-brown lg:mt-10 lg:text-[38px] ${
-              phoneBand ? "mt-5 text-[30px]" : "mt-8 text-[28px] sm:text-4xl"
-            } ${titleClassName}`}
+            className={`font-display font-bold leading-tight text-brown lg:text-[38px] ${
+              eyebrow ? "lg:mt-2" : "lg:mt-10"
+            } ${phoneBand ? "mt-5" : "mt-8"} ${phoneSize} ${titleClassName}`}
           >
             {title}
           </h1>
