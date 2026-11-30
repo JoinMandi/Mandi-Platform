@@ -10,7 +10,9 @@ const isDev = process.env.NODE_ENV !== "production";
 const csp = [
   "default-src 'self'",
   "base-uri 'self'",
-  "form-action 'self'",
+  // Paystack: the /join/pay server action redirects to its hosted checkout
+  // (Stage 3a). Without JS that is a form POST followed by a redirect there.
+  "form-action 'self' https://checkout.paystack.com",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "img-src 'self' data: blob:",
