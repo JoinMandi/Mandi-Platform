@@ -986,6 +986,8 @@ describe.skipIf(!ownerUrl)("joining (Stage 5): member contact, visitor link, C5 
   const STAFF = "99999999-9999-4999-8999-999999999993";
   const HER_VISITOR = "99999999-9999-4999-8999-99999999aaa1";
   const HER_RUN = "99999999-9999-4999-8999-99999999bbb1";
+  const FINISHED_VISITOR = "99999999-9999-4999-8999-99999999aaa2";
+  const FINISHED_RUN = "99999999-9999-4999-8999-99999999bbb2";
 
   beforeAll(async () => {
     if (!owner) return;
@@ -1009,11 +1011,21 @@ describe.skipIf(!ownerUrl)("joining (Stage 5): member contact, visitor link, C5 
       `insert into web.questionnaire_runs (id, user_id, version_id, visitor_id) values ($1, null, $2, $3)`,
       [HER_RUN, VERSION, HER_VISITOR],
     );
+    // A visitor who finished her questionnaire before she had an account.
+    await owner.query(
+      `insert into web.questionnaire_runs (id, user_id, version_id, visitor_id, status, submitted_at)
+       values ($1, null, $2, $3, 'submitted', now())`,
+      [FINISHED_RUN, VERSION, FINISHED_VISITOR],
+    );
+    await owner.query(
+      `insert into web.questionnaire_items (run_id, question_key, answer) values ($1,'q1','"2"'::jsonb)`,
+      [FINISHED_RUN],
+    );
   });
 
   afterAll(async () => {
     if (!owner) return;
-    await owner.query(`delete from web.questionnaire_runs where id = $1`, [HER_RUN]);
+    await owner.query(`delete from web.questionnaire_runs where id in ($1,$2)`, [HER_RUN, FINISHED_RUN]);
     await owner.query(`delete from research.visitors where visitor_id = $1`, [HER_VISITOR]);
     await owner.query(`delete from web.users where id in ($1,$2,$3)`, [HER, OTHER, STAFF]);
     await owner.end();
@@ -1061,6 +1073,40 @@ describe.skipIf(!ownerUrl)("joining (Stage 5): member contact, visitor link, C5 
       // The research schema stays out of the app role's reach, her own row included.
       await expect(findVisitorByUser(c, HER)).rejects.toThrow(/permission denied/);
     });
+  });
+
+  it("a submitted run with no account is claimed once; after that it stays immutable", async () => {
+    const immutable = /submitted and immutable/;
+    // Before the claim: only user_id from null may change, nothing alongside it.
+    await expect(
+      owner!.query(`update web.questionnaire_runs set user_id = $2, status = 'abandoned' where id = $1`, [FINISHED_RUN, HER]),
+    ).rejects.toThrow(immutable);
+    await expect(
+      owner!.query(`update web.questionnaire_runs set status = 'abandoned' where id = $1`, [FINISHED_RUN]),
+    ).rejects.toThrow(immutable);
+
+    await asService(async (c) => {
+      expect(await claimVisitorRuns(c, FINISHED_VISITOR, HER)).toBe(1);
+      expect(await claimVisitorRuns(c, FINISHED_VISITOR, OTHER)).toBe(0);
+    });
+    const run = await owner!.query(`select user_id, status from web.questionnaire_runs where id = $1`, [FINISHED_RUN]);
+    expect(run.rows[0]).toEqual({ user_id: HER, status: "submitted" });
+
+    // After the claim: its user_id, status and answers are all refused.
+    await expect(
+      owner!.query(`update web.questionnaire_runs set user_id = $2 where id = $1`, [FINISHED_RUN, OTHER]),
+    ).rejects.toThrow(immutable);
+    await expect(
+      owner!.query(`update web.questionnaire_runs set user_id = null where id = $1`, [FINISHED_RUN]),
+    ).rejects.toThrow(immutable);
+    await expect(
+      owner!.query(`update web.questionnaire_runs set status = 'in_progress' where id = $1`, [FINISHED_RUN]),
+    ).rejects.toThrow(immutable);
+    await expect(
+      owner!.query(`update web.questionnaire_items set answer = '"0"'::jsonb where run_id = $1`, [FINISHED_RUN]),
+    ).rejects.toThrow(immutable);
+    const items = await owner!.query(`select answer from web.questionnaire_items where run_id = $1`, [FINISHED_RUN]);
+    expect(items.rows).toEqual([{ answer: "2" }]);
   });
 
   it("C5 carries email and WhatsApp channels; no other code carries any", async () => {
