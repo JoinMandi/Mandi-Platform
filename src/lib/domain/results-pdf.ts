@@ -182,6 +182,27 @@ export function buildResultsPdfModel(
   };
 }
 
+/**
+ * Fixed sample answers for the admin test send of the results email: no real
+ * person's data. Every scale question is answered, a few "Extremely", so all
+ * four pages have something on them.
+ */
+export function sampleResultsAnswers(): Record<number, unknown> {
+  const out: Record<number, unknown> = { 1: 51, 4: "becoming-irregular" };
+  for (const q of questions) if (q.type === "scale") out[q.id] = 1;
+  return { ...out, 18: 3, 19: 3, 20: 2, 6: 3, 12: 2 };
+}
+
+/** The date printed on the PDF, in her language, in South African time. */
+export function resultsPdfDate(lang: string, now: Date): string {
+  return new Intl.DateTimeFormat(lang === "af" ? "af-ZA" : "en-ZA", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Africa/Johannesburg",
+  }).format(now);
+}
+
 /** The attachment's file name: as the email's banner says. */
 export function resultsPdfFilename(lang: string): string {
   return lang === "af" ? "My-Mandi-uitslae.pdf" : "My-Mandi-results.pdf";

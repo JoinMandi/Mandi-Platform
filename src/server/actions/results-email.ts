@@ -5,7 +5,7 @@ import { consentLanguage } from "@/lib/domain/consent";
 import { translator } from "@/lib/domain/locale-text";
 import { normalisePayerEmail } from "@/lib/domain/payment";
 import { RESULTS_EMAILS_PER_DAY, sanitiseAnswers } from "@/lib/domain/results";
-import { buildResultsPdfModel, resultsPdfFilename } from "@/lib/domain/results-pdf";
+import { buildResultsPdfModel, resultsPdfDate, resultsPdfFilename } from "@/lib/domain/results-pdf";
 import type { ResultsEmailResult } from "@/lib/types/models";
 import { getSessionUser } from "@/server/auth";
 import { writeConsent } from "@/server/consents";
@@ -22,16 +22,6 @@ import af from "../../../public/locales/af/common.json";
 const LOCALES = { en, zu, xh, af } as const;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-function today(lang: string): string {
-  const locale = lang === "af" ? "af-ZA" : "en-ZA";
-  return new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Africa/Johannesburg",
-  }).format(new Date());
-}
 
 /**
  * "Email me my results" (TP22b). Both ticks are required. Writes C6 through
@@ -66,7 +56,7 @@ export async function emailMyResults(input: {
     if (recent >= RESULTS_EMAILS_PER_DAY) return { ok: false, error: "limit" };
 
     const t = translator(LOCALES[lang], LOCALES.en);
-    const pdf = await renderResultsPdf(buildResultsPdfModel(answers, t, { lang, date: today(lang) }));
+    const pdf = await renderResultsPdf(buildResultsPdfModel(answers, t, { lang, date: resultsPdfDate(lang, new Date()) }));
 
     const user = await getSessionUser();
     const key = `results:${randomUUID()}`;

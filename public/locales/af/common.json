@@ -1088,7 +1088,7 @@
       "sesSending": "Stuur tans…",
       "sesSent": "Gestuur. Kyk in die dev@-inkassie.",
       "sesOff": "E-pos stuur is afgeskakel.",
-      "sesFailed": "Dit is nie gestuur nie. Kyk na die app se logs.",
+      "sesFailed": "Dit is nie gestuur nie: {{reason}}.",
       "outbox": "E-pos-uitkassie",
       "template": "Sjabloon",
       "jobRuns": "Taaklopies",

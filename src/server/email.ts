@@ -120,6 +120,8 @@ export interface DispatchResult {
   sent: number;
   retry: number;
   failed: number;
+  /** The last failure code this run (e.g. NoAttachment, or the mailer's code). Codes only. */
+  lastError?: string;
 }
 
 export interface DispatchDeps {
@@ -158,6 +160,7 @@ export async function dispatchEmails(
         const code = err instanceof EmailParamsError ? "InvalidParams" : "RenderFailed";
         const outcome = await service((db) => markEmailFailed(db, row.id, code, { final: true }));
         result[outcome]++;
+        result.lastError = code;
         continue;
       }
 
@@ -172,6 +175,7 @@ export async function dispatchEmails(
         if (attachments.length === 0) {
           const outcome = await service((db) => markEmailFailed(db, row.id, "NoAttachment", { final: true }));
           result[outcome]++;
+          result.lastError = "NoAttachment";
           continue;
         }
       }
@@ -195,6 +199,7 @@ export async function dispatchEmails(
       } else {
         const outcome = await service((db) => markEmailFailed(db, row.id, sent.code));
         result[outcome]++;
+        result.lastError = sent.code;
       }
     }
     if (opts.key) break;

@@ -1,3 +1,4 @@
+import { PDFDocument } from "pdf-lib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The real guards in src/server/auth.ts run; only the session cookie, the role
@@ -32,6 +33,8 @@ vi.mock("@/server/email", () => ({
 }));
 
 import { sendSesTestEmail } from "./email-poc";
+
+type Attachment = { filename: string; content_type: string; content: Uint8Array };
 
 function signIn(role: string, mfa: boolean) {
   h.session.claims = { sub: "u1", email: null, mfa };
@@ -88,10 +91,34 @@ describe("sendSesTestEmail", () => {
     expect(h.dispatchEmails).toHaveBeenCalledWith({ key: args.key });
   });
 
-  it("reports a failed send", async () => {
+  it("reports a failed send with the row's reason", async () => {
     signIn("admin", true);
-    h.dispatchEmails.mockResolvedValue({ claimed: 1, sent: 0, retry: 1, failed: 0 });
-    expect(await sendSesTestEmail()).toEqual({ ok: false, error: "failed" });
+    h.dispatchEmails.mockResolvedValue({ claimed: 1, sent: 0, retry: 0, failed: 1, lastError: "NoAttachment" } as never);
+    expect(await sendSesTestEmail()).toEqual({ ok: false, error: "failed", reason: "NoAttachment" });
+  });
+
+  it("says NotSent when the row has no reason", async () => {
+    signIn("admin", true);
+    h.dispatchEmails.mockResolvedValue({ claimed: 0, sent: 0, retry: 0, failed: 0 });
+    expect(await sendSesTestEmail()).toEqual({ ok: false, error: "failed", reason: "NotSent" });
+  });
+
+  it.each(["en", "af", "zu", "xh"])("attaches a sample four-page results PDF in %s", async (lang) => {
+    signIn("admin", true);
+    expect(await sendSesTestEmail("results", lang)).toEqual({ ok: true });
+    const attachments = h.queueEmail.mock.calls[0][1].attachments as Attachment[];
+    expect(attachments).toHaveLength(1);
+    expect(attachments[0]).toMatchObject({
+      filename: lang === "af" ? "My-Mandi-uitslae.pdf" : "My-Mandi-results.pdf",
+      content_type: "application/pdf",
+    });
+    expect((await PDFDocument.load(attachments[0].content)).getPageCount()).toBe(4);
+  });
+
+  it("attaches nothing to the other templates", async () => {
+    signIn("admin", true);
+    await sendSesTestEmail("welcome", "en");
+    expect(h.queueEmail.mock.calls[0][1].attachments).toBeUndefined();
   });
 
   it.each(["results", "welcome", "meet-doctor", "thank-you"])(
@@ -111,7 +138,7 @@ describe("sendSesTestEmail", () => {
     ["a non-string", 42 as never, "en"],
   ])("refuses %s", async (_label, template, lang) => {
     signIn("admin", true);
-    expect(await sendSesTestEmail(template, lang)).toEqual({ ok: false, error: "invalid" });
+    expect(await sendSesTestEmail(template, lang)).toEqual({ ok: false, error: "invalid", reason: "Invalid" });
     expectNothingQueued();
   });
 
@@ -135,7 +162,11 @@ describe("sendSesTestEmail", () => {
     ["anything else", "all"],
   ])("refuses %s", async (_label, recipient) => {
     signIn("admin", true);
-    expect(await sendSesTestEmail("welcome", "en", recipient)).toEqual({ ok: false, error: "invalid" });
+    expect(await sendSesTestEmail("welcome", "en", recipient)).toEqual({
+      ok: false,
+      error: "invalid",
+      reason: "InvalidRecipient",
+    });
     expectNothingQueued();
   });
 
