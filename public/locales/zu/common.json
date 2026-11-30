@@ -402,7 +402,6 @@
       "3": "Awuwedwa kulokhu.",
       "4": "Lokho okuzwayo kuyiqiniso, futhi kubalulekile."
     },
-    "saveExit": "Gcina uphume",
     "autosaveNote": "Izimpendulo zakho zigcinwa ngokuzenzakalela kule divayisi. Ungahamba futhi uqhubeke noma nini.",
     "welcome": {
       "eyebrow": "Ngaphambi kokuba siqale",
@@ -427,8 +426,6 @@
       "note": "Le nombolo izophinda ibonakale emiphumeleni yakho nasesifinyeziweni sakho sikadokotela, ukuze uyithole futhi.",
       "cta": "Qhubeka emiphumeleni yami"
     },
-    "saveLink": "Gcina futhi ubuya",
-    "saveLinkCopied": "Isixhumanisi sikhophiwe",
     "reveal": {
       "eyebrow": "Ingubo yakho kaMandi",
       "title": "Izimpendulo ezingu-{{count}}. Ingubo eyodwa.",

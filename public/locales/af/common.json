@@ -402,7 +402,6 @@
       "3": "Jy is nie alleen hierin nie.",
       "4": "Wat jy voel is werklik, en dit maak saak."
     },
-    "saveExit": "Stoor en verlaat",
     "autosaveNote": "Jou antwoorde stoor outomaties op hierdie toestel. Jy kan enige tyd verlaat en later voortgaan.",
     "welcome": {
       "eyebrow": "Voordat ons begin",
@@ -427,8 +426,6 @@
       "note": "Hierdie nommer verskyn ook op jou resultate en jou doktersopsomming, sodat jy dit weer kan vind.",
       "cta": "Gaan voort na my resultate"
     },
-    "saveLink": "Stoor en kom terug",
-    "saveLinkCopied": "Skakel gekopieer",
     "reveal": {
       "eyebrow": "Jou Mandi-kombers",
       "title": "{{count}} antwoorde. Een kombers.",
