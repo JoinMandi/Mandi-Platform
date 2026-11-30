@@ -1009,8 +1009,8 @@
       "job": "Taak",
       "result": "Uitslag",
       "emailsTitle": "E-pos-sjablone",
-      "emailsIntro": "Elke e-pos van Evelien se bord, met voorbeeldvelde, soos die uitsendry dit stuur. Die knoppie stuur die een wat gewys word net na dev@. Af tensy SES_POC_ENABLED true is.",
-      "emailsSend": "Stuur hierdie een na dev@",
+      "emailsIntro": "Elke e-pos van Evelien se bord, met voorbeeldvelde, soos die uitsendry dit stuur. Die knoppie stuur die een wat gewys word na dev@, of na die adres in EMAIL_TEST_TO as dit gestel is. Af tensy SES_POC_ENABLED true is.",
+      "emailsSend": "Stuur hierdie een",
       "emailsError": "Kon nie hierdie e-pos wys nie. Jy het 'n admin-rekening met MFA nodig.",
       "emailFrom": "Van",
       "emailReplyTo": "Antwoord aan",
@@ -1040,7 +1040,9 @@
         "af": "Afrikaans",
         "zu": "isiZulu",
         "xh": "isiXhosa"
-      }
+      },
+      "emailSendTo": "Stuur na",
+      "emailSentTo": "Gestuur na {{to}}."
     }
   },
   "emailPreferences": {

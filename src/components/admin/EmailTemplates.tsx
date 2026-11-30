@@ -25,6 +25,7 @@ export default function EmailTemplates() {
   const [lang, setLang] = useState<string>("en");
   const [preview, setPreview] = useState<PreviewState>({ kind: "loading" });
   const [send, setSend] = useState<SendState>("idle");
+  const [recipient, setRecipient] = useState<"dev" | "extra">("dev");
 
   useEffect(() => {
     let cancelled = false;
@@ -41,16 +42,18 @@ export default function EmailTemplates() {
   async function sendTest() {
     setSend("sending");
     try {
-      const res = await sendSesTestEmail(template, lang);
+      const res = await sendSesTestEmail(template, lang, recipient);
       setSend(res.ok ? "sent" : res.error);
     } catch {
       setSend("failed");
     }
   }
 
+  const testTo = preview.kind === "ok" ? preview.data.testTo : null;
+  const sentTo = testTo ? (recipient === "extra" && testTo.extra ? testTo.extra : testTo.dev) : "";
   const sendMessage =
     send === "sent"
-      ? t("admin.checks.sesSent")
+      ? t("admin.checks.emailSentTo", { to: sentTo })
       : send === "off"
         ? t("admin.checks.sesOff")
         : send === "failed" || send === "invalid"
@@ -87,6 +90,24 @@ export default function EmailTemplates() {
             ))}
           </select>
         </label>
+        {testTo?.extra && (
+          <label className="flex flex-col gap-1.5">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brown-soft">
+              {t("admin.checks.emailSendTo")}
+            </span>
+            <select
+              className={`${inputClass} min-w-[220px]`}
+              value={recipient}
+              onChange={(e) => {
+                setRecipient(e.target.value === "extra" ? "extra" : "dev");
+                setSend("idle");
+              }}
+            >
+              <option value="dev">{testTo.dev}</option>
+              <option value="extra">{testTo.extra}</option>
+            </select>
+          </label>
+        )}
         <Button variant="secondary" size="sm" onClick={sendTest} disabled={send === "sending" || send === "sent"}>
           {send === "sending" ? t("admin.checks.sesSending") : t("admin.checks.emailsSend")}
         </Button>

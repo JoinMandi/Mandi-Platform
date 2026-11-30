@@ -48,7 +48,7 @@ vi.mock("@/server/data/email-outbox", () => ({
 vi.mock("@/server/db/withUser", () => ({ withService: (fn: (db: unknown) => unknown) => fn({}) }));
 vi.mock("@/server/integrations/ses-mailer", () => ({ getMailer: () => ({ send: vi.fn() }) }));
 
-import { dispatchEmails, queueEmail } from "./email";
+import { dispatchEmails, queueEmail, testRecipients } from "./email";
 import { EmailParamsError } from "@/lib/domain/email-fields";
 import type { OutgoingEmail } from "@/server/integrations/mailer";
 
@@ -191,5 +191,16 @@ describe("Stage 2c: fields, layout and headers", () => {
     expect(logged).not.toContain("HRT");
     expect(logged).not.toContain("her@x.co");
     spies.forEach((s) => s.mockRestore());
+  });
+});
+
+describe("testRecipients", () => {
+  it("is dev@, plus EMAIL_TEST_TO only when it is one plain address", () => {
+    expect(testRecipients(undefined)).toEqual({ dev: "dev@joinmandi.com", extra: null });
+    expect(testRecipients(" busi@joinmandi.com ")).toEqual({ dev: "dev@joinmandi.com", extra: "busi@joinmandi.com" });
+    expect(testRecipients("a@b.co, c@d.co").extra).toBeNull();
+    expect(testRecipients("Busi <busi@joinmandi.com>").extra).toBeNull();
+    expect(testRecipients("not an address").extra).toBeNull();
+    expect(testRecipients("DEV@joinmandi.com").extra).toBeNull();
   });
 });

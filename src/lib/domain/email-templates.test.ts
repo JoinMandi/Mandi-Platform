@@ -106,7 +106,7 @@ describe("renderEmail", () => {
     expect(html).toContain("max-width:600px");
     expect(html).toContain("font-family:Montserrat, 'Segoe UI', Helvetica, Arial, sans-serif");
     expect(html).not.toMatch(/font-family:Montserrat, Arial/);
-    expect(html).toMatch(/bgcolor="#FFD9A8"|bgcolor="#FFEDB8"/);
+    expect(html).toMatch(/bgcolor="#FFAA4F"|bgcolor="#FFD66B"/);
     expect(html).toContain('bgcolor="#FFF9F1"');
   });
 
@@ -128,12 +128,17 @@ describe("renderEmail", () => {
     // Page, banner, button and footer backgrounds drawn as gradients over a solid colour.
     expect(html).toContain("background-color:#FFFFFF;background-image:linear-gradient(#FFFFFF,#FFFFFF);");
     expect(html).toContain("background-color:#FFF9F1;background-image:linear-gradient(#FFF9F1,#FFF9F1);");
-    expect(html).toMatch(/background-color:#FF(D9A8|EDB8);background-image:radial-gradient\([^;]+\),linear-gradient\(135deg/);
+    expect(html).toMatch(/background-color:#FF(AA4F|D66B);background-image:radial-gradient\([^;]+\),linear-gradient\(135deg/);
     // Every element with a background image can drop it in Gmail.
     for (const tag of html.match(/<[a-z0-9]+ [^>]*background-image:[^>]*>/g) ?? []) {
       if (!tag.startsWith("<body")) expect(tag).toContain("m-gi");
     }
     expect(html).toContain("u + .m-body .m-gi{background-image:none !important;}");
+    // Gmail: banner, buttons and step numbers in Mandi brown with cream text.
+    expect(html).toContain(
+      "u + .m-body .m-bg-banner,u + .m-body .m-bg-thanks,u + .m-body .m-bg-btn,u + .m-body .m-bg-step{background-color:#673C33 !important;}",
+    );
+    expect(html).toContain("u + .m-body .m-bg-btn a,u + .m-body .m-bg-step,u + .m-body .m-banner-label{color:#FFFBF3 !important;}");
     // Every bit of coloured text carries a class Outlook's rules can restore.
     for (const tag of html.match(/<(strong|p|h1|a)\b[^>]*>/g) ?? []) expect(tag).toMatch(/class="m-/);
     expect(html).toContain('<body class="m-body"');
@@ -143,7 +148,8 @@ describe("renderEmail", () => {
 
   it("buttons and cards use a gradient over a solid colour", () => {
     const { html } = render("reminder-offer", "en");
-    expect(html).toContain("background-color:#FFD9A8;background-image:linear-gradient(90deg,#FFC94F");
+    expect(html).toContain("background-color:#FFAA4F;background-image:linear-gradient(90deg,#FFC94F");
+    expect(render("results", "en").html).toContain('class="m-ink m-banner-label"');
     expect(html).toContain("background-color:#FFF1CF;background-image:linear-gradient(135deg,#FFF1CF");
     expect(html).toMatch(/class="m-bg-white m-gi" style="border:2px solid #F7A267;[^"]*background-image:linear-gradient\(#FFFFFF,#FFFFFF\)/);
   });

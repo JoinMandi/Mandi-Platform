@@ -68,6 +68,8 @@ export type EmailPreview = {
   status: string;
   from: string;
   replyTo: string;
+  /** Where the test button can send: dev@, and EMAIL_TEST_TO if set. */
+  testTo: { dev: string; extra: string | null };
   subject: string;
   preheader: string;
   html: string;

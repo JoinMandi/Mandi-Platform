@@ -17,6 +17,11 @@ export const DEFAULT_REPLY_TO = "hello@joinmandi.com";
 
 const PLAIN_ADDRESS = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
+/** True for one plain address, nothing else (no name, no list). */
+export function isPlainAddress(value: string): boolean {
+  return PLAIN_ADDRESS.test(value);
+}
+
 /** EMAIL_REPLY_TO if it is one plain address, otherwise the default. */
 export function replyToAddress(value: string | undefined = process.env.EMAIL_REPLY_TO): string {
   const v = value?.trim();

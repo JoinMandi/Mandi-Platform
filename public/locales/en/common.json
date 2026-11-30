@@ -1026,8 +1026,8 @@
       "job": "Job",
       "result": "Result",
       "emailsTitle": "Email templates",
-      "emailsIntro": "Each email from Evelien's board, with sample fields, as the outbox sends it. The button sends the one shown to dev@ only. Off unless SES_POC_ENABLED is true.",
-      "emailsSend": "Send this one to dev@",
+      "emailsIntro": "Each email from Evelien's board, with sample fields, as the outbox sends it. The button sends the one shown to dev@, or to the address in EMAIL_TEST_TO if set. Off unless SES_POC_ENABLED is true.",
+      "emailsSend": "Send this one",
       "emailsError": "Could not show this email. You need an admin account with MFA.",
       "emailFrom": "From",
       "emailReplyTo": "Reply-To",
@@ -1057,7 +1057,9 @@
         "af": "Afrikaans",
         "zu": "isiZulu",
         "xh": "isiXhosa"
-      }
+      },
+      "emailSendTo": "Send to",
+      "emailSentTo": "Sent to {{to}}."
     }
   },
   "emailPreferences": {

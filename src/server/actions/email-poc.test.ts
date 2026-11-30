@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   account: { role: "member" as string },
   queueEmail: vi.fn(async (_db: unknown, _args: Record<string, unknown>) => true),
   dispatchEmails: vi.fn(async (_opts: unknown) => ({ claimed: 1, sent: 1, retry: 0, failed: 0 })),
+  extra: null as string | null,
 }));
 
 vi.mock("@/server/auth/session", () => ({
@@ -27,6 +28,7 @@ vi.mock("@/server/email", () => ({
   queueEmail: h.queueEmail,
   dispatchEmails: h.dispatchEmails,
   emailContext: () => ({ origin: "https://staging.joinmandi.co.za" }),
+  testRecipients: () => ({ dev: "dev@joinmandi.com", extra: h.extra }),
 }));
 
 import { sendSesTestEmail } from "./email-poc";
@@ -45,6 +47,7 @@ beforeEach(() => {
   h.session.claims = null;
   h.account.role = "member";
   h.queueEmail.mockClear();
+  h.extra = null;
   h.dispatchEmails.mockClear();
   h.dispatchEmails.mockResolvedValue({ claimed: 1, sent: 1, retry: 0, failed: 0 });
   vi.stubEnv("SES_POC_ENABLED", "true");
@@ -109,6 +112,40 @@ describe("sendSesTestEmail", () => {
   ])("refuses %s", async (_label, template, lang) => {
     signIn("admin", true);
     expect(await sendSesTestEmail(template, lang)).toEqual({ ok: false, error: "invalid" });
+    expectNothingQueued();
+  });
+
+  it("sends to the EMAIL_TEST_TO address when the admin picks it", async () => {
+    signIn("admin", true);
+    h.extra = "busi@joinmandi.com";
+    expect(await sendSesTestEmail("welcome", "en", "extra")).toEqual({ ok: true });
+    expect(h.queueEmail.mock.calls[0][1]).toMatchObject({ template: "welcome", to: "busi@joinmandi.com" });
+  });
+
+  it("defaults to dev@ even when EMAIL_TEST_TO is set", async () => {
+    signIn("admin", true);
+    h.extra = "busi@joinmandi.com";
+    expect(await sendSesTestEmail("welcome", "en")).toEqual({ ok: true });
+    expect(h.queueEmail.mock.calls[0][1]).toMatchObject({ to: "dev@joinmandi.com" });
+  });
+
+  it.each([
+    ["extra with no EMAIL_TEST_TO", "extra"],
+    ["an address from the browser", "someone@example.com"],
+    ["anything else", "all"],
+  ])("refuses %s", async (_label, recipient) => {
+    signIn("admin", true);
+    expect(await sendSesTestEmail("welcome", "en", recipient)).toEqual({ ok: false, error: "invalid" });
+    expectNothingQueued();
+  });
+
+  it("the extra address still needs an admin with MFA and the flag", async () => {
+    h.extra = "busi@joinmandi.com";
+    signIn("admin", false);
+    await expect(sendSesTestEmail("welcome", "en", "extra")).rejects.toThrow("MFA required");
+    signIn("admin", true);
+    vi.stubEnv("SES_POC_ENABLED", "false");
+    expect(await sendSesTestEmail("welcome", "en", "extra")).toEqual({ ok: false, error: "off" });
     expectNothingQueued();
   });
 });
