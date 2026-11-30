@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import Quilt from "./Quilt";
 import { Logo, MAIN_BUTTON } from "@/components/v4/kit";
@@ -17,14 +16,14 @@ interface DomainTransitionProps {
   onDone: () => void;
   /** "Pause, I'll come back later". Her progress is already saved. */
   onPause: () => void;
-  durationMs?: number;
 }
 
 /**
  * TP14, the section break, from Evelien's Stage 1d boards. One full-width
  * screen on the soft gradient. Computer: everything centred, her blanket and
  * the "Did you know?" card side by side. Phone: logo and count at the top,
- * then one column with the buttons full width.
+ * then one column with the buttons full width. It waits for "Carry on" or
+ * "Pause": it never moves on by itself.
  */
 export default function DomainTransition({
   nextDomain,
@@ -33,14 +32,8 @@ export default function DomainTransition({
   answeredCount,
   onDone,
   onPause,
-  durationMs = 8000,
 }: DomainTransitionProps) {
   const { t, i18n } = useTranslation("common");
-
-  useEffect(() => {
-    const timer = window.setTimeout(onDone, durationMs);
-    return () => window.clearTimeout(timer);
-  }, [onDone, durationMs]);
 
   const total = patches.length;
   const completedTitle = t(`questionnaire.domain.${completedDomain}.title`);
