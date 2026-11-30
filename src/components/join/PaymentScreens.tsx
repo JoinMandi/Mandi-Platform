@@ -15,19 +15,41 @@ import { retryPayment, startPayment, type PaymentFormState } from "@/server/acti
  * anywhere: Paystack's own page takes the card.
  *
  * TP32 and TP33 follow Evelien's board "5 · Paying and joining": full screen
- * on a phone, a centred column about 520 px wide on a computer, on the same
- * background. English is the board's; Afrikaans is machine-drafted for the
+ * on a phone. On a computer (lg, 1024 px and wider) TP32 centres everything
+ * on the full-screen gradient, and TP33 uses the same split as /language. English is the board's; Afrikaans is machine-drafted for the
  * translator (public/locales/af, joinPayment._status).
  */
 
 const BUTTON = "block w-full text-center rounded-full bg-terra text-cream px-6 py-3 text-sm font-semibold disabled:opacity-60";
-const BUTTON_2 = "block w-full text-center rounded-full border border-brown/20 text-brown px-6 py-3 text-sm disabled:opacity-60";
 
-function Submit({ label, secondary = false }: { label: string; secondary?: boolean }) {
+/** Stage 1c's standard buttons, as on the board for TP32/TP33. Same height: the outline's 2 px border comes out of its padding. */
+const MAIN_BUTTON =
+  "block w-full text-center rounded-full bg-mandi-button px-8 py-4 text-base font-bold text-brown shadow-[0_8px_18px_rgba(244,123,76,0.35)] disabled:opacity-60 lg:w-auto lg:py-3.5";
+const OUTLINE_BUTTON =
+  "block w-full text-center rounded-full border-2 border-[#F7A267] bg-white px-8 py-3.5 text-base font-bold text-terra-dark disabled:opacity-60 lg:w-auto lg:py-3";
+
+const HELP_EMAIL = "hello@joinmandi.com";
+
+/** "Still stuck? hello@joinmandi.com", with the address as a mailto link. */
+function Help({ className }: { className: string }) {
+  const { t } = useTranslation("common");
+  const [before, after = ""] = t("joinPayment.help").split(HELP_EMAIL);
+  return (
+    <p className={className}>
+      {before}
+      <a href={`mailto:${HELP_EMAIL}`} className="text-terra underline underline-offset-2">
+        {HELP_EMAIL}
+      </a>
+      {after}
+    </p>
+  );
+}
+
+function Submit({ label, className }: { label: string; className: string }) {
   const { t } = useTranslation("common");
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={secondary ? BUTTON_2 : BUTTON}>
+    <button type="submit" disabled={pending} className={className}>
       {pending ? t("joinPayment.wait") : label}
     </button>
   );
@@ -67,21 +89,24 @@ export function PaywallJoinForm() {
       </p>
       <FormError state={state} />
       <div className="mt-4">
-        <Submit label={t("joinPayment.join")} />
+        <Submit label={t("joinPayment.join")} className={BUTTON} />
       </div>
     </form>
   );
 }
 
-/** The board's screen: full height on a phone, a ~520 px column on a computer. */
-function Screen({ className, children }: { className: string; children: React.ReactNode }) {
+/** The board's screen: full height on a phone; each screen sets its own computer layout. */
+function Screen({ className, inner, children }: { className: string; inner: string; children: React.ReactNode }) {
   return (
     <main className={`min-h-[100dvh] ${className}`}>
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[520px] flex-col px-6 pb-8 pt-10">
-        <Image src="/brand/mandi-v4-logo.png" alt="Mandi" width={586} height={261} priority className="h-auto w-[110px]" />
-        {children}
-      </div>
+      <div className={`mx-auto flex min-h-[100dvh] w-full max-w-[520px] flex-col px-6 pb-8 pt-10 ${inner}`}>{children}</div>
     </main>
+  );
+}
+
+function Logo({ className = "" }: { className?: string }) {
+  return (
+    <Image src="/brand/mandi-v4-logo.png" alt="Mandi" width={586} height={261} priority className={`block h-auto w-[110px] ${className}`} />
   );
 }
 
@@ -89,13 +114,19 @@ function Screen({ className, children }: { className: string; children: React.Re
 export function PaymentSuccess({ amount }: { amount: string }) {
   const { t } = useTranslation("common");
   return (
-    <Screen className="bg-[linear-gradient(170deg,#FFE58A,#FFC04D_45%,#FF934B)]">
-      <h1 className="mt-10 font-display text-[34px] leading-tight text-brown">{t("joinPayment.success.title")}</h1>
-      <p className="mt-3 text-base text-brown">{t("joinPayment.success.body", { amount })}</p>
-      <p className="mt-3 text-base font-semibold text-brown">{t("joinPayment.success.glad")}</p>
+    <Screen
+      className="bg-[linear-gradient(170deg,#FFE58A,#FFC04D_45%,#FF934B)] lg:bg-[linear-gradient(160deg,#FFE58A,#FFC04D_45%,#FF934B)]"
+      inner="lg:max-w-none lg:items-center lg:justify-center lg:gap-5 lg:p-10 lg:text-center"
+    >
+      <Logo className="lg:w-[200px]" />
+      <h1 className="mt-10 font-display text-[34px] font-bold leading-tight text-brown lg:mt-0 lg:text-[56px]">
+        {t("joinPayment.success.title")}
+      </h1>
+      <p className="mt-3 text-base text-brown lg:mt-0 lg:text-[19px]">{t("joinPayment.success.body", { amount })}</p>
+      <p className="mt-3 text-base font-semibold text-brown lg:mt-0 lg:text-[19px]">{t("joinPayment.success.glad")}</p>
       <Link
         href="/join/account"
-        className="mt-auto block w-full rounded-full bg-cream px-6 py-3.5 text-center text-sm font-semibold text-brown shadow-warm"
+        className="mt-auto block w-full rounded-full bg-cream px-8 py-4 text-center text-base font-bold text-brown shadow-warm lg:mt-0 lg:w-auto lg:px-10 lg:py-3.5"
       >
         {t("joinPayment.success.cta")}
       </Link>
@@ -103,12 +134,12 @@ export function PaymentSuccess({ amount }: { amount: string }) {
   );
 }
 
-function RetryButton({ reference, label, secondary }: { reference: string; label: string; secondary?: boolean }) {
+function RetryButton({ reference, label, className }: { reference: string; label: string; className: string }) {
   const [state, action] = useFormState(retryPayment, {});
   return (
     <form action={action}>
       <input type="hidden" name="reference" value={reference} />
-      <Submit label={label} secondary={secondary} />
+      <Submit label={label} className={className} />
       <FormError state={state} />
     </form>
   );
@@ -124,26 +155,36 @@ export function PaymentFailed({ reference }: { reference: string | null }) {
   const another = t("joinPayment.failed.anotherCard");
   const same = t("joinPayment.failed.sameCard");
   return (
-    <Screen className="bg-cream">
-      <h1 className="mt-10 font-display text-[28px] leading-tight text-brown">{t("joinPayment.failed.title")}</h1>
-      <p className="mt-3 text-base text-brown/80">{t("joinPayment.failed.body")}</p>
-      <div className="mt-5 rounded-3xl border border-cream-deep bg-cream-soft p-5 text-sm text-brown">
-        <strong className="font-semibold">{t("joinPayment.failed.worthTryLead")}</strong>{" "}
-        {t("joinPayment.failed.worthTryBody")}
+    <Screen className="bg-cream" inner="lg:mx-0 lg:max-w-none lg:flex-row lg:p-0">
+      {/* Computer (lg): a 440 px gradient panel on the left, as on /language. */}
+      <div className="lg:w-[440px] lg:flex-shrink-0 lg:bg-mandi-split lg:px-11 lg:py-10">
+        <Logo />
+        <h1 className="mt-10 font-display text-[28px] font-bold leading-tight text-brown lg:text-[38px]">
+          {t("joinPayment.failed.title")}
+        </h1>
       </div>
-      <div className="mt-auto space-y-3 pt-8">
-        {reference ? (
-          <>
-            <RetryButton reference={reference} label={another} />
-            <RetryButton reference={reference} label={same} secondary />
-          </>
-        ) : (
-          <>
-            <Link href="/join" className={BUTTON}>{another}</Link>
-            <Link href="/join" className={BUTTON_2}>{same}</Link>
-          </>
-        )}
-        <p className="pt-2 text-center text-xs text-brown/60">{t("joinPayment.help")}</p>
+      <div className="flex flex-1 flex-col lg:justify-center lg:gap-4 lg:px-16 lg:py-11">
+        <p className="mt-3 text-base text-brown/80 lg:mt-0 lg:text-[18px]">{t("joinPayment.failed.body")}</p>
+        <div className="mt-5 rounded-3xl border border-cream-deep bg-cream-soft p-5 text-sm text-brown lg:mt-0">
+          <strong className="font-semibold">{t("joinPayment.failed.worthTryLead")}</strong>{" "}
+          {t("joinPayment.failed.worthTryBody")}
+        </div>
+        <div className="mt-auto space-y-3 pt-8 lg:mt-0 lg:flex lg:flex-col lg:gap-4 lg:space-y-0 lg:pt-0">
+          <div className="space-y-3 lg:flex lg:items-start lg:gap-3 lg:space-y-0">
+            {reference ? (
+              <>
+                <RetryButton reference={reference} label={another} className={MAIN_BUTTON} />
+                <RetryButton reference={reference} label={same} className={OUTLINE_BUTTON} />
+              </>
+            ) : (
+              <>
+                <Link href="/join" className={MAIN_BUTTON}>{another}</Link>
+                <Link href="/join" className={OUTLINE_BUTTON}>{same}</Link>
+              </>
+            )}
+          </div>
+          <Help className="pt-2 text-center text-xs text-brown/60 lg:pt-0 lg:text-left lg:text-sm" />
+        </div>
       </div>
     </Screen>
   );
