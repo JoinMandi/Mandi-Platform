@@ -61,7 +61,7 @@ export default function Paywall({ price, paystackOn }: { price: string; paystack
 
         {/* Computer: the four months in a row, joined by a cream line. */}
         <div className="relative mt-6 hidden lg:block">
-          <h2 className="sr-only">{t("join.paywall.monthsTitle")}</h2>
+          <h2 className="sr-only font-sans font-bold">{t("join.paywall.monthsTitle")}</h2>
           {/* From the first circle to the last: the fourth column starts 3 × (column + 24 px gap) in. */}
           <span
             aria-hidden
@@ -83,7 +83,7 @@ export default function Paywall({ price, paystackOn }: { price: string; paystack
       <main className="grid gap-5 px-5 py-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[auto_auto_auto_1fr] lg:gap-x-[30px] lg:gap-y-4 lg:px-12 lg:py-5">
         {/* Phone: the four months in a card, joined by a vertical line. */}
         <section className={`${WHITE_CARD} relative p-5 lg:hidden`}>
-          <h2 className="text-base font-bold text-brown">{t("join.paywall.monthsTitle")}</h2>
+          <h2 className="font-sans text-base font-bold text-brown">{t("join.paywall.monthsTitle")}</h2>
           <span aria-hidden className="absolute bottom-12 left-[37px] top-[72px] w-1 rounded-full bg-[linear-gradient(180deg,#FFC94F,#F47B4C)]" />
           <ol className="relative mt-4 space-y-5">
             {STEPS.map((n) => (
