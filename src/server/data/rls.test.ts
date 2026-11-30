@@ -509,12 +509,12 @@ describe.skipIf(!ownerUrl)("email outbox and job runs", () => {
       mailer: { send: async () => ({ ok: false as const, code: "MessageRejected" }) },
       service: asService as never,
     };
-    expect(await dispatchEmails({}, deps)).toEqual({ claimed: 1, sent: 0, retry: 1, failed: 0 });
+    expect(await dispatchEmails({}, deps)).toEqual({ claimed: 1, sent: 0, retry: 1, failed: 0, lastError: "MessageRejected" });
     // Still inside the ten-minute wait: not claimed again.
     expect(await dispatchEmails({}, deps)).toEqual({ claimed: 0, sent: 0, retry: 0, failed: 0 });
 
     await owner!.query("update web.email_outbox set attempts = 4, claimed_at = now() - interval '11 minutes'");
-    expect(await dispatchEmails({}, deps)).toEqual({ claimed: 1, sent: 0, retry: 0, failed: 1 });
+    expect(await dispatchEmails({}, deps)).toEqual({ claimed: 1, sent: 0, retry: 0, failed: 1, lastError: "MessageRejected" });
     const row = (await owner!.query("select status, to_address, last_error from web.email_outbox")).rows[0];
     expect(row).toEqual({ status: "failed", to_address: null, last_error: "MessageRejected" });
   });
@@ -559,7 +559,7 @@ describe.skipIf(!ownerUrl)("email outbox and job runs", () => {
       mailer: { send: async () => ({ ok: false as const, code: "MessageRejected" }) },
       service: asService as never,
     };
-    expect(await dispatchEmails({}, deps)).toEqual({ claimed: 1, sent: 0, retry: 0, failed: 1 });
+    expect(await dispatchEmails({}, deps)).toEqual({ claimed: 1, sent: 0, retry: 0, failed: 1, lastError: "MessageRejected" });
     const row = (await owner!.query("select status, to_address, params from web.email_outbox")).rows[0];
     expect(row).toEqual({ status: "failed", to_address: null, params: null });
   });
@@ -576,7 +576,7 @@ describe.skipIf(!ownerUrl)("email outbox and job runs", () => {
       mailer: { send: async () => (sends++, { ok: true as const, messageId: "never" }) },
       service: asService as never,
     };
-    expect(await dispatchEmails({}, deps)).toEqual({ claimed: 1, sent: 0, retry: 0, failed: 1 });
+    expect(await dispatchEmails({}, deps)).toEqual({ claimed: 1, sent: 0, retry: 0, failed: 1, lastError: "InvalidParams" });
     expect(sends).toBe(0);
     const row = (await owner!.query("select status, to_address, params, last_error from web.email_outbox")).rows[0];
     expect(row).toEqual({ status: "failed", to_address: null, params: null, last_error: "InvalidParams" });
