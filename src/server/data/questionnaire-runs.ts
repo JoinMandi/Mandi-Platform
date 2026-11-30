@@ -45,11 +45,13 @@ export async function upsertRunItem(
   await run(
     db,
     `insert into web.questionnaire_items (run_id, question_key, answer)
-     values ($1,$2,$3)
+     values ($1,$2,$3::jsonb)
      on conflict (run_id, question_key) do update set
        answer = excluded.answer,
        answered_at = now()`,
-    [runId, questionKey, answer],
+    // answer is jsonb: send it as JSON text, or a text answer ("still-regular")
+    // and a multi-select array are refused and the sync queue stops there.
+    [runId, questionKey, JSON.stringify(answer)],
   );
 }
 

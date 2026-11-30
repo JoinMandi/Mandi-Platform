@@ -23,6 +23,7 @@ import {
 import { logEngagement } from "@/server/actions/engagement";
 import { loadProgress, saveProgress, clearProgress } from "@/lib/questionnaire-progress";
 import { markFinished, markUnsynced, resetSync, syncAnswers } from "@/lib/answer-sync";
+import { hasSavedAnswers, mergeResumeAnswers } from "@/lib/domain/resume";
 import QuestionScreen from "@/components/ui/QuestionScreen";
 import ScaleInput from "@/components/ui/ScaleInput";
 import DomainTransition from "@/components/ui/DomainTransition";
@@ -170,36 +171,29 @@ export default function QuestionnairePage() {
     if (!responseIdRef.current) responseIdRef.current = crypto.randomUUID();
     void (async () => {
       const token = localStorage.getItem("mandi-resume-token");
+      const local = loadProgress();
+      const remote = token ? await loadRun(token).catch(() => null) : null;
 
-      if (token) {
-        const remote = await loadRun(token);
-        if (remote && Object.keys(remote.answers).length > 0) {
-          const remoteAnswers = remote.answers as Record<number, unknown>;
-          resumeTokenRef.current = token;
-          const visible = questions.filter(
-            (q) => !q.skipCondition || !q.skipCondition(remoteAnswers),
-          );
-          const firstUnanswered = visible.findIndex(
-            (q) => !isAnsweredFor(q, remoteAnswers[q.id]),
-          );
-          // TP15 "Welcome back" first, as for answers saved on the device.
-          savedRef.current = {
-            answers: remoteAnswers,
-            currentIndex: firstUnanswered < 0 ? Math.max(0, visible.length - 1) : firstUnanswered,
-            savedAt: Date.now(),
-          };
-          setPhase("resume");
-          track("questionnaire_start", "/questionnaire");
-          return;
+      // The server copy never replaces answers on the device: merged, with
+      // the device winning. mandi-unsynced-answers is left as it is, so
+      // anything still waiting is sent on the next pass.
+      const merged = mergeResumeAnswers(remote?.answers, local?.answers) as Record<number, unknown>;
+
+      if (hasSavedAnswers(merged)) {
+        if (remote && token) resumeTokenRef.current = token;
+        let currentIndex = local?.currentIndex;
+        if (currentIndex === undefined) {
+          const visible = questions.filter((q) => !q.skipCondition || !q.skipCondition(merged));
+          const firstUnanswered = visible.findIndex((q) => !isAnsweredFor(q, merged[q.id]));
+          currentIndex = firstUnanswered < 0 ? Math.max(0, visible.length - 1) : firstUnanswered;
         }
-      }
-
-      const saved = loadProgress();
-      savedRef.current = saved;
-      setPhase(saved ? "resume" : "welcome");
-      if (saved) {
+        // TP15 "Welcome back" first, whether the answers came from the server or the device.
+        savedRef.current = { answers: merged, currentIndex, savedAt: local?.savedAt ?? Date.now() };
+        setPhase("resume");
+        if (!local) track("questionnaire_start", "/questionnaire");
         void syncRef.current();
       } else {
+        setPhase("welcome");
         // A finished run's last answers get one more try, then a new run
         // starts clean.
         await syncRef.current().catch(() => 0);

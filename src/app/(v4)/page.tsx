@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import Quilt from "@/components/ui/Quilt";
 import { questions } from "@/lib/domain/questions";
 import { buildQuilt } from "@/lib/domain/quilt";
+import { startHref } from "@/lib/domain/resume";
+import { loadProgress } from "@/lib/questionnaire-progress";
 
 function SeenPill({ label }: { label: string }) {
   return (
@@ -49,6 +51,22 @@ export default function V4Landing() {
   const free = [1, 2, 3, 4].map((n) => t(`v4.landing.free${n}`));
   // The full 56-patch blanket, as a preview of what she will stitch.
   const patches = useMemo(() => buildQuilt(questions), []);
+  // Back with C1 given on this device and answers saved: straight to TP15
+  // "Welcome back" on /questionnaire, not the consent screen again.
+  const [start, setStart] = useState<"/consent" | "/questionnaire">("/consent");
+  useEffect(() => {
+    try {
+      setStart(
+        startHref({
+          hasC1: !!localStorage.getItem("mandi-consent"),
+          hasDeviceAnswers: loadProgress() !== null,
+          hasServerRun: !!localStorage.getItem("mandi-resume-token"),
+        }),
+      );
+    } catch {
+      /* storage unavailable: consent first */
+    }
+  }, []);
 
   return (
     <div className="min-h-screen bg-cream">
@@ -90,7 +108,7 @@ export default function V4Landing() {
 
           <div className="flex flex-col gap-3">
             <Link
-              href="/consent"
+              href={start}
               className="block rounded-full bg-mandi-button px-10 py-4 text-center text-base font-bold text-brown shadow-[0_8px_18px_rgba(244,123,76,0.35)]"
             >
               {t("v4.landing.start")}
@@ -137,7 +155,7 @@ export default function V4Landing() {
             </p>
             <div className="mt-8">
               <Link
-                href="/consent"
+                href={start}
                 className="inline-block rounded-full bg-cream px-10 py-4 text-base font-bold text-brown shadow-warm-lg transition-transform hover:scale-[1.02]"
               >
                 {t("v4.landing.start")}

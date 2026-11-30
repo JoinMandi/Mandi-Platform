@@ -48,6 +48,10 @@ export default function DomainTransition({
   const lang = i18n.language?.slice(0, 2);
   const nextTitleRaw = t(`questionnaire.domain.${nextDomain}.title`);
   const nextTitle = lang === "en" || lang === "af" ? nextTitleRaw.toLocaleLowerCase(lang) : nextTitleRaw;
+  // TP14: the fact is about the section she has just finished. A section
+  // without one shows no card.
+  const factKey = `questionnaire.facts.${completedDomain}`;
+  const fact = i18n.exists(factKey, { ns: "common" }) ? t(factKey) : null;
 
   const blanket = (patchPx: number) => (
     <Quilt patches={patches} answered={answeredCount} patchPx={patchPx} gapPx={5} pendingOutline />
@@ -73,14 +77,16 @@ export default function DomainTransition({
         <div className="mt-6 flex flex-col items-center gap-6 lg:mt-0 lg:flex-row lg:gap-[72px]">
           <div className="lg:hidden">{blanket(28)}</div>
           <div className="hidden lg:block">{blanket(26)}</div>
-          <div className="w-full rounded-[24px] bg-[#FFFCF6] px-6 py-5 text-left shadow-[0_6px_22px_rgba(103,60,51,0.10)] lg:w-[500px] lg:px-7 lg:py-6">
-            <p className="text-[13px] font-bold uppercase tracking-[2.5px] text-terra lg:text-sm">
-              {t("questionnaire.didYouKnow")}
-            </p>
-            <p className="mt-2 text-base leading-relaxed text-brown lg:text-[19px] lg:leading-snug">
-              {t(`questionnaire.facts.${nextDomain}`)}
-            </p>
-          </div>
+          {fact && (
+            <div className="w-full rounded-[24px] bg-[#FFFCF6] px-6 py-5 text-left shadow-[0_6px_22px_rgba(103,60,51,0.10)] lg:w-[500px] lg:px-7 lg:py-6">
+              <p className="text-[13px] font-bold uppercase tracking-[2.5px] text-terra lg:text-sm">
+                {t("questionnaire.didYouKnow")}
+              </p>
+              <p className="mt-2 text-base leading-relaxed text-brown lg:text-[19px] lg:leading-snug">
+                {fact}
+              </p>
+            </div>
+          )}
         </div>
 
         <p className="mt-6 text-center text-[15px] text-brown-soft lg:mt-0 lg:text-base">

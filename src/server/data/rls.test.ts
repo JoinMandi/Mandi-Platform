@@ -12,6 +12,7 @@ import {
 import { enqueueEmail } from "./email-outbox";
 import { attachmentsFor, insertEmailAttachment } from "./email-attachments";
 import { finishJobRun, startJobRun } from "./job-runs";
+import { listRunItems, upsertRunItem } from "./questionnaire-runs";
 import { dispatchEmails, emailContext } from "@/server/email";
 import { PaystackProvider } from "@/server/integrations/paystack";
 import {
@@ -384,6 +385,33 @@ describe.skipIf(!ownerUrl)("database authorisation", () => {
     try {
       expect(await count(c, "select count(*)::int as n from research.journey_events")).toBe(0);
     } finally {
+      await c.end();
+    }
+  });
+
+  it.each([
+    ["a text answer", "q4", "still-regular"],
+    ["a multi-select array", "q30", ["hot-flushes", "night-sweats"]],
+  ])("the service role stores and reads back %s", async (_label, key, answer) => {
+    const c = client(serviceUrl);
+    await c.connect();
+    try {
+      await c.query("begin");
+      await c.query("select set_config('app.user_role', 'service', true)");
+      await upsertRunItem(c, RUN_A, key, answer);
+      expect((await listRunItems(c, RUN_A)).find((i) => i.question_key === key)?.answer).toEqual(answer);
+      // Changed again: the upsert replaces it.
+      const changed = Array.isArray(answer) ? ["none"] : "irregular";
+      await upsertRunItem(c, RUN_A, key, changed);
+      const items = await listRunItems(c, RUN_A);
+      expect(items.find((i) => i.question_key === key)?.answer).toEqual(changed);
+      const raw = await c.query<{ t: string }>(
+        "select jsonb_typeof(answer) as t from web.questionnaire_items where run_id = $1 and question_key = $2",
+        [RUN_A, key],
+      );
+      expect(raw.rows[0].t).toBe(Array.isArray(answer) ? "array" : "string");
+    } finally {
+      await c.query("rollback").catch(() => {});
       await c.end();
     }
   });
