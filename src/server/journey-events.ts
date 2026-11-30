@@ -10,7 +10,11 @@ import {
   lastJourneyEvent,
   lockVisitorJourney,
 } from "@/server/data/journey-events";
+import type { Db } from "@/server/db/pool";
 import { withService } from "@/server/db/withUser";
+
+/** Runs `fn` in a service-role transaction. Injected by tests. */
+export type ServiceRunner = <T>(fn: (db: Db) => Promise<T>) => Promise<T>;
 
 export type JourneyRecord = {
   /** False when she was already at this step: the first event is kept. */
@@ -28,8 +32,9 @@ export async function recordJourneyStep(
   visitor: Pick<VisitorRow, "visitor_id" | "price_group">,
   step: JourneyStep,
   meta: Record<string, unknown> = {},
+  service: ServiceRunner = withService,
 ): Promise<JourneyRecord> {
-  return withService(async (db) => {
+  return service(async (db) => {
     await lockVisitorJourney(db, visitor.visitor_id);
     const last = await lastJourneyEvent(db, visitor.visitor_id);
     const from = last?.step ?? null;
@@ -53,8 +58,9 @@ export async function recordJourneyStep(
  */
 export async function recordJoined(
   visitor: Pick<VisitorRow, "visitor_id" | "price_group">,
+  service: ServiceRunner = withService,
 ): Promise<void> {
-  await withService(async (db) => {
+  await service(async (db) => {
     await lockVisitorJourney(db, visitor.visitor_id);
     if (await lastJourneyEvent(db, visitor.visitor_id)) return;
     await insertJourneyEvent(db, {
@@ -64,4 +70,13 @@ export async function recordJoined(
       price_group: visitor.price_group,
     });
   });
+}
+
+/** Her current journey step, or null before she has joined. Read only. */
+export async function currentJourneyStep(
+  visitorId: string,
+  service: ServiceRunner = withService,
+): Promise<JourneyStep | null> {
+  const last = await service((db) => lastJourneyEvent(db, visitorId));
+  return last?.step ?? null;
 }

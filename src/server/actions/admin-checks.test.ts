@@ -19,6 +19,9 @@ const h = vi.hoisted(() => ({
   ]),
   latestOutbox: vi.fn(async () => [{ template: "ses-test", status: "sent", at: "2026-12-14T08:30:00Z" }]),
   latestJobRuns: vi.fn(async () => [{ job: "sweep", result: "ok", at: "2026-12-14T08:30:00Z" }]),
+  latestPaymentInbox: vi.fn(async () => [
+    { provider: "paystack", type: "charge.success", processed: true, at: "2026-12-14T08:40:00Z" },
+  ]),
 }));
 
 vi.mock("@/server/auth/session", () => ({
@@ -39,6 +42,7 @@ vi.mock("@/server/data/admin-checks", () => ({
   latestJourneyEvents: h.latestJourneyEvents,
   latestOutbox: h.latestOutbox,
   latestJobRuns: h.latestJobRuns,
+  latestPaymentInbox: h.latestPaymentInbox,
 }));
 
 import { fetchAdminChecks } from "./admin-checks";
@@ -51,7 +55,7 @@ function signIn(role: string, mfa: boolean) {
 beforeEach(() => {
   h.session.claims = null;
   h.account.role = "member";
-  for (const fn of [h.withService, h.latestConsents, h.latestRuns, h.latestJourneyEvents, h.latestOutbox, h.latestJobRuns]) {
+  for (const fn of [h.withService, h.latestConsents, h.latestRuns, h.latestJourneyEvents, h.latestOutbox, h.latestJobRuns, h.latestPaymentInbox]) {
     fn.mockClear();
   }
 });
@@ -63,6 +67,7 @@ function expectNoRead() {
   expect(h.latestJourneyEvents).not.toHaveBeenCalled();
   expect(h.latestOutbox).not.toHaveBeenCalled();
   expect(h.latestJobRuns).not.toHaveBeenCalled();
+  expect(h.latestPaymentInbox).not.toHaveBeenCalled();
 }
 
 describe("fetchAdminChecks", () => {
@@ -103,5 +108,7 @@ describe("fetchAdminChecks", () => {
     expect(h.latestJobRuns).toHaveBeenCalledWith({ service: true });
     expect(checks.outbox[0]).toEqual({ template: "ses-test", status: "sent", at: "2026-12-14T08:30:00Z" });
     expect(checks.jobRuns[0]).toEqual({ job: "sweep", result: "ok", at: "2026-12-14T08:30:00Z" });
+    expect(h.latestPaymentInbox).toHaveBeenCalledWith({ service: true });
+    expect(checks.paymentInbox[0]).toEqual({ provider: "paystack", type: "charge.success", processed: true, at: "2026-12-14T08:40:00Z" });
   });
 });

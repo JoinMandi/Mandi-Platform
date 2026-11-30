@@ -96,6 +96,11 @@ silently mid-task.
   role only — the app role has no access to the `research` schema. Journey
   steps go through `recordJourneyStep` (`src/server/journey-events.ts`), which
   enforces the moves in `src/lib/domain/journey.ts`.
+- Payments go through the `PaymentProvider` port (`src/server/integrations/`,
+  Paystack adapter; Peach is an empty stub). Only the signed webhook, via the
+  inbox in `src/server/payments.ts`, marks her `paid` or `payment_failed`; the
+  return pages only read. Her payer email goes to the provider and is never
+  stored or logged.
 - Consent rows (C1–C6) are written only through `writeConsent`
   (`src/server/consents.ts`). Changing consent copy in `public/locales` means
   bumping that code's `version` in `src/lib/domain/consent.ts`; the pinned-hash

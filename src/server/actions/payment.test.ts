@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const VID = "3f2b8c1e-9a4d-4e5f-8b7a-1c2d3e4f5a6b";
+const REF = `mandi-${VID}`;
+
+type Outcome = { kind: "redirect"; url: string } | { kind: "paid" } | { kind: "error"; code: string };
 
 const h = vi.hoisted(() => ({
-  visitor: null as { visitor_id: string } | null,
-  getPaystackConfig: vi.fn(async () => ({ secretKey: "sk_test_abc", planCode: "PLN_abc" })),
-  initializeTransaction: vi.fn(async (..._args: unknown[]) => "https://checkout.paystack.com/abc"),
+  visitor: null as { visitor_id: string; price_group: "A" | "B" } | null,
+  beginCheckout: vi.fn(async (..._args: unknown[]): Promise<Outcome> => ({ kind: "redirect", url: "https://checkout.paystack.com/abc" })),
+  retryCheckout: vi.fn(async (..._args: unknown[]): Promise<Outcome> => ({ kind: "redirect", url: "https://checkout.paystack.com/def" })),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -14,26 +17,19 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/server/visitor", () => ({ currentVisitor: async () => h.visitor }));
-vi.mock("@/server/email", () => ({
-  emailContext: () => ({ origin: "https://staging.joinmandi.co.za" }),
-}));
-vi.mock("@/server/integrations/paystack", async () => {
-  const actual = await vi.importActual<typeof import("@/server/integrations/paystack")>(
-    "@/server/integrations/paystack",
-  );
-  return {
-    PaystackError: actual.PaystackError,
-    getPaystackConfig: h.getPaystackConfig,
-    initializeTransaction: h.initializeTransaction,
-  };
-});
+vi.mock("@/server/payments", () => ({ beginCheckout: h.beginCheckout, retryCheckout: h.retryCheckout }));
 
-import { PaystackError } from "@/server/integrations/paystack";
-import { startPaystackSubscription } from "./payment";
+import { retryPayment, startPayment } from "./payment";
 
-async function run(): Promise<{ state?: unknown; redirect?: string }> {
+function form(fields: Record<string, string>): FormData {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(fields)) data.set(key, value);
+  return data;
+}
+
+async function run(p: Promise<unknown>): Promise<{ state?: unknown; redirect?: string }> {
   try {
-    return { state: await startPaystackSubscription({}, new FormData()) };
+    return { state: await p };
   } catch (error) {
     const path = (error as { path?: string }).path;
     if (path) return { redirect: path };
@@ -42,55 +38,65 @@ async function run(): Promise<{ state?: unknown; redirect?: string }> {
 }
 
 beforeEach(() => {
-  h.visitor = { visitor_id: VID };
-  h.getPaystackConfig.mockClear();
-  h.initializeTransaction.mockClear();
-  h.initializeTransaction.mockResolvedValue("https://checkout.paystack.com/abc");
+  h.visitor = { visitor_id: VID, price_group: "A" };
+  h.beginCheckout.mockClear();
+  h.retryCheckout.mockClear();
   vi.stubEnv("PAYSTACK_POC_ENABLED", "true");
-  vi.spyOn(console, "error").mockImplementation(() => {});
 });
-afterEach(() => {
-  vi.unstubAllEnvs();
-  vi.restoreAllMocks();
-});
+afterEach(() => vi.unstubAllEnvs());
 
-describe("startPaystackSubscription", () => {
+describe("startPayment (Join Mandi)", () => {
   it("does nothing while the flag is off or unset", async () => {
     for (const flag of ["", "false", "TRUE"]) {
       vi.stubEnv("PAYSTACK_POC_ENABLED", flag);
-      expect(await run()).toEqual({ state: { error: "off" } });
+      expect(await run(startPayment({}, form({ email: "her@example.test" })))).toEqual({ state: { error: "off" } });
     }
-    expect(h.getPaystackConfig).not.toHaveBeenCalled();
-    expect(h.initializeTransaction).not.toHaveBeenCalled();
+    expect(h.beginCheckout).not.toHaveBeenCalled();
+  });
+
+  it("asks for a real email first", async () => {
+    expect(await run(startPayment({}, form({ email: "nope" })))).toEqual({ state: { error: "email" } });
+    expect(await run(startPayment({}, form({})))).toEqual({ state: { error: "email" } });
+    expect(h.beginCheckout).not.toHaveBeenCalled();
   });
 
   it("needs her pilot visitor id", async () => {
     h.visitor = null;
-    expect(await run()).toEqual({ state: { error: "visitor" } });
-    expect(h.initializeTransaction).not.toHaveBeenCalled();
+    expect(await run(startPayment({}, form({ email: "her@example.test" })))).toEqual({ state: { error: "visitor" } });
   });
 
-  it("starts the subscription with her visitor id and sends her to Paystack", async () => {
-    expect(await run()).toEqual({ redirect: "https://checkout.paystack.com/abc" });
-    const [config, body] = h.initializeTransaction.mock.calls[0];
-    expect(config).toEqual({ secretKey: "sk_test_abc", planCode: "PLN_abc" });
-    expect(body).toMatchObject({
-      plan: "PLN_abc",
-      channels: ["card"],
-      callback_url: "https://staging.joinmandi.co.za/join/success",
-      metadata: { pilot_visitor_id: VID },
+  it("sends her email (normalised) to the checkout and her to Paystack", async () => {
+    expect(await run(startPayment({}, form({ email: " Her@Example.test " })))).toEqual({
+      redirect: "https://checkout.paystack.com/abc",
     });
+    expect(h.beginCheckout).toHaveBeenCalledWith(h.visitor, "her@example.test");
   });
 
-  it("shows a neutral error and logs only a code when Paystack fails", async () => {
-    h.initializeTransaction.mockRejectedValue(new PaystackError("http_401"));
-    expect(await run()).toEqual({ state: { error: "failed" } });
-    expect(console.error).toHaveBeenCalledWith("[paystack] initialize failed: http_401");
+  it("never redirects anywhere but Paystack's checkout", async () => {
+    h.beginCheckout.mockResolvedValueOnce({ kind: "redirect", url: "https://evil.example/x" });
+    expect(await run(startPayment({}, form({ email: "her@example.test" })))).toEqual({ state: { error: "failed" } });
   });
 
-  it("shows the same error when the secret can't be read", async () => {
-    h.getPaystackConfig.mockRejectedValueOnce(new PaystackError("not_test_key"));
-    expect(await run()).toEqual({ state: { error: "failed" } });
-    expect(h.initializeTransaction).not.toHaveBeenCalled();
+  it("already paid: on to the success screen; an error: a neutral message", async () => {
+    h.beginCheckout.mockResolvedValueOnce({ kind: "paid" });
+    expect(await run(startPayment({}, form({ email: "her@example.test" })))).toEqual({ redirect: "/join/success" });
+    h.beginCheckout.mockResolvedValueOnce({ kind: "error", code: "http_401" });
+    expect(await run(startPayment({}, form({ email: "her@example.test" })))).toEqual({ state: { error: "failed" } });
+  });
+});
+
+describe("retryPayment (Try another card / the same card again)", () => {
+  it("starts a new attempt from the failed attempt's reference", async () => {
+    expect(await run(retryPayment({}, form({ reference: REF })))).toEqual({ redirect: "https://checkout.paystack.com/def" });
+    expect(h.retryCheckout).toHaveBeenCalledWith(h.visitor, REF);
+  });
+
+  it("without a reference, back to the paywall; off or no visitor, nothing", async () => {
+    expect(await run(retryPayment({}, form({})))).toEqual({ redirect: "/join" });
+    h.visitor = null;
+    expect(await run(retryPayment({}, form({ reference: REF })))).toEqual({ state: { error: "visitor" } });
+    vi.stubEnv("PAYSTACK_POC_ENABLED", "false");
+    expect(await run(retryPayment({}, form({ reference: REF })))).toEqual({ state: { error: "off" } });
+    expect(h.retryCheckout).not.toHaveBeenCalled();
   });
 });

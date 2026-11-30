@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -5,11 +6,20 @@ import {
   latestJobRuns,
   latestJourneyEvents,
   latestOutbox,
+  latestPaymentInbox,
   latestRuns,
 } from "./admin-checks";
 import { enqueueEmail } from "./email-outbox";
 import { finishJobRun, startJobRun } from "./job-runs";
 import { dispatchEmails } from "@/server/email";
+import { PaystackProvider } from "@/server/integrations/paystack";
+import {
+  beginCheckout,
+  handlePaymentReturn,
+  paymentReturn,
+  processInboxEvent,
+  receiveWebhook,
+} from "@/server/payments";
 
 /**
  * Database authorisation tests. These run only when TEST_DATABASE_URL is set
@@ -87,6 +97,7 @@ describe.skipIf(!ownerUrl)("database authorisation", () => {
         web.exhibition_signups,
         web.email_outbox,
         web.job_runs,
+        web.payment_webhook_inbox,
         web.engagement_events,
         web.admin_audit_log,
         web.users
@@ -609,5 +620,234 @@ describe.skipIf(!ownerUrl)("email outbox and job runs", () => {
     expect(Object.keys(outbox[0]).sort()).toEqual(["at", "status", "template"]);
     expect(runs[0]).toMatchObject({ job: "sweep", result: "ok" });
     expect(Object.keys(runs[0]).sort()).toEqual(["at", "job", "result"]);
+  });
+});
+
+describe.skipIf(!ownerUrl)("payments: webhook inbox and journey (Stage 3b)", () => {
+  const owner = ownerUrl ? client(ownerUrl) : null;
+  const KEY = "sk_test_dbtests1";
+  const PAYER = "99999999-9999-4999-8999-999999999991";
+  const DECLINED = "99999999-9999-4999-8999-999999999992";
+  const RETURNER = "99999999-9999-4999-8999-999999999993";
+  const BUSI = "busi@example.test";
+  const dispatched: string[] = [];
+
+  let lookupStatus = "success";
+  let lookupLog: unknown = null;
+  const fetchImpl = (async (url: string | URL | Request) => {
+    const u = String(url);
+    if (u.includes("/transaction/initialize")) {
+      return Response.json({ status: true, data: { authorization_url: "https://checkout.paystack.com/db" } });
+    }
+    const visitor = u.match(/mandi-([0-9a-f-]{36})/)?.[1] ?? PAYER;
+    return Response.json({
+      status: true,
+      data: {
+        domain: "test",
+        status: lookupStatus,
+        log: lookupLog,
+        metadata: { pilot_visitor_id: visitor },
+        customer: { email: "her@example.test" },
+      },
+    });
+  }) as typeof fetch;
+  const provider = new PaystackProvider(async () => ({ secretKey: KEY, plans: { A: "PLN_a", B: "PLN_b" } }), fetchImpl);
+  const deps = {
+    service: asService as never,
+    provider,
+    alertTo: BUSI,
+    dispatch: async (opts: { key: string }) => {
+      dispatched.push(opts.key);
+    },
+  };
+
+  const event = (type: string, id: number, visitorId: string, status: string) =>
+    JSON.stringify({
+      event: type,
+      data: {
+        id,
+        domain: "test",
+        status,
+        reference: `mandi-${visitorId}`,
+        amount: 14900,
+        metadata: { pilot_visitor_id: visitorId },
+        customer: { email: "her@example.test" },
+        authorization: { last4: "4081" },
+      },
+    });
+  const signed = (raw: string, key = KEY) => new Headers({ "x-paystack-signature": createHmac("sha512", key).update(raw).digest("hex") });
+
+  async function steps(visitorId: string): Promise<string[]> {
+    const r = await owner!.query("select step from research.journey_events where visitor_id = $1 order by id", [visitorId]);
+    return r.rows.map((x: { step: string }) => x.step);
+  }
+  const inboxCount = async () => Number((await owner!.query("select count(*)::int as n from web.payment_webhook_inbox")).rows[0].n);
+
+  beforeAll(async () => {
+    await owner!.connect();
+    await owner!.query("truncate table web.payment_webhook_inbox, web.email_outbox restart identity");
+    await owner!.query("delete from research.visitors where visitor_id = any($1)", [[PAYER, DECLINED, RETURNER]]);
+    await owner!.query(
+      `insert into research.visitors (visitor_id, price_group, source) values ($1,'B','direct'), ($2,'A','fb'), ($3,'A','share')`,
+      [PAYER, DECLINED, RETURNER],
+    );
+    await owner!.query(
+      `insert into research.journey_events (visitor_id, step, price_group) values ($1,'joined','B'), ($2,'joined','A'), ($3,'joined','A')`,
+      [PAYER, DECLINED, RETURNER],
+    );
+  });
+  afterAll(async () => {
+    await owner?.query("truncate table web.payment_webhook_inbox, web.email_outbox restart identity");
+    await owner?.query("delete from research.visitors where visitor_id = any($1)", [[PAYER, DECLINED, RETURNER]]);
+    await owner?.end();
+  });
+
+  it.each([[null, null], ["member", A], ["admin", ADMIN], ["superadmin", SUPER]])(
+    "the app role (%s) can neither read nor write the inbox",
+    async (role, id) => {
+      await as(id, role, async (c) => {
+        await expect(latestPaymentInbox(c)).rejects.toThrow(/permission denied/);
+      });
+      await as(id, role, async (c) => {
+        await expect(
+          c.query("insert into web.payment_webhook_inbox (provider, event_id, event_type) values ('paystack','x','y')"),
+        ).rejects.toThrow(/permission denied/);
+      });
+    },
+  );
+
+  it("Join Mandi puts her at the paywall, then sends her to Paystack", async () => {
+    const out = await beginCheckout({ visitor_id: PAYER, price_group: "B" }, "her@example.test", deps);
+    expect(out).toEqual({ kind: "redirect", url: "https://checkout.paystack.com/db" });
+    expect(await steps(PAYER)).toEqual(["joined", "paywall_seen"]);
+  });
+
+  it("3.2: a webhook with a wrong signature is a 401 and stores nothing", async () => {
+    const raw = event("charge.success", 101, PAYER, "success");
+    expect(await receiveWebhook("paystack", raw, signed(raw, "sk_test_wrongkey"), deps)).toEqual({ status: 401 });
+    expect(await receiveWebhook("paystack", raw, new Headers(), deps)).toEqual({ status: 401 });
+    expect(await inboxCount()).toBe(0);
+    expect(await steps(PAYER)).toEqual(["joined", "paywall_seen"]);
+  });
+
+  it("3.6: opening /join/success before the webhook shows 'confirming' and marks nothing", async () => {
+    lookupStatus = "success";
+    const back = await paymentReturn({ visitor_id: PAYER, price_group: "B" }, `mandi-${PAYER}`, deps);
+    expect(back).toMatchObject({ view: "confirming", step: "paywall_seen", amountCents: 14900 });
+    const direct = await paymentReturn({ visitor_id: PAYER, price_group: "B" }, null, deps);
+    expect(direct.view).toBe("paywall");
+    expect(await steps(PAYER)).toEqual(["joined", "paywall_seen"]);
+  });
+
+  it("3.3: the same event replayed: one inbox row, one state change", async () => {
+    const raw = event("charge.success", 102, PAYER, "success");
+    const first = await receiveWebhook("paystack", raw, signed(raw), deps);
+    const again = await receiveWebhook("paystack", raw, signed(raw), deps);
+    expect(first).toEqual({ status: 200, inboxId: expect.any(Number) });
+    expect(again).toEqual({ status: 200, inboxId: null });
+    expect(await inboxCount()).toBe(1);
+
+    const id = (first as { inboxId: number }).inboxId;
+    const results = await Promise.all([processInboxEvent(id, deps), processInboxEvent(id, deps)]);
+    expect(results.sort()).toEqual(["paid", null].sort());
+    expect(await processInboxEvent(id, deps)).toBeNull();
+    expect(await steps(PAYER)).toEqual(["joined", "paywall_seen", "paid"]);
+
+    const row = (await owner!.query("select summary, processed_at, result from web.payment_webhook_inbox")).rows[0];
+    expect(row.result).toBe("paid");
+    expect(row.processed_at).not.toBeNull();
+    expect(JSON.stringify(row.summary)).not.toMatch(/her@example|4081/);
+
+    const back = await paymentReturn({ visitor_id: PAYER, price_group: "B" }, null, deps);
+    expect(back).toMatchObject({ view: "success", amountCents: 14900 });
+  });
+
+  it("a declined card: payment_failed, one alert to Busi only, not paid; then a good card pays", async () => {
+    await beginCheckout({ visitor_id: DECLINED, price_group: "A" }, "her2@example.test", deps);
+    const failed = event("charge.failed", 201, DECLINED, "failed");
+    const r1 = await receiveWebhook("paystack", failed, signed(failed), deps);
+    expect(await processInboxEvent((r1 as { inboxId: number }).inboxId, deps)).toBe("payment_failed");
+    expect(await steps(DECLINED)).toEqual(["joined", "paywall_seen", "payment_failed"]);
+
+    const outbox = (await owner!.query("select template, to_address, params from web.email_outbox")).rows;
+    expect(outbox).toEqual([{ template: "payment-failed-alert", to_address: BUSI, params: null }]);
+    expect(dispatched).toEqual([`payment-failed:paystack:mandi-${DECLINED}`]);
+
+    lookupStatus = "failed";
+    const back = await paymentReturn({ visitor_id: DECLINED, price_group: "A" }, null, deps);
+    expect(back.view).toBe("failed");
+
+    const paid = event("charge.success", 202, DECLINED, "success");
+    const r2 = await receiveWebhook("paystack", paid, signed(paid), deps);
+    expect(await processInboxEvent((r2 as { inboxId: number }).inboxId, deps)).toBe("paid");
+    expect(await steps(DECLINED)).toEqual(["joined", "paywall_seen", "payment_failed", "paid"]);
+  });
+
+  it("a failure after she has paid changes nothing and alerts no one", async () => {
+    const late = event("charge.failed", 301, PAYER, "failed");
+    const r = await receiveWebhook("paystack", late, signed(late), deps);
+    expect(await processInboxEvent((r as { inboxId: number }).inboxId, deps)).toBe("already_paid");
+    expect(await steps(PAYER)).toEqual(["joined", "paywall_seen", "paid"]);
+    expect(dispatched).toHaveLength(1);
+  });
+
+  it("return path: closed without trying goes back to the paywall and records nothing", async () => {
+    const her = { visitor_id: RETURNER, price_group: "A" as const };
+    await beginCheckout(her, "her3@example.test", deps);
+    lookupStatus = "abandoned";
+    lookupLog = { attempts: 0, errors: 0 };
+    expect(await handlePaymentReturn(her, `mandi-${RETURNER}`, deps)).toBe("/join");
+    expect(await steps(RETURNER)).toEqual(["joined", "paywall_seen"]);
+  });
+
+  it("return path: a declined first payment (no webhook) records payment_failed once per reference and alerts once", async () => {
+    const her = { visitor_id: RETURNER, price_group: "A" as const };
+    const ref = `mandi-${RETURNER}`;
+    dispatched.length = 0;
+    await owner!.query("truncate table web.email_outbox restart identity");
+    lookupStatus = "abandoned";
+    lookupLog = { attempts: 1, errors: 1 };
+
+    expect(await handlePaymentReturn(her, ref, deps)).toBe(`/join/failed?reference=${ref}`);
+    expect(await handlePaymentReturn(her, ref, deps)).toBe(`/join/failed?reference=${ref}`);
+    expect(await steps(RETURNER)).toEqual(["joined", "paywall_seen", "payment_failed"]);
+    const outbox = (await owner!.query("select idempotency_key, to_address from web.email_outbox")).rows;
+    expect(outbox).toEqual([{ idempotency_key: `payment-failed:paystack:${ref}`, to_address: BUSI }]);
+    expect(dispatched).toEqual([`payment-failed:paystack:${ref}`]);
+
+    // A webhook for the same failed attempt, if Paystack ever sends one, alerts no one again.
+    const failed = event("charge.failed", 401, RETURNER, "failed");
+    const r = await receiveWebhook("paystack", failed, signed(failed), deps);
+    expect(await processInboxEvent((r as { inboxId: number }).inboxId, deps)).toBe("payment_failed_again");
+    expect((await owner!.query("select count(*)::int as n from web.email_outbox")).rows[0].n).toBe(1);
+  });
+
+  it("return path: verify saying success never records paid; only the webhook does", async () => {
+    const her = { visitor_id: RETURNER, price_group: "A" as const };
+    const ref = `mandi-${RETURNER}`;
+    lookupStatus = "success";
+    lookupLog = null;
+    expect(await handlePaymentReturn(her, ref, deps)).toBe(`/join/success?reference=${ref}`);
+    expect(await steps(RETURNER)).toEqual(["joined", "paywall_seen", "payment_failed"]);
+
+    const paid = event("charge.success", 402, RETURNER, "success");
+    const r = await receiveWebhook("paystack", paid, signed(paid), deps);
+    expect(await processInboxEvent((r as { inboxId: number }).inboxId, deps)).toBe("paid");
+    expect(await handlePaymentReturn(her, ref, deps)).toBe("/join/success");
+    expect(await steps(RETURNER)).toEqual(["joined", "paywall_seen", "payment_failed", "paid"]);
+  });
+
+  it("return path: a reference that isn't hers is ignored", async () => {
+    const her = { visitor_id: DECLINED, price_group: "A" as const };
+    lookupStatus = "failed";
+    expect(await handlePaymentReturn(her, `mandi-${RETURNER}`, deps)).toBe("/join/success");
+    expect(await handlePaymentReturn(null, `mandi-${RETURNER}`, deps)).toBe("/join");
+  });
+
+  it("/admin/checks shows provider, type, processed and time only", async () => {
+    const rows = await asService((c) => latestPaymentInbox(c));
+    expect(rows.length).toBe(6);
+    expect(Object.keys(rows[0]).sort()).toEqual(["at", "processed", "provider", "type"]);
+    expect(rows[0]).toMatchObject({ provider: "paystack", type: "charge.success", processed: true });
   });
 });

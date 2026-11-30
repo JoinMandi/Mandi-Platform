@@ -416,3 +416,23 @@ export interface JobRunRow {
   started_at: string;
   finished_at: string | null;
 }
+
+/**
+ * web.payment_webhook_inbox — service role only. One row per signed provider
+ * event, unique by (provider, event_id). `summary` holds only the reference,
+ * status, amount, plan and pilot visitor id: never her email or card.
+ */
+export interface PaymentInboxRow {
+  id: number;
+  provider: "paystack" | "peach";
+  event_id: string;
+  event_type: string;
+  reference: string | null;
+  summary: Record<string, unknown>;
+  received_at: string;
+  claimed_at: string | null;
+  attempts: number;
+  processed_at: string | null;
+  /** A short code: "paid", "payment_failed", "ignored", "no_visitor", … */
+  result: string | null;
+}
