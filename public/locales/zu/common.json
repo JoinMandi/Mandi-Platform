@@ -525,13 +525,13 @@
     "safety": {
       "selfHarm": {
         "title": "Lokho okwabelene nathi kufanele isibindi.",
-        "body": "Awuwedwa kulokhu — futhi akudingi ubhekane nakho wedwa. Sicela uxhumane. ISouth African Depression and Anxiety Group itholakala usuku lonke, isonto lonke.",
+        "body": "Awuwedwa kulokhu, futhi akudingi ubhekane nakho wedwa. Sicela uxhumane. ISouth African Depression and Anxiety Group itholakala usuku lonke, isonto lonke.",
         "sadag": "I-SADAG Helpline: 0800 567 567",
         "sadagLink": "tel:0800567567"
       },
       "colleen": {
         "title": "Kunconywa ukunakekelwa okuhlobile.",
-        "body": "Ngenxa yomlando wakho wezempilo, uhlelo lwakho lubeka phambili ukukuhlanganisa nesisebenzi esikwazi ukuphatha impilo yakho yamahomoni kanye nezimo zakho ezikhona. Iseluleko se-HRT esivamile silandelayo lapha — ukuphepha kwakho kuqala."
+        "body": "Ngenxa yomlando wakho wezempilo, uhlelo lwakho lubeka phambili ukukuhlanganisa nesisebenzi esikwazi ukuphatha impilo yakho yamahomoni kanye nezimo zakho ezikhona. Iseluleko se-HRT esivamile silandelayo lapha: ukuphepha kwakho kuqala."
       }
     },
     "steps": {

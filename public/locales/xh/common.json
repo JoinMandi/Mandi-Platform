@@ -525,13 +525,13 @@
     "safety": {
       "selfHarm": {
         "title": "Oko uthethileyo kufuna inkalipho.",
-        "body": "Awukho wedwa kule nto — kwaye akufuneki uyijongane wedwa. Nceda uthethe nathi. ISouth African Depression and Anxiety Group ikhona 24/7.",
+        "body": "Awukho wedwa kule nto, kwaye akufuneki uyijongane wedwa. Nceda uthethe nathi. ISouth African Depression and Anxiety Group ikhona 24/7.",
         "sadag": "I-SADAG Helpline: 0800 567 567",
         "sadagLink": "tel:0800567567"
       },
       "colleen": {
         "title": "Kucetyiswa unyango lwengcali.",
-        "body": "Ngenxa yembali yakho yezonyango, ihlelo lakho liphendule ekukubeke nengcali enokulawula impilo yakho yehormone kunye nezimo zakho ezikhoyo. Isikhokelo se-HRT ngokubanzi sisesibini apha — ukhuseleko lwakho luza kuqala."
+        "body": "Ngenxa yembali yakho yezonyango, ihlelo lakho liphendule ekukubeke nengcali enokulawula impilo yakho yehormone kunye nezimo zakho ezikhoyo. Isikhokelo se-HRT ngokubanzi sisesibini apha: ukhuseleko lwakho luza kuqala."
       }
     },
     "steps": {
