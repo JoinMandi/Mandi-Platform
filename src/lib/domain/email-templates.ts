@@ -3,8 +3,7 @@
  *
  * The copy is Evelien's v4 board "9 · Emails to her", word for word, except
  * that every email comes from Mandi and speaks as Mandi: the team is not
- * front-facing (Busi, 30 Nov). The one exception is "Meet your doctor"
- * (TP37), signed by Hermi, who matched her (Stage 6b). Where the
+ * front-facing (Busi, 30 Nov). Where the
  * board has a placeholder (Dr [Name], [town], R[___], [number], [May 2027])
  * the template takes a named field instead (src/lib/domain/email-fields.ts).
  * Fields are allowlisted per template and checked, so no score, symptom,
@@ -382,10 +381,10 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
     },
   },
 
-  // TP37 · M18. English only. Sent when Hermi matches her on /admin/matching
-  // (Stage 6b), so it is signed by Hermi: the one email that is. Recording is
-  // part of every pilot appointment, so the email does not offer a choice
-  // about it (same words as /my-doctor/recording). The board's doctor photo is
+  // TP37 · M18. English only, in Mandi's voice. Sent when she is matched on
+  // /admin/matching (Stage 6b). Recording is part of every pilot appointment,
+  // so the email does not offer a choice about it (same words as
+  // /my-doctor/recording). The board's doctor photo is
   // left out: the logo is the only remote image an email may load.
   "meet-doctor": {
     en: {
@@ -402,7 +401,7 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
         ]),
         btn("Choose my time", "{bookingUrl}"),
         small("Dr {doctorName}'s fee is about {fee} for the first 30 minutes, paid to the practice. Your medical aid may cover part of it, and Dr {doctorName} will help you claim."),
-        p("Warmly,\nHermi, for Mandi"),
+        p("Warmly,\nMandi"),
       ],
       footer: { lead: "Can't find a time within two weeks? Reply and we'll help.", links: ["privacy"] },
     },

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   alertKey,
+  DEFAULT_MATCH_OVERDUE_MINUTES,
   isPilotId,
+  matchOverdueMinutes,
   matchNeededText,
   matchOverdueText,
   paymentReceivedText,
@@ -78,5 +80,22 @@ describe("alertKey", () => {
   it("is one key per woman per kind", () => {
     expect(alertKey("match-overdue", "v-1")).toBe("match-overdue:v-1");
     expect(alertKey("match-needed", "v-1")).not.toBe(alertKey("match-overdue", "v-1"));
+  });
+});
+
+describe("matchOverdueMinutes", () => {
+  it("is 48 hours unless set", () => {
+    expect(DEFAULT_MATCH_OVERDUE_MINUTES).toBe(2880);
+    expect(matchOverdueMinutes(undefined)).toBe(2880);
+    expect(matchOverdueMinutes("")).toBe(2880);
+  });
+
+  it("takes a shorter whole number of minutes, for staging", () => {
+    expect(matchOverdueMinutes("5")).toBe(5);
+    expect(matchOverdueMinutes(" 120 ")).toBe(120);
+  });
+
+  it.each(["0", "-5", "2.5", "4000", "48h", "1e3"])("falls back to 48 hours for %j", (v) => {
+    expect(matchOverdueMinutes(v)).toBe(2880);
   });
 });

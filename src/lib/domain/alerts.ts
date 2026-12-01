@@ -65,8 +65,20 @@ export function matchOverdueText(pilot: string): string {
   return `Match overdue (48 h). ${checked(pilot)}. Please match today.`;
 }
 
-/** Hours after paying when a match is overdue (target: 95% matched within 48 hours). */
-export const MATCH_OVERDUE_HOURS = 48;
+/**
+ * Minutes after paying when a match is overdue: 48 hours (target: 95% matched
+ * within 48 hours). MATCH_OVERDUE_MINUTES can shorten it on staging to test
+ * the alert; the alert text still says "48 h".
+ */
+export const DEFAULT_MATCH_OVERDUE_MINUTES = 2880;
+
+/** MATCH_OVERDUE_MINUTES if it is a whole number from 1 to 2880 (48 hours), else 2880. */
+export function matchOverdueMinutes(value: string | undefined): number {
+  const v = value?.trim() ?? "";
+  if (!/^\d{1,4}$/.test(v)) return DEFAULT_MATCH_OVERDUE_MINUTES;
+  const n = Number(v);
+  return n >= 1 && n <= DEFAULT_MATCH_OVERDUE_MINUTES ? n : DEFAULT_MATCH_OVERDUE_MINUTES;
+}
 
 /** One alert per woman per kind: the outbox key. */
 export function alertKey(kind: "match-needed" | "payment-received" | "match-overdue", visitorId: string): string {

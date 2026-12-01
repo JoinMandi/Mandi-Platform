@@ -49,15 +49,15 @@ export async function matchingQueue(db: Db): Promise<QueueRow[]> {
   );
 }
 
-/** Women in the queue who paid more than `hours` ago (the match-overdue job). */
-export async function overdueMatches(db: Db, hours: number): Promise<QueueRow[]> {
+/** Women in the queue who paid more than `minutes` ago (the match-overdue job). */
+export async function overdueMatches(db: Db, minutes: number): Promise<QueueRow[]> {
   return all<QueueRow>(
     db,
     `select v.visitor_id, v.pilot_number, v.price_group, last.occurred_at as paid_at, c3.language_code
        from research.visitors v ${LATEST}
-      where ${IN_QUEUE} and last.occurred_at < now() - make_interval(hours => $1)
+      where ${IN_QUEUE} and last.occurred_at < now() - make_interval(mins => $1)
       order by last.occurred_at asc`,
-    [hours],
+    [minutes],
   );
 }
 

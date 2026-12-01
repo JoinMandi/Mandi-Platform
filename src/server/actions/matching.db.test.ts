@@ -157,6 +157,15 @@ describe.skipIf(!ownerUrl)("Stage 6b against the database", () => {
     ]);
   });
 
+  it("a short MATCH_OVERDUE_MINUTES (staging check 6.4) catches her sooner, text still 48 h", async () => {
+    const { withService } = await import("@/server/db/withUser");
+    // She paid an hour ago: not overdue at 48 hours, overdue at 30 minutes.
+    expect((await queueOverdueMatches(withService, 30)).overdueQueued).toBe(1);
+    expect((await queueOverdueMatches(withService, 30)).overdueQueued).toBe(0);
+    const row = await owner!.query(`select text from web.alert_outbox where idempotency_key = $1`, [`match-overdue:${W.ready.v}`]);
+    expect(row.rows[0].text).toBe(`Match overdue (48 h). ${await pilotOf(owner!, W.ready.v)}. Please match today.`);
+  });
+
   it("refuses a doctor whose profile the email can't use, and records nothing", async () => {
     const pilot = (await pilotOf(owner!, W.ready.v))!;
     expect(await matchMember(pilot, DOC_BARE)).toEqual({ ok: false, error: "doctorProfile" });
@@ -224,14 +233,14 @@ describe.skipIf(!ownerUrl)("Stage 6b against the database", () => {
     expect(posted).toHaveLength(0);
 
     const result = await dispatchAlerts({}, { alerts, enabled: true });
-    expect(result.alertsPosted).toBeGreaterThanOrEqual(3);
+    expect(result.alertsPosted).toBeGreaterThanOrEqual(4);
     for (const text of posted) {
       expect(text).toMatch(/P-\d{4}/);
       expect(text).not.toMatch(/@|example\.test|Test Ready|\+27/);
     }
     expect((await dispatchAlerts({}, { alerts, enabled: true })).alertsPosted).toBe(0);
     const sent = await owner!.query(`select count(*)::int as n from web.alert_outbox where idempotency_key like '%6b6b6b6b-%' and status = 'sent'`);
-    expect(sent.rows[0].n).toBe(3);
+    expect(sent.rows[0].n).toBe(4);
   });
 
   it("refuses any other text for Slack, and keeps the outbox from the app role", async () => {

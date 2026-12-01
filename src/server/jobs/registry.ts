@@ -29,8 +29,9 @@ export const JOBS: Record<string, Job> = {
     },
   },
   /**
-   * Hourly: anyone in Matching who paid more than 48 hours ago gets one
-   * "Match overdue (48 h)" alert (TP67), then it is posted.
+   * Hourly: anyone in Matching who paid more than 48 hours ago
+   * (MATCH_OVERDUE_MINUTES) gets one "Match overdue (48 h)" alert (TP67),
+   * then it is posted.
    */
   "match-overdue": {
     async run() {
