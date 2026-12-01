@@ -163,6 +163,13 @@ export interface DoctorRow {
   languages: string[] | null;
   booking_url: string | null;
   published: boolean;
+  /** Where she is based, for matching and TP37 (0014). */
+  town: string | null;
+  /** Two sentences in her own words, for TP37 (0014). */
+  intro: string | null;
+  /** Her first-consult fee range in rand (0014). */
+  fee_from: number | null;
+  fee_to: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -375,6 +382,8 @@ export interface VisitorRow {
   /** What matters most to her right now (TP34). */
   paid_reason: PaidReason | null;
   paid_reason_at: string | null;
+  /** Her pilot number, set when her payment is first recorded (0014). Shown as P-0142. */
+  pilot_no: number | null;
 }
 
 /** web.member_contact — her optional cellphone (E.164, +27). */
@@ -463,4 +472,24 @@ export interface PaymentInboxRow {
   processed_at: string | null;
   /** A short code: "paid", "payment_failed", "ignored", "no_visitor", … */
   result: string | null;
+}
+
+export type PilotAlertStatus = "pending" | "sending" | "sent" | "failed";
+
+/**
+ * web.pilot_alerts (0014) — service role only. One team alert for
+ * #pilot-alerts, queued once by key. The text carries a pilot ID and an
+ * event only (src/lib/domain/alerts.ts).
+ */
+export interface PilotAlertRow {
+  id: number;
+  idempotency_key: string;
+  text: string;
+  status: PilotAlertStatus;
+  attempts: number;
+  /** A short code only. */
+  last_error: string | null;
+  created_at: string;
+  claimed_at: string | null;
+  sent_at: string | null;
 }

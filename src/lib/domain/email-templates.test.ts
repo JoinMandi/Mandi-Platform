@@ -266,6 +266,7 @@ describe("the board's copy", () => {
         feeFrom: "650",
         feeTo: "850",
         bookingUrl: "https://calendly.com/mandi-naidoo/30min",
+        signedBy: "Hermi",
       },
       ctx,
     );
@@ -275,7 +276,8 @@ describe("the board's copy", () => {
     );
     expect(e.text).toContain("2. Pick a day and time in Dr Naidoo's calendar.");
     expect(e.text).toContain("Dr Naidoo's fee is about R650 to R850 for the first 30 minutes, paid to the practice.");
-    expect(e.text).toContain("Warmly,\nMandi");
+    // Signed by the admin who matched her (Stage 6b).
+    expect(e.text).toContain("Warmly,\nHermi\nMandi");
     expect(e.text).toContain("Can't find a time within two weeks? Reply and we'll help.");
     expect(e.html).toContain('<strong class="m-body" style="font-weight:700;color:#4A352B;">Dr Priya Naidoo</strong>');
   });

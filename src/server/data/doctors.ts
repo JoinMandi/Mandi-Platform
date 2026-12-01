@@ -14,8 +14,9 @@ export async function insertDoctor(db: Db, input: DoctorInput): Promise<void> {
   await run(
     db,
     `insert into web.doctor_profiles
-       (name, practice, photo_url, bio, languages, booking_url, published)
-     values ($1,$2,$3,$4,$5,$6,$7)`,
+       (name, practice, photo_url, bio, languages, booking_url, published,
+        town, intro, fee_from, fee_to)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
     [
       input.name,
       input.practice,
@@ -24,6 +25,10 @@ export async function insertDoctor(db: Db, input: DoctorInput): Promise<void> {
       input.languages,
       input.booking_url,
       input.published,
+      input.town,
+      input.intro,
+      input.fee_from,
+      input.fee_to,
     ],
   );
 }
@@ -37,7 +42,8 @@ export async function updateDoctor(
     db,
     `update web.doctor_profiles set
        name = $2, practice = $3, photo_url = $4, bio = $5,
-       languages = $6, booking_url = $7, published = $8
+       languages = $6, booking_url = $7, published = $8,
+       town = $9, intro = $10, fee_from = $11, fee_to = $12
      where id = $1`,
     [
       id,
@@ -48,6 +54,10 @@ export async function updateDoctor(
       input.languages,
       input.booking_url,
       input.published,
+      input.town,
+      input.intro,
+      input.fee_from,
+      input.fee_to,
     ],
   );
 }

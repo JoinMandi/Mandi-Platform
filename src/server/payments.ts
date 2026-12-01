@@ -5,8 +5,9 @@
  *   stores the event once in the inbox. The route answers 200 straight after.
  * - `processInboxEvent` claims one stored event and, for a paid or failed
  *   payment, writes her journey step through `recordJourneyStep`. Only this
- *   path ever marks her `paid` or `payment_failed`. A failed payment queues an
- *   alert to Busi (PAYMENT_ALERT_TO) in the outbox.
+ *   path ever marks her `paid` or `payment_failed`. Paid gives her a pilot
+ *   number (P-0142). A failed payment queues an alert to Busi
+ *   (PAYMENT_ALERT_TO) in the outbox, never to #pilot-alerts.
  * - `beginCheckout` / `retryCheckout` start a hosted checkout for her plan.
  * - `paymentReturn` decides the screen she sees back from checkout. It reads
  *   her journey and the provider's verify call, and writes nothing.
@@ -39,7 +40,7 @@ import {
   unprocessedInboxIds,
 } from "@/server/data/payment-inbox";
 import { lastJourneyEventAt } from "@/server/data/journey-events";
-import { findVisitor } from "@/server/data/visitors";
+import { assignPilotNo, findVisitor } from "@/server/data/visitors";
 import { withService } from "@/server/db/withUser";
 import { dispatchEmails, emailContext, queueEmail } from "@/server/email";
 import { isPlainAddress } from "@/server/integrations/mailer";
@@ -104,6 +105,9 @@ async function writePaymentStep(
   if (!step) return { result: "already_paid", alertKey: null };
   try {
     const record = await recordJourneyStep(visitor, step, { provider, reference, ...meta }, service);
+    // Her pilot ID (P-0142), the only handle the team uses for her in Slack.
+    // Given once; a retried webhook gets the same number.
+    if (step === "paid") await service((db) => assignPilotNo(db, visitor.visitor_id));
     return {
       result: record.recorded ? step : `${step}_again`,
       alertKey: step === "payment_failed" && reference ? `payment-failed:${provider}:${reference}` : null,

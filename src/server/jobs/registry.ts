@@ -6,6 +6,7 @@
  */
 import { dispatchEmails } from "@/server/email";
 import { sweepPaymentInbox } from "@/server/payments";
+import { dispatchPilotAlerts, queueOverdueAlerts } from "@/server/pilot-alerts";
 
 export type JobDetail = Record<string, string | number | boolean>;
 
@@ -16,12 +17,16 @@ export interface Job {
 export const JOBS: Record<string, Job> = {
   /**
    * Every 15 minutes: process any payment webhook the route didn't finish
-   * (its alert email is queued then), then drain the email outbox.
+   * (its alert email is queued then), then drain the email outbox. Then
+   * queue "Match overdue (48 h)" for anyone waiting 48 hours (once each) and
+   * post any pending #pilot-alerts.
    */
   sweep: {
     async run() {
       const inbox = await sweepPaymentInbox();
-      return { ...inbox, ...(await dispatchEmails()) };
+      const emails = await dispatchEmails();
+      const overdue = await queueOverdueAlerts();
+      return { ...inbox, ...emails, ...overdue, ...(await dispatchPilotAlerts()) };
     },
   },
   /** 07:00 Africa/Johannesburg. Nothing to send yet; recorded so the schedule can be seen working. */

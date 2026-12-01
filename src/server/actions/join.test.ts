@@ -86,6 +86,7 @@ const VISITOR: VisitorRow = {
   user_id: null,
   paid_reason: null,
   paid_reason_at: null,
+  pilot_no: null,
 };
 const RUN = { 1: 52, 6: 3, 7: 2, 17: 0 };
 
