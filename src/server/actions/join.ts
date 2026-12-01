@@ -44,6 +44,7 @@ import type { Db } from "@/server/db/pool";
 import { withService, withUser } from "@/server/db/withUser";
 import { dispatchEmails, emailContext, queueEmail } from "@/server/email";
 import { currentJourneyStep } from "@/server/journey-events";
+import { alertAfterJoiningStep } from "@/server/pilot-alerts";
 import { currentVisitor } from "@/server/visitor";
 import { hermiWhatsApp } from "@/server/whatsapp";
 
@@ -223,6 +224,19 @@ async function memberAndVisitor(back: string): Promise<{ userId: string; role: s
   return { userId: user.id, role: user.role, visitor };
 }
 
+/**
+ * #pilot-alerts after a joining step (TP65): "New member to match with a
+ * doctor" once she has chosen a doctor and given C3, "Payment received" for
+ * the other paths. Never stops her joining.
+ */
+async function teamAlert(visitorId: string): Promise<void> {
+  try {
+    await alertAfterJoiningStep(visitorId);
+  } catch (error) {
+    console.error(`[join] team alert failed: ${cognitoErrorName(error)}`);
+  }
+}
+
 /** TP34, /join/what-matters: saves paid_reason. */
 export async function chooseWhatMatters(_previous: JoinFormState, form: FormData): Promise<JoinFormState> {
   const reason = form.get("reason");
@@ -235,6 +249,7 @@ export async function chooseWhatMatters(_previous: JoinFormState, form: FormData
     console.error(`[join] what matters failed: ${cognitoErrorName(error)}`);
     return { error: "unavailable" };
   }
+  await teamAlert(visitor.visitor_id);
   redirect("/join/follow-up");
 }
 
@@ -281,5 +296,6 @@ export async function shareSummary(_previous: JoinFormState, form: FormData): Pr
     console.error(`[join] share failed: ${cognitoErrorName(error)}`);
     return { error: "unavailable" };
   }
+  if (visitor) await teamAlert(visitor.visitor_id);
   redirect(NEXT_MONTHS_PATH);
 }

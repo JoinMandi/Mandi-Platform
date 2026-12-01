@@ -25,7 +25,17 @@ const EMPTY: DoctorDraft = {
   languages: [],
   booking_url: "",
   published: false,
+  town: "",
+  intro: "",
+  fee_from: null,
+  fee_to: null,
 };
+
+/** "650" → 650; anything else → null. */
+function rand(value: string): number | null {
+  const n = Number(value.trim());
+  return value.trim() !== "" && Number.isInteger(n) && n > 0 && n <= 99999 ? n : null;
+}
 
 export default function AdminDoctorsPage() {
   const [doctors, setDoctors] = useState<Doctor[] | null>(null);
@@ -55,6 +65,10 @@ export default function AdminDoctorsPage() {
       languages: d.languages ?? [],
       booking_url: d.booking_url ?? "",
       published: d.published,
+      town: d.town ?? "",
+      intro: d.intro ?? "",
+      fee_from: d.fee_from,
+      fee_to: d.fee_to,
     });
     setOpen(true);
   };
@@ -82,6 +96,10 @@ export default function AdminDoctorsPage() {
       languages: draft.languages,
       booking_url: draft.booking_url?.trim() || null,
       published: draft.published,
+      town: draft.town?.trim() || null,
+      intro: draft.intro?.trim() || null,
+      fee_from: draft.fee_from,
+      fee_to: draft.fee_from !== null && draft.fee_to !== null && draft.fee_to >= draft.fee_from ? draft.fee_to : null,
     });
     setSaving(false);
     setOpen(false);
@@ -204,6 +222,25 @@ export default function AdminDoctorsPage() {
                 className={`${inputClass} resize-none`}
                 placeholder="Written warm and human — not a CV."
               />
+            </Field>
+            <Field label="Based in (town)" full>
+              <input value={draft.town ?? ""} maxLength={80} onChange={(e) => setDraft({ ...draft, town: e.target.value })} className={inputClass} placeholder="e.g. Stellenbosch" />
+            </Field>
+            <Field label="Intro for Meet your doctor (TP37)" full>
+              <textarea
+                rows={3}
+                maxLength={320}
+                value={draft.intro ?? ""}
+                onChange={(e) => setDraft({ ...draft, intro: e.target.value })}
+                className={`${inputClass} resize-none`}
+                placeholder="Two sentences in her own words. No links."
+              />
+            </Field>
+            <Field label="First consult fee from (R)">
+              <input inputMode="numeric" value={draft.fee_from ?? ""} onChange={(e) => setDraft({ ...draft, fee_from: rand(e.target.value) })} className={inputClass} placeholder="650" />
+            </Field>
+            <Field label="Fee to (R), optional">
+              <input inputMode="numeric" value={draft.fee_to ?? ""} onChange={(e) => setDraft({ ...draft, fee_to: rand(e.target.value) })} className={inputClass} placeholder="850" />
             </Field>
             <Field label="Published" full>
               <label className="inline-flex items-center gap-3 cursor-pointer">

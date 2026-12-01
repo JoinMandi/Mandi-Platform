@@ -77,3 +77,20 @@ export async function setPaidReason(db: Db, visitorId: string, reason: PaidReaso
     [visitorId, reason],
   );
 }
+
+/**
+ * Her pilot number (P-0142): given once, the first time this is called for
+ * her, and the same number every time after. COALESCE only draws from the
+ * sequence when she has none.
+ */
+export async function assignPilotNo(db: Db, visitorId: string): Promise<number | null> {
+  const row = await one<{ pilot_no: number }>(
+    db,
+    `update research.visitors
+        set pilot_no = coalesce(pilot_no, nextval('research.pilot_no_seq')::int)
+      where visitor_id = $1
+      returning pilot_no`,
+    [visitorId],
+  );
+  return row?.pilot_no ?? null;
+}

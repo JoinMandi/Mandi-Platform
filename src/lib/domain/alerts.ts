@@ -1,8 +1,14 @@
 /**
- * Team alerts for #pilot-alerts (Stage 6a). Pure. An alert names a pilot ID
- * and an event, nothing more: never an answer, a score, a name, an email or
- * any health detail.
+ * Team alerts for #pilot-alerts (TP65, TP67). Pure. An alert names a pilot ID
+ * and an event, with at most her price group, her language or the joining
+ * choice she made: never an answer, a score, a symptom, a name, an email, a
+ * phone number or any other health detail.
+ *
+ * The wording is Busi's (Stage 6b). A failed payment is never an alert here:
+ * it goes to Busi by email only (src/server/payments.ts).
  */
+import type { PaidReason } from "@/lib/domain/joining";
+import type { PriceGroup } from "@/lib/domain/price-group";
 
 const PILOT_ID = /^P-\d{4}$/;
 
@@ -14,14 +20,71 @@ export function isPilotId(value: unknown): value is string {
   return typeof value === "string" && PILOT_ID.test(value);
 }
 
-/** "Payment received, P-0001". Refuses anything that is not a pilot ID. */
-export function paymentReceivedText(pilotId: string): string {
-  if (!isPilotId(pilotId)) throw new Error("not a pilot ID");
-  return `Payment received, ${pilotId}`;
+/** 142 → "P-0142". Throws for anything that is not a pilot number (1 to 9999). */
+export function pilotId(pilotNo: number): string {
+  if (!Number.isInteger(pilotNo) || pilotNo < 1 || pilotNo > 9999) throw new Error("not a pilot number");
+  return `P-${String(pilotNo).padStart(4, "0")}`;
 }
 
-/** "New member to match with a doctor, P-0001". Refuses anything that is not a pilot ID. */
-export function matchingNeededText(pilotId: string): string {
-  if (!isPilotId(pilotId)) throw new Error("not a pilot ID");
-  return `New member to match with a doctor, ${pilotId}`;
+/** "P-0142" → 142, or null for anything else. */
+export function pilotNoFrom(value: unknown): number | null {
+  if (!isPilotId(value)) return null;
+  const n = Number(value.slice(2));
+  return n >= 1 ? n : null;
+}
+
+/** "R99" or "R149". */
+export function groupLabel(group: PriceGroup): "R99" | "R149" {
+  return group === "A" ? "R99" : "R149";
+}
+
+/** After the paywall Mandi is English or Afrikaans: "af" is Afrikaans, everything else English. */
+export function languageLabel(lang: string | null | undefined): "English" | "Afrikaans" {
+  return (lang ?? "").slice(0, 2).toLowerCase() === "af" ? "Afrikaans" : "English";
+}
+
+/** What she chose on another path, as the alert says it. */
+const OTHER_PATH: Record<Exclude<PaidReason, "doctor">, string> = {
+  diary: "daily diary",
+  learn: "Menopause 101",
+};
+
+function checked(id: string): string {
+  if (!isPilotId(id)) throw new Error("not a pilot ID");
+  return id;
+}
+
+/**
+ * She paid, chose "See a doctor" and gave C3:
+ * "New member to match with a doctor. P-0142, R149 group, Afrikaans."
+ */
+export function matchNeededText(id: string, group: PriceGroup, lang: string | null): string {
+  return `New member to match with a doctor. ${checked(id)}, ${groupLabel(group)} group, ${languageLabel(lang)}.`;
+}
+
+/**
+ * She paid on another path:
+ * "Payment received. P-0142, R99 group. Chose: daily diary."
+ */
+export function paymentReceivedText(id: string, group: PriceGroup, reason: Exclude<PaidReason, "doctor">): string {
+  const chose = OTHER_PATH[reason];
+  if (!chose) throw new Error("not another path");
+  return `Payment received. ${checked(id)}, ${groupLabel(group)} group. Chose: ${chose}.`;
+}
+
+/** Not matched 48 hours after paying: "Match overdue (48 h). P-0142. Please match today." */
+export function matchOverdueText(id: string): string {
+  return `Match overdue (48 h). ${checked(id)}. Please match today.`;
+}
+
+/** Idempotency keys: each alert is queued once per woman. */
+export const alertKeys = {
+  matchNeeded: (visitorId: string) => `match-needed:${visitorId}`,
+  paymentReceived: (visitorId: string) => `payment-received:${visitorId}`,
+  matchOverdue: (visitorId: string) => `match-overdue:${visitorId}`,
+} as const;
+
+/** The /admin/checks test alert: the matching alert for the fixed test ID. */
+export function pocAlertText(): string {
+  return matchNeededText(POC_PILOT_ID, "B", "en");
 }

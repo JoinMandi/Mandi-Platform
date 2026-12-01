@@ -76,7 +76,7 @@ describe("sendAlertTest", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(WEBHOOK);
-    expect(JSON.parse(init?.body as string)).toEqual({ text: "New member to match with a doctor, P-0001" });
+    expect(JSON.parse(init?.body as string)).toEqual({ text: "New member to match with a doctor. P-0001, R149 group, English." });
   });
 
   it("reports Make's status code, not its reply", async () => {

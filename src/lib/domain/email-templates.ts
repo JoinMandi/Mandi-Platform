@@ -114,6 +114,8 @@ export const TEMPLATE_FIELDS: Readonly<Record<EmailTemplate, Readonly<Record<str
     feeFrom: req("rand"),
     feeTo: opt("rand"),
     bookingUrl: req("url"),
+    // The first name of the admin who matched her (Stage 6b: "signed by you").
+    signedBy: req("name"),
   },
   "reminder-offer": {
     doctorName: req("name"),
@@ -160,6 +162,7 @@ export function sampleParams(template: EmailTemplate, origin: string): EmailPara
       feeFrom: "600",
       feeTo: "800",
       bookingUrl: `${o}/my-doctor/book`,
+      signedBy: "Sam",
     },
     "reminder-offer": {
       doctorName: "Sample",
@@ -398,7 +401,7 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
         ]),
         btn("Choose my time", "{bookingUrl}"),
         small("Dr {doctorName}'s fee is about {fee} for the first 30 minutes, paid to the practice. Your medical aid may cover part of it, and Dr {doctorName} will help you claim."),
-        p("Warmly,\nMandi"),
+        p("Warmly,\n{signedBy}\nMandi"),
       ],
       footer: { lead: "Can't find a time within two weeks? Reply and we'll help.", links: ["privacy"] },
     },

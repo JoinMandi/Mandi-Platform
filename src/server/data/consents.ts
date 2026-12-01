@@ -72,6 +72,26 @@ export async function visitorHasConsent(
 }
 
 /**
+ * The language of her latest `code` row when it is a grant, or null when she
+ * has none or withdrew it (service client).
+ */
+export async function visitorConsentLanguage(
+  db: Db,
+  visitorId: string,
+  code: ConsentCode,
+): Promise<{ granted: boolean; language: string | null }> {
+  const row = await one<{ action: string; language_code: string | null }>(
+    db,
+    `select action, language_code from care.consent_records
+     where visitor_id = $1 and consent_code = $2
+     order by recorded_at desc, id desc
+     limit 1`,
+    [visitorId, code],
+  );
+  return { granted: row?.action === "granted", language: row?.language_code ?? null };
+}
+
+/**
  * How many `code` grants a visitor has made since `since` (service client).
  * C6 is written once per results email, so this caps how often she can ask.
  */

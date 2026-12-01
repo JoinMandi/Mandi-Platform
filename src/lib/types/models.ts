@@ -94,3 +94,47 @@ export type EmailPreview = {
   html: string;
   text: string;
 };
+
+// ── Stage 6b: matching (TP66), funnel and H1 (TP70, TP70b) ───────
+
+/** One woman in the matching queue. A pilot ID, never her name, contact, score or answers. */
+export interface MatchQueueItem {
+  pilotId: string;
+  /** "16 Dec 21:14", SAST. */
+  paid: string;
+  waitingHours: number;
+  /** "English" or "Afrikaans": the language she gave C3 in. */
+  language: "English" | "Afrikaans";
+  /** We don't ask her province yet. */
+  province: string | null;
+  group: "R99" | "R149";
+}
+
+/** A published doctor, as the matching screen shows her. */
+export interface MatchDoctorItem {
+  id: string;
+  name: string;
+  /** "Eng, Afr". */
+  languages: string;
+  speaksEnglish: boolean;
+  speaksAfrikaans: boolean;
+  town: string | null;
+  /** Members matched with her whose journey is still going. */
+  active: number;
+  /** What her profile still needs before TP37 can go: town, intro, languages, fee. */
+  missing: string[];
+}
+
+export interface MatchingScreen {
+  queue: MatchQueueItem[];
+  doctors: MatchDoctorItem[];
+}
+
+export type MatchResult =
+  | { ok: true; pilotId: string; doctorName: string }
+  | { ok: false; error: "notWaiting" | "notFound" | "doctor" | "doctorIncomplete" | "noEmail" | "signer" | "failed" };
+
+export interface FunnelScreen {
+  funnel: import("@/lib/domain/funnel").WeeklyFunnel;
+  h1: import("@/lib/domain/funnel").H1Table;
+}
