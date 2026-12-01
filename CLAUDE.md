@@ -101,6 +101,14 @@ silently mid-task.
   inbox in `src/server/payments.ts`, marks her `paid` or `payment_failed`; the
   return pages only read. Her payer email goes to the provider and is never
   stored or logged.
+- Pilot IDs (`P-0001`) come from `research.visitors.pilot_number`, set by a
+  trigger when she first pays. #pilot-alerts go through `web.alert_outbox`
+  (`src/server/alerts.ts`), whose CHECK accepts only the three sentences in
+  `src/lib/domain/alerts.ts`: pilot ID, group, language or choice, nothing
+  else. Posting is off unless `PILOT_ALERTS_ENABLED=true`.
+- Matching writes `matched` and queues "Meet your doctor" (TP37) in one
+  transaction (`src/server/actions/matching.ts`). Funnel figures go through
+  the fewer-than-5 rule in `src/lib/domain/funnel.ts` before the page sees them.
 - Consent rows (C1–C6) are written only through `writeConsent`
   (`src/server/consents.ts`). Changing consent copy in `public/locales` means
   bumping that code's `version` in `src/lib/domain/consent.ts`; the pinned-hash

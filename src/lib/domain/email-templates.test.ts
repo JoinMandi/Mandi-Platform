@@ -201,12 +201,15 @@ function withoutWelcomeCard(text: string): string {
 }
 
 describe("the board's copy", () => {
-  it.each(every)("%s (%s) comes from Mandi, and only the welcome card names a person", (template, lang) => {
+  // Hermi appears in the welcome card, and signs "Meet your doctor" because she
+  // matched her (Stage 6b). Every email still comes from Mandi.
+  const NAMES_HERMI = new Set(["welcome", "meet-doctor"]);
+  it.each(every)("%s (%s) comes from Mandi, and only the welcome card and Meet your doctor name a person", (template, lang) => {
     const e = render(template, lang);
     expect(e.fromName).toBe("Mandi");
     const people = withoutWelcomeCard(`${e.subject}\n${e.preheader}\n${e.text}`);
     expect(people).not.toMatch(/\b(Evelien|Busi|I'm|I've|I'll)\b/);
-    if (template !== "welcome") expect(people).not.toMatch(/Hermi/);
+    if (!NAMES_HERMI.has(template)) expect(people).not.toMatch(/Hermi/);
   });
 
   it("results (TP22b)", () => {
@@ -275,7 +278,12 @@ describe("the board's copy", () => {
     );
     expect(e.text).toContain("2. Pick a day and time in Dr Naidoo's calendar.");
     expect(e.text).toContain("Dr Naidoo's fee is about R650 to R850 for the first 30 minutes, paid to the practice.");
-    expect(e.text).toContain("Warmly,\nMandi");
+    // Signed by Hermi, who matched her (Stage 6b).
+    expect(e.text).toContain("Warmly,\nHermi, for Mandi");
+    // Recording is part of every pilot appointment: no "you can say no".
+    expect(e.text).toContain("1. Read how your consultation is voice-recorded. Because we are in a pilot, every appointment is recorded.");
+    expect(e.text.toLowerCase()).not.toContain("say no");
+    expect(e.html.toLowerCase()).not.toContain("say no");
     expect(e.text).toContain("Can't find a time within two weeks? Reply and we'll help.");
     expect(e.html).toContain('<strong class="m-body" style="font-weight:700;color:#4A352B;">Dr Priya Naidoo</strong>');
   });

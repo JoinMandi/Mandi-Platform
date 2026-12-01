@@ -18,6 +18,12 @@ locals {
       schedule = "cron(0 7 * * ? *)"
       timezone = "Africa/Johannesburg"
     }
+    # Stage 6b (TP67): one "Match overdue (48 h)" alert per woman.
+    "match-overdue" = {
+      name     = "mandi-match-overdue"
+      schedule = "rate(1 hour)"
+      timezone = "UTC"
+    }
   }
 }
 
@@ -57,7 +63,7 @@ resource "aws_sns_topic_subscription" "jobs_alerts_email" {
 
 resource "aws_cloudwatch_metric_alarm" "jobs_dlq" {
   alarm_name          = "mandi-${var.environment}-jobs-dlq"
-  alarm_description   = "A scheduled job (mandi-sweep or mandi-daily-digest) failed after its retries. See the ${local.cron_function_name} logs and /admin/checks."
+  alarm_description   = "A scheduled job (mandi-sweep, mandi-daily-digest or mandi-match-overdue) failed after its retries. See the ${local.cron_function_name} logs and /admin/checks."
   namespace           = "AWS/SQS"
   metric_name         = "ApproximateNumberOfMessagesVisible"
   statistic           = "Maximum"

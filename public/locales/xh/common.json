@@ -1092,7 +1092,7 @@
       "sesOff": "Ukuthumela ii-imeyile kuvaliwe.",
       "sesFailed": "Ayithunyelwanga: {{reason}}.",
       "alertTitle": "Isilumkiso seqela",
-      "alertIntro": "Ithumela isilumkiso sovavanyo \"New member to match with a doctor, P-0001\" kwi-#pilot-alerts nge-Make. I-ID yovavanyo kuphela. Kuvaliwe ngaphandle kokuba i-MAKE_ALERTS_POC_ENABLED iyi-true.",
+      "alertIntro": "Ithumela isilumkiso sovavanyo \"New member to match with a doctor. P-0001, R99 group, English.\" kwi-#pilot-alerts nge-Make. I-ID yovavanyo kuphela. Kuvaliwe ngaphandle kokuba i-MAKE_ALERTS_POC_ENABLED iyi-true.",
       "alertSend": "Thumela isilumkiso sovavanyo",
       "alertSent": "Kuthunyelwe. Jonga kwi-#pilot-alerts.",
       "alertOff": "Izilumkiso zeqela zivaliwe.",

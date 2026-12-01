@@ -1136,7 +1136,7 @@
       "sesOff": "E-pos stuur is afgeskakel.",
       "sesFailed": "Dit is nie gestuur nie: {{reason}}.",
       "alertTitle": "Spanwaarskuwing",
-      "alertIntro": "Plaas die toetswaarskuwing \"New member to match with a doctor, P-0001\" in #pilot-alerts deur Make. Net 'n toets-id. Af tensy MAKE_ALERTS_POC_ENABLED true is.",
+      "alertIntro": "Plaas die toetswaarskuwing \"New member to match with a doctor. P-0001, R99 group, English.\" in #pilot-alerts deur Make. Net 'n toets-id. Af tensy MAKE_ALERTS_POC_ENABLED true is.",
       "alertSend": "Plaas toetswaarskuwing",
       "alertSent": "Geplaas. Kyk in #pilot-alerts.",
       "alertOff": "Spanwaarskuwings is afgeskakel.",

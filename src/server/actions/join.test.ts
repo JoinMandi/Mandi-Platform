@@ -86,6 +86,7 @@ const VISITOR: VisitorRow = {
   user_id: null,
   paid_reason: null,
   paid_reason_at: null,
+  pilot_number: null,
 };
 const RUN = { 1: 52, 6: 3, 7: 2, 17: 0 };
 
@@ -356,5 +357,53 @@ describe("shareSummary (TP30, C3)", () => {
   it("needs the tick", async () => {
     expect(await run(shareSummary({}, form({})))).toEqual({ state: { error: "tick" } });
     expect(h.calls).toEqual([]);
+  });
+});
+
+describe("#pilot-alerts from joining (TP65)", () => {
+  const alerts = () => sqlOf(/insert into web\.alert_outbox/).map((c) => c.values);
+
+  beforeEach(() => {
+    h.user = { id: SUB, role: "member", email: "her@example.com", mfa: true };
+  });
+
+  it("C3 on the doctor path queues 'New member to match' with group and language, pilot ID only", async () => {
+    h.visitor = { ...VISITOR, user_id: SUB, paid_reason: "doctor", pilot_number: 142 };
+    expect(await run(shareSummary({}, form({ c3: "on", lang: "af" })))).toEqual({ redirect: "/join/next-months" });
+    expect(alerts()).toEqual([
+      [`match-needed:${VISITOR.visitor_id}`, "match-needed", "New member to match with a doctor. P-0142, R99 group, Afrikaans."],
+    ]);
+    expect(JSON.stringify(alerts())).not.toContain("her@example.com");
+  });
+
+  it("no match alert once she is past paid (already matched)", async () => {
+    h.visitor = { ...VISITOR, user_id: SUB, paid_reason: "doctor", pilot_number: 142 };
+    h.step = "matched";
+    await run(shareSummary({}, form({ c3: "on", lang: "en" })));
+    expect(alerts()).toEqual([]);
+  });
+
+  it.each([
+    ["diary", "Payment received. P-0142, R99 group. Chose: daily diary."],
+    ["learn", "Payment received. P-0142, R99 group. Chose: Menopause 101."],
+  ] as const)("choosing %s after paying queues 'Payment received'", async (reason, text) => {
+    h.visitor = { ...VISITOR, user_id: SUB, pilot_number: 142 };
+    expect(await run(chooseWhatMatters({}, form({ reason })))).toEqual({ redirect: "/join/follow-up" });
+    expect(alerts()).toEqual([[`payment-received:${VISITOR.visitor_id}`, "payment-received", text]]);
+  });
+
+  it("choosing a doctor waits for C3; nothing before she has paid", async () => {
+    h.visitor = { ...VISITOR, user_id: SUB, pilot_number: 142 };
+    await run(chooseWhatMatters({}, form({ reason: "doctor" })));
+    h.step = "paywall_seen";
+    await run(chooseWhatMatters({}, form({ reason: "diary" })));
+    expect(alerts()).toEqual([]);
+  });
+
+  it("an alert that fails never stops her", async () => {
+    h.visitor = { ...VISITOR, user_id: SUB, paid_reason: "doctor", pilot_number: 142 };
+    h.failOn = /alert_outbox/;
+    expect(await run(shareSummary({}, form({ c3: "on", lang: "en" })))).toEqual({ redirect: "/join/next-months" });
+    expectNothingSheTypedLogged();
   });
 });

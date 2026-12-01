@@ -34,22 +34,34 @@ export async function recordJourneyStep(
   meta: Record<string, unknown> = {},
   service: ServiceRunner = withService,
 ): Promise<JourneyRecord> {
-  return service(async (db) => {
-    await lockVisitorJourney(db, visitor.visitor_id);
-    const last = await lastJourneyEvent(db, visitor.visitor_id);
-    const from = last?.step ?? null;
-    if (resolveMove(from, step) === "noop" && last) {
-      return { recorded: false, event: last };
-    }
-    const event = await insertJourneyEvent(db, {
-      visitor_id: visitor.visitor_id,
-      from_step: from,
-      step,
-      price_group: visitor.price_group,
-      meta,
-    });
-    return { recorded: true, event };
+  return service((db) => appendJourneyStep(db, visitor, step, meta));
+}
+
+/**
+ * `recordJourneyStep` inside a service transaction the caller already holds,
+ * so the step commits together with what it causes (matching writes
+ * `matched` and queues "Meet your doctor" in one transaction). Same rules.
+ */
+export async function appendJourneyStep(
+  db: Db,
+  visitor: Pick<VisitorRow, "visitor_id" | "price_group">,
+  step: JourneyStep,
+  meta: Record<string, unknown> = {},
+): Promise<JourneyRecord> {
+  await lockVisitorJourney(db, visitor.visitor_id);
+  const last = await lastJourneyEvent(db, visitor.visitor_id);
+  const from = last?.step ?? null;
+  if (resolveMove(from, step) === "noop" && last) {
+    return { recorded: false, event: last };
+  }
+  const event = await insertJourneyEvent(db, {
+    visitor_id: visitor.visitor_id,
+    from_step: from,
+    step,
+    price_group: visitor.price_group,
+    meta,
   });
+  return { recorded: true, event };
 }
 
 /**

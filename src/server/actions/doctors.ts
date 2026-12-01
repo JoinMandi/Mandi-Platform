@@ -12,6 +12,7 @@ import {
   type DoctorInput,
 } from "@/server/data/doctors";
 import type { DoctorRow } from "@/lib/types/database";
+import { cleanDoctorDetails } from "@/lib/domain/matching";
 
 export async function fetchDoctors(): Promise<DoctorRow[]> {
   const actor = await requireAdmin();
@@ -23,11 +24,13 @@ export async function saveDoctor(
   input: DoctorInput,
 ): Promise<void> {
   const actor = await requireAdmin();
+  const clean: DoctorInput = { ...input, ...cleanDoctorDetails(input) };
   await withUser({ id: actor.id, role: actor.role }, async (db) => {
-    if (id) await updateDoctor(db, id, input);
-    else await insertDoctor(db, input);
+    if (id) await updateDoctor(db, id, clean);
+    else await insertDoctor(db, clean);
   });
   revalidatePath("/admin/doctors");
+  revalidatePath("/admin/matching");
 }
 
 export async function removeDoctor(id: string): Promise<void> {

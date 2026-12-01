@@ -25,6 +25,10 @@ const EMPTY: DoctorDraft = {
   languages: [],
   booking_url: "",
   published: false,
+  town: "",
+  intro: "",
+  fee_from_rand: null,
+  fee_to_rand: null,
 };
 
 export default function AdminDoctorsPage() {
@@ -55,6 +59,10 @@ export default function AdminDoctorsPage() {
       languages: d.languages ?? [],
       booking_url: d.booking_url ?? "",
       published: d.published,
+      town: d.town ?? "",
+      intro: d.intro ?? "",
+      fee_from_rand: d.fee_from_rand,
+      fee_to_rand: d.fee_to_rand,
     });
     setOpen(true);
   };
@@ -82,6 +90,10 @@ export default function AdminDoctorsPage() {
       languages: draft.languages,
       booking_url: draft.booking_url?.trim() || null,
       published: draft.published,
+      town: draft.town,
+      intro: draft.intro,
+      fee_from_rand: draft.fee_from_rand,
+      fee_to_rand: draft.fee_to_rand,
     });
     setSaving(false);
     setOpen(false);
@@ -196,6 +208,26 @@ export default function AdminDoctorsPage() {
             <Field label="Languages" full>
               <TagPicker options={LANG_OPTS} selected={draft.languages ?? []} onChange={(v) => setDraft({ ...draft, languages: v })} />
             </Field>
+            <Field label="Based in (town)">
+              <input value={draft.town ?? ""} onChange={(e) => setDraft({ ...draft, town: e.target.value })} className={inputClass} placeholder="e.g. Stellenbosch" />
+            </Field>
+            <Field label="First consultation fee (R)">
+              <div className="flex items-center gap-2">
+                <input inputMode="numeric" value={draft.fee_from_rand ?? ""} onChange={(e) => setDraft({ ...draft, fee_from_rand: wholeRand(e.target.value) })} className={inputClass} placeholder="650" aria-label="Fee from" />
+                <span className="text-brown/60 text-sm">to</span>
+                <input inputMode="numeric" value={draft.fee_to_rand ?? ""} onChange={(e) => setDraft({ ...draft, fee_to_rand: wholeRand(e.target.value) })} className={inputClass} placeholder="850" aria-label="Fee to" />
+              </div>
+            </Field>
+            <Field label="Intro for Meet your doctor" full>
+              <textarea
+                rows={3}
+                maxLength={320}
+                value={draft.intro ?? ""}
+                onChange={(e) => setDraft({ ...draft, intro: e.target.value })}
+                className={`${inputClass} resize-none`}
+                placeholder="Two sentences in the doctor's own words. No medicines or symptoms: the email refuses them."
+              />
+            </Field>
             <Field label="Bio" full>
               <textarea
                 rows={5}
@@ -216,4 +248,10 @@ export default function AdminDoctorsPage() {
       </SlideOver>
     </div>
   );
+}
+
+/** Whole rand only; anything else clears the field (the server checks again). */
+function wholeRand(value: string): number | null {
+  const v = value.trim();
+  return /^\d{1,5}$/.test(v) ? Number(v) : null;
 }

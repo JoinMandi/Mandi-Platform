@@ -163,6 +163,13 @@ export interface DoctorRow {
   languages: string[] | null;
   booking_url: string | null;
   published: boolean;
+  /** Where the doctor is based, for /admin/matching and "Meet your doctor" (0014). */
+  town: string | null;
+  /** Two sentences in the doctor's own words, for "Meet your doctor". */
+  intro: string | null;
+  /** First-consultation fee range, whole rand. */
+  fee_from_rand: number | null;
+  fee_to_rand: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -375,6 +382,8 @@ export interface VisitorRow {
   /** What matters most to her right now (TP34). */
   paid_reason: PaidReason | null;
   paid_reason_at: string | null;
+  /** Set when she first pays (0014); shown as P-0001. The only thing about her that reaches Slack. */
+  pilot_number: number | null;
 }
 
 /** web.member_contact — her optional cellphone (E.164, +27). */
@@ -443,6 +452,24 @@ export interface JobRunRow {
   detail: Record<string, unknown>;
   started_at: string;
   finished_at: string | null;
+}
+
+export type AlertKind = "match-needed" | "payment-received" | "match-overdue";
+
+/** web.alert_outbox (0014) — service role only. One #pilot-alerts post per key. */
+export interface AlertOutboxRow {
+  id: number;
+  idempotency_key: string;
+  kind: AlertKind;
+  /** One of the three agreed sentences (src/lib/domain/alerts.ts); a CHECK refuses anything else. */
+  text: string;
+  status: EmailOutboxStatus;
+  attempts: number;
+  /** A short code only. */
+  last_error: string | null;
+  created_at: string;
+  claimed_at: string | null;
+  sent_at: string | null;
 }
 
 /**

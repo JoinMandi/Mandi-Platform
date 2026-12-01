@@ -94,3 +94,62 @@ export type EmailPreview = {
   html: string;
   text: string;
 };
+
+/** /admin/matching (TP66): one woman waiting. Pilot ID only: never her name, email, phone, score or answers. */
+export type MatchingQueueItem = {
+  pilotId: string;
+  /** "16 Dec 21:14", SAST. */
+  paid: string;
+  hoursWaiting: number;
+  overWarn: boolean;
+  language: string;
+  /** We don't ask her province: "Not asked". */
+  province: string;
+  /** "R99" or "R149". */
+  group: string;
+};
+
+/** /admin/matching: one published doctor to choose. */
+export type MatchingDoctorItem = {
+  id: string;
+  name: string;
+  /** "Eng, Afr". */
+  languages: string;
+  /** Town, or null if not set. */
+  based: string | null;
+  active: number;
+  /** What the profile still needs before "Meet your doctor" can name them. */
+  gaps: string[];
+};
+
+export type MatchingView = {
+  queue: MatchingQueueItem[];
+  doctors: MatchingDoctorItem[];
+  waiting: number;
+  over24h: number;
+};
+
+export type MatchResult =
+  | { ok: true; pilotId: string; doctorName: string; emailQueued: boolean }
+  | { ok: false; error: "notInQueue" | "doctor" | "doctorProfile" | "noEmail" | "unavailable" };
+
+/** /admin/funnel (TP70): one bar or table row, already through the fewer-than-5 rule. */
+export type FunnelBar = { label: string; value: string; share: number };
+
+export type FunnelView = {
+  week: string;
+  title: string;
+  previousWeek: string;
+  nextWeek: string | null;
+  progress: { value: string; share: number };
+  kpis: Array<{ label: string; value: string }>;
+  bySource: FunnelBar[];
+  byLanguage: FunnelBar[];
+  paywallByGroup: FunnelBar[];
+  /** Rows See a doctor, Daily diary, Menopause 101; columns R99, R149. */
+  mattered: Array<{ label: string; r99: string; r149: string }>;
+  h1: {
+    rows: Array<{ week: string; group: string; saw: string; paid: string; h1: string; closed: boolean; window: string }>;
+    total: { saw: string; paid: string; h1: string } | null;
+  };
+};

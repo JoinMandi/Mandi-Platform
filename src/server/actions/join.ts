@@ -22,6 +22,7 @@ import {
   normaliseEmail,
   passwordProblems,
 } from "@/lib/domain/signin";
+import type { PaidReason } from "@/lib/domain/joining";
 import type { VisitorRow } from "@/lib/types/database";
 import { getSessionUser } from "@/server/auth";
 import { attemptsBlocked, noteAttempt, noteFailure } from "@/server/auth/attempts";
@@ -46,6 +47,7 @@ import { dispatchEmails, emailContext, queueEmail } from "@/server/email";
 import { currentJourneyStep } from "@/server/journey-events";
 import { currentVisitor } from "@/server/visitor";
 import { hermiWhatsApp } from "@/server/whatsapp";
+import { dispatchAlertNow, queueMatchNeeded, queuePaymentReceived } from "@/server/alerts";
 
 /**
  * Joining after the paywall (Stage 5): create the account (C2), what matters
@@ -223,6 +225,27 @@ async function memberAndVisitor(back: string): Promise<{ userId: string; role: s
   return { userId: user.id, role: user.role, visitor };
 }
 
+/**
+ * #pilot-alerts once she has paid and chosen (TP65): "Payment received" for
+ * the diary or Menopause 101, "New member to match" once she has also given C3
+ * on the doctor path. Pilot ID, group and language or choice only. Her own
+ * step is already saved: a failure here is logged, never shown to her, and a
+ * missed match alert is still caught by the match-overdue job.
+ */
+async function alertTeam(visitor: VisitorRow, reason: PaidReason, lang: "en" | "af"): Promise<void> {
+  try {
+    const key = await withService(async (db) => {
+      const fresh = await findVisitorByUser(db, visitor.user_id ?? "");
+      if (!fresh?.pilot_number || fresh.visitor_id !== visitor.visitor_id) return null;
+      const member = { visitor_id: fresh.visitor_id, pilot_number: fresh.pilot_number, price_group: fresh.price_group };
+      return reason === "doctor" ? queueMatchNeeded(db, member, lang) : queuePaymentReceived(db, member, reason);
+    });
+    await dispatchAlertNow(key);
+  } catch (error) {
+    console.error(`[join] team alert failed: ${cognitoErrorName(error)}`);
+  }
+}
+
 /** TP34, /join/what-matters: saves paid_reason. */
 export async function chooseWhatMatters(_previous: JoinFormState, form: FormData): Promise<JoinFormState> {
   const reason = form.get("reason");
@@ -234,6 +257,10 @@ export async function chooseWhatMatters(_previous: JoinFormState, form: FormData
   } catch (error) {
     console.error(`[join] what matters failed: ${cognitoErrorName(error)}`);
     return { error: "unavailable" };
+  }
+  // The doctor path alerts after C3 (shareSummary), when she is ready to match.
+  if (reason !== "doctor" && hasPaid(await currentJourneyStep(visitor.visitor_id).catch(() => null))) {
+    await alertTeam(visitor, reason, joiningLanguage(String(form.get("lang") ?? "")));
   }
   redirect("/join/follow-up");
 }
@@ -280,6 +307,10 @@ export async function shareSummary(_previous: JoinFormState, form: FormData): Pr
   } catch (error) {
     console.error(`[join] share failed: ${cognitoErrorName(error)}`);
     return { error: "unavailable" };
+  }
+  // Paid, chose "See a doctor", gave C3: she is in Matching now. Tell the team.
+  if (visitor?.paid_reason === "doctor" && (await currentJourneyStep(visitor.visitor_id).catch(() => null)) === "paid") {
+    await alertTeam(visitor, "doctor", lang);
   }
   redirect(NEXT_MONTHS_PATH);
 }
