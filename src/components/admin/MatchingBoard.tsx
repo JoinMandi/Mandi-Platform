@@ -144,7 +144,7 @@ export default function MatchingBoard({ view }: { view: MatchingView }) {
             </TableBox>
           )}
           <SmallText>
-            Choosing a doctor sends &ldquo;Meet your doctor&rdquo; (TP37) signed by you. If she later changes doctor, she is
+            Choosing a doctor sends &ldquo;Meet your doctor&rdquo; (TP37) from Mandi. If she later changes doctor, she is
             asked again before anything is shared (C3).
           </SmallText>
 
