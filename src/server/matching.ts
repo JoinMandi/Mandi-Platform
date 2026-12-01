@@ -13,7 +13,6 @@ import {
   missingForEmail,
   paidLabel,
   shortLanguages,
-  signerName,
   waitingHours,
 } from "@/lib/domain/matching";
 import type { MatchingScreen, MatchResult } from "@/lib/types/models";
@@ -80,7 +79,7 @@ type Outcome = MatchResult | { ok: true; pilotId: string; doctorName: string; ke
 
 async function matchInTransaction(
   db: Db,
-  input: { pilotNo: number; doctorId: string; signedBy: string; adminId: string },
+  input: { pilotNo: number; doctorId: string; adminId: string },
 ): Promise<Outcome> {
   const her = await findMatchCandidate(db, input.pilotNo);
   if (!her) return { ok: false, error: "notFound" };
@@ -96,7 +95,7 @@ async function matchInTransaction(
   if (missingForEmail(doctor).length > 0) return { ok: false, error: "doctorIncomplete" };
   if (!her.email) return { ok: false, error: "noEmail" };
 
-  const params = meetDoctorParams(doctor, input.signedBy, `${emailContext().origin}/my-doctor/book`);
+  const params = meetDoctorParams(doctor, `${emailContext().origin}/my-doctor/book`);
   // The same transaction: recordJourneyStep runs on this client, under the lock already held.
   await recordJourneyStep(her, "matched", { doctor_id: doctor.id, matched_by: input.adminId }, (fn) => fn(db));
   const key = meetDoctorKey(her.visitor_id);
@@ -106,7 +105,7 @@ async function matchInTransaction(
 
 /**
  * Matches the woman with this pilot ID to a doctor: records `matched` (from
- * `paid` only) and queues TP37 signed by the admin, together or not at all.
+ * `paid` only) and queues TP37, together or not at all.
  */
 export async function matchMember(
   input: { pilotId: string; doctorId: string; admin: { id: string; email: string | null } },
@@ -115,14 +114,12 @@ export async function matchMember(
   const pilotNo = pilotNoFrom(input.pilotId);
   if (!pilotNo) return { ok: false, error: "notFound" };
   if (!/^[0-9a-f-]{36}$/i.test(input.doctorId)) return { ok: false, error: "doctor" };
-  const signedBy = signerName(input.admin.email);
-  if (!signedBy) return { ok: false, error: "signer" };
 
   const service = deps.service ?? withService;
   let outcome: Outcome;
   try {
     outcome = await service((db) =>
-      matchInTransaction(db, { pilotNo, doctorId: input.doctorId, signedBy, adminId: input.admin.id }),
+      matchInTransaction(db, { pilotNo, doctorId: input.doctorId, adminId: input.admin.id }),
     );
   } catch (error) {
     console.error(`[matching] match failed: ${error instanceof Error ? error.name : "error"}`);

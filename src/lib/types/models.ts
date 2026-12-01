@@ -132,7 +132,7 @@ export interface MatchingScreen {
 
 export type MatchResult =
   | { ok: true; pilotId: string; doctorName: string }
-  | { ok: false; error: "notWaiting" | "notFound" | "doctor" | "doctorIncomplete" | "noEmail" | "signer" | "failed" };
+  | { ok: false; error: "notWaiting" | "notFound" | "doctor" | "doctorIncomplete" | "noEmail" | "failed" };
 
 export interface FunnelScreen {
   funnel: import("@/lib/domain/funnel").WeeklyFunnel;

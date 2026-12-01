@@ -20,7 +20,7 @@ import {
   paymentReceivedText,
   pilotId,
 } from "@/lib/domain/alerts";
-import { matchIsOverdue } from "@/lib/domain/matching";
+import { matchIsOverdue, matchOverdueMinutes } from "@/lib/domain/matching";
 import { visitorConsentLanguage } from "@/server/data/consents";
 import { lastJourneyEvent } from "@/server/data/journey-events";
 import { listMatchQueue } from "@/server/data/matching";
@@ -42,6 +42,8 @@ export interface AlertDeps {
   /** Defaults to PILOT_ALERTS_ENABLED === "true". */
   enabled?: boolean;
   now?: Date;
+  /** Defaults to MATCH_OVERDUE_MINUTES (2880, 48 hours). */
+  overdueMinutes?: number;
 }
 
 export function pilotAlertsOn(value: string | undefined = process.env.PILOT_ALERTS_ENABLED): boolean {
@@ -121,17 +123,18 @@ export async function alertAfterJoiningStep(visitorId: string, deps: AlertDeps =
 
 /**
  * The cron side: "Match overdue (48 h)" for each woman still in the matching
- * queue 48 hours after paying. Once per woman (the key). Returns how many
+ * queue 48 hours after paying (MATCH_OVERDUE_MINUTES; staging may shorten it). Once per woman (the key). Returns how many
  * were queued.
  */
 export async function queueOverdueAlerts(deps: AlertDeps = {}): Promise<{ overdueQueued: number }> {
   if (!on(deps)) return { overdueQueued: 0 };
   const service = deps.service ?? withService;
   const now = deps.now ?? new Date();
+  const minutes = deps.overdueMinutes ?? matchOverdueMinutes(process.env.MATCH_OVERDUE_MINUTES);
   return service(async (db) => {
     let overdueQueued = 0;
     for (const row of await listMatchQueue(db)) {
-      if (!matchIsOverdue(new Date(row.paid_at), now)) continue;
+      if (!matchIsOverdue(new Date(row.paid_at), now, minutes)) continue;
       const no = row.pilot_no ?? (await assignPilotNo(db, row.visitor_id));
       if (!no) continue;
       if (await enqueuePilotAlert(db, alertKeys.matchOverdue(row.visitor_id), matchOverdueText(pilotId(no)))) {

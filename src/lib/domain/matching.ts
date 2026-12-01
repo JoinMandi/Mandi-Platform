@@ -28,9 +28,24 @@ export function waitIsLong(hours: number): boolean {
   return hours > WAIT_WARN_HOURS;
 }
 
-/** True once 48 hours have passed since she paid. */
-export function matchIsOverdue(paidAt: Date, now: Date): boolean {
-  return now.getTime() - paidAt.getTime() >= MATCH_TARGET_HOURS * HOUR_MS;
+/**
+ * Minutes after paying before "Match overdue (48 h)": 48 hours. Staging may set
+ * MATCH_OVERDUE_MINUTES shorter to test the alert (check 6.4); the alert text
+ * still says 48 h.
+ */
+export const DEFAULT_MATCH_OVERDUE_MINUTES = MATCH_TARGET_HOURS * 60;
+
+/** MATCH_OVERDUE_MINUTES if it is a whole number from 1 to 2880, else 2880. */
+export function matchOverdueMinutes(value: string | undefined | null): number {
+  const v = (value ?? "").trim();
+  if (!/^\d{1,4}$/.test(v)) return DEFAULT_MATCH_OVERDUE_MINUTES;
+  const n = Number(v);
+  return n >= 1 && n <= DEFAULT_MATCH_OVERDUE_MINUTES ? n : DEFAULT_MATCH_OVERDUE_MINUTES;
+}
+
+/** True once `minutes` (default 48 hours) have passed since she paid. */
+export function matchIsOverdue(paidAt: Date, now: Date, minutes: number = DEFAULT_MATCH_OVERDUE_MINUTES): boolean {
+  return now.getTime() - paidAt.getTime() >= minutes * 60_000;
 }
 
 const SAST = new Intl.DateTimeFormat("en-GB", {
@@ -85,18 +100,6 @@ export function doctorNames(stored: string): { full: string; short: string } {
   return { full, short: words.length > 1 ? words.slice(1).join(" ") : full };
 }
 
-/**
- * The first name TP37 is signed with, from the admin's address:
- * "hermi@joinmandi.com" → "Hermi", "busi.dlamini@…" → "Busi". Null when the
- * address gives no plain first name.
- */
-export function signerName(email: string | null | undefined): string | null {
-  const local = (email ?? "").split("@")[0] ?? "";
-  const first = local.split(/[._+-]/)[0] ?? "";
-  if (!/^[A-Za-z]{2,30}$/.test(first)) return null;
-  return first[0].toUpperCase() + first.slice(1).toLowerCase();
-}
-
 export interface DoctorForEmail {
   name: string;
   town: string | null;
@@ -118,12 +121,8 @@ export function missingForEmail(d: DoctorForEmail): MissingDoctorField[] {
   return missing;
 }
 
-/** The TP37 fields for a doctor, signed by the admin who matched her. */
-export function meetDoctorParams(
-  d: DoctorForEmail,
-  signedBy: string,
-  bookingUrl: string,
-): Record<string, string> {
+/** The TP37 fields for a doctor. Only the doctor's details and a link: nothing about her. */
+export function meetDoctorParams(d: DoctorForEmail, bookingUrl: string): Record<string, string> {
   const missing = missingForEmail(d);
   if (missing.length > 0) throw new Error(`doctor profile incomplete: ${missing.join(", ")}`);
   const names = doctorNames(d.name);
@@ -136,6 +135,5 @@ export function meetDoctorParams(
     feeFrom: String(d.fee_from),
     ...(d.fee_to != null && d.fee_to !== d.fee_from ? { feeTo: String(d.fee_to) } : {}),
     bookingUrl,
-    signedBy,
   };
 }
