@@ -560,7 +560,6 @@ describe.skipIf(!ownerUrl)("email outbox and job runs", () => {
     doctorIntro: "I have worked with women in midlife for twelve years.",
     feeFrom: "650",
     bookingUrl: "https://calendly.com/mandi-naidoo/30min",
-    signedBy: "Hermi",
   };
 
   it("2c.4: a sent row has its address and params cleared", async () => {

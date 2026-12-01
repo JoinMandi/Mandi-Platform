@@ -13,7 +13,6 @@ const ERRORS: Record<Extract<MatchResult, { ok: false }>["error"], string> = {
   doctor: "That doctor is not published any more.",
   doctorIncomplete: "This doctor's profile needs a town, an intro and a fee before Meet your doctor can go.",
   noEmail: "She has no account email yet, so Meet your doctor can't be sent. Ask Busi to check.",
-  signer: "Meet your doctor is signed with your first name, taken from your Mandi address. Yours doesn't give one: ask Busi.",
   failed: "That didn't work. Nothing was sent. Please try again.",
 };
 
@@ -175,7 +174,7 @@ export default function MatchingBoard({ screen }: { screen: MatchingScreen }) {
           )}
           <Small>
             <span id="match-note">
-              Choosing a doctor sends &ldquo;Meet your doctor&rdquo; (TP37) signed by you. If she later changes doctor, she is
+              Choosing a doctor sends &ldquo;Meet your doctor&rdquo; (TP37) from Mandi. If she later changes doctor, she is
               asked again before anything is shared (C3).
             </span>
           </Small>

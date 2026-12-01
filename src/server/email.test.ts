@@ -130,7 +130,6 @@ describe("Stage 2c: fields, layout and headers", () => {
     doctorIntro: "I have worked with women in midlife for twelve years.",
     feeFrom: "650",
     bookingUrl: "https://calendly.com/mandi-naidoo/30min",
-    signedBy: "Hermi",
   };
 
   it("refuses to queue an unknown or health-looking field", async () => {

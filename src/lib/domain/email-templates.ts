@@ -114,8 +114,6 @@ export const TEMPLATE_FIELDS: Readonly<Record<EmailTemplate, Readonly<Record<str
     feeFrom: req("rand"),
     feeTo: opt("rand"),
     bookingUrl: req("url"),
-    // The first name of the admin who matched her (Stage 6b: "signed by you").
-    signedBy: req("name"),
   },
   "reminder-offer": {
     doctorName: req("name"),
@@ -162,7 +160,6 @@ export function sampleParams(template: EmailTemplate, origin: string): EmailPara
       feeFrom: "600",
       feeTo: "800",
       bookingUrl: `${o}/my-doctor/book`,
-      signedBy: "Sam",
     },
     "reminder-offer": {
       doctorName: "Sample",
@@ -384,8 +381,10 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
     },
   },
 
-  // TP37 · M18. English only, in Mandi's voice. The board's doctor photo is left
-  // out: the logo is the only remote image an email may load.
+  // TP37 · M18. English only, in Mandi's voice, signed by Mandi like every
+  // email (Busi, 30 Nov). Recording is part of every pilot appointment, so step 1
+  // offers no opt-out (same words as /my-doctor/recording). The board's doctor
+  // photo is left out: the logo is the only remote image an email may load.
   "meet-doctor": {
     en: {
       subject: "Meet your Mandi doctor, Dr {doctorName}",
@@ -395,13 +394,13 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
         p("We've matched you with **Dr {doctorFullName}**, a GP in {town} trained in menopause care, who speaks {doctorLanguages}."),
         { kind: "p", text: "{doctorIntro}", italic: true },
         steps([
-          "Tell us whether we may record the sound of your consultation. You can say no.",
+          "Read how your consultation is voice-recorded. Because we are in a pilot, every appointment is recorded.",
           "Pick a day and time in Dr {doctorName}'s calendar.",
           "Answer a few questions so Dr {doctorName} is ready for you.",
         ]),
         btn("Choose my time", "{bookingUrl}"),
         small("Dr {doctorName}'s fee is about {fee} for the first 30 minutes, paid to the practice. Your medical aid may cover part of it, and Dr {doctorName} will help you claim."),
-        p("Warmly,\n{signedBy}\nMandi"),
+        p("Warmly,\nMandi"),
       ],
       footer: { lead: "Can't find a time within two weeks? Reply and we'll help.", links: ["privacy"] },
     },

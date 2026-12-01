@@ -188,18 +188,19 @@ describe.skipIf(!ownerUrl)("Stage 6b against the database", () => {
     expect(stored.rows).toEqual([{ status: "sent" }]);
   });
 
+  it("a shorter MATCH_OVERDUE_MINUTES flags her sooner; the alert still says 48 h", async () => {
+    // W2 paid 10 hours ago: not overdue at 48 hours, overdue at 60 minutes.
+    expect((await queueOverdueAlerts({ enabled: true, now: NOW, overdueMinutes: 60 })).overdueQueued).toBeGreaterThanOrEqual(1);
+    expect((await queueOverdueAlerts({ enabled: true, now: NOW, overdueMinutes: 60 })).overdueQueued).toBe(0);
+    const stored = await owner!.query(`select text from web.pilot_alerts where idempotency_key = $1`, [`match-overdue:${W2}`]);
+    expect(stored.rows).toEqual([{ text: `Match overdue (48 h). ${pilot[W2]}. Please match today.` }]);
+  });
+
   it("refuses a doctor whose profile can't fill Meet your doctor", async () => {
     expect(await matchMember({ pilotId: pilot[W1], doctorId: DOCTOR_BARE, admin })).toEqual({ ok: false, error: "doctorIncomplete" });
   });
 
-  it("refuses an admin address with no first name to sign with", async () => {
-    expect(await matchMember({ pilotId: pilot[W1], doctorId: DOCTOR_OK, admin: { id: admin.id, email: "ops1@joinmandi.com" } })).toEqual({
-      ok: false,
-      error: "signer",
-    });
-  });
-
-  it("matches her once: records matched and queues TP37 signed by the admin", async () => {
+  it("matches her once: records matched and queues TP37, signed by Mandi", async () => {
     const result = await matchMember({ pilotId: pilot[W1], doctorId: DOCTOR_OK, admin });
     expect(result).toEqual({ ok: true, pilotId: pilot[W1], doctorName: "Dr Sarah Testdoctor" });
     expect(await matchMember({ pilotId: pilot[W1], doctorId: DOCTOR_OK, admin })).toEqual({ ok: false, error: "notWaiting" });
@@ -218,8 +219,9 @@ describe.skipIf(!ownerUrl)("Stage 6b against the database", () => {
     expect(emails.rows[0]).toMatchObject({
       template: "meet-doctor",
       language_code: "en",
-      params: expect.objectContaining({ doctorName: "Testdoctor", town: "Stellenbosch", signedBy: "Hermi", feeFrom: "650", feeTo: "850" }),
+      params: expect.objectContaining({ doctorName: "Testdoctor", town: "Stellenbosch", feeFrom: "650", feeTo: "850" }),
     });
+    expect(emails.rows[0].params).not.toHaveProperty("signedBy");
 
     const screen = await matchingScreen({ now: NOW });
     expect(screen.queue.map((q) => q.pilotId)).not.toContain(pilot[W1]);
@@ -230,6 +232,36 @@ describe.skipIf(!ownerUrl)("Stage 6b against the database", () => {
     expect(await matchMember({ pilotId: pilot[W3], doctorId: DOCTOR_OK, admin })).toEqual({ ok: false, error: "notWaiting" });
     expect(await matchMember({ pilotId: pilot[W4], doctorId: DOCTOR_OK, admin })).toEqual({ ok: false, error: "notWaiting" });
     expect(await matchMember({ pilotId: "P-9998", doctorId: DOCTOR_OK, admin })).toEqual({ ok: false, error: "notFound" });
+  });
+
+  it("web.pilot_alerts takes only the three alert sentences (0015)", async () => {
+    for (const text of [
+      "y",
+      "New member to match with a doctor. Thandi, R99 group, English.",
+      "New member to match with a doctor. P-0142, R99 group, isiZulu.",
+      "Payment received. P-0142, R99 group. Chose: see a doctor.",
+      "Payment received. P-0142, R149 group. Chose: daily diary. Hot flushes.",
+      "Match overdue (48 h). P-0142. Please match today. her@example.test",
+      "Match overdue (24 h). P-0142. Please match today.",
+    ]) {
+      await expect(
+        owner!.query("insert into web.pilot_alerts (idempotency_key, text) values ('check:0015', $1)", [text]),
+      ).rejects.toThrow(/pilot_alerts_text_sentence/);
+    }
+    // The three real sentences go in (inside a transaction, rolled back).
+    await owner!.query("begin");
+    try {
+      const good = [
+        "New member to match with a doctor. P-0142, R149 group, Afrikaans.",
+        "Payment received. P-0142, R99 group. Chose: Menopause 101.",
+        "Match overdue (48 h). P-0142. Please match today.",
+      ];
+      for (let i = 0; i < good.length; i++) {
+        await owner!.query("insert into web.pilot_alerts (idempotency_key, text) values ($1, $2)", [`check:0015:${i}`, good[i]]);
+      }
+    } finally {
+      await owner!.query("rollback");
+    }
   });
 
   it("keeps web.pilot_alerts away from the app role", async () => {

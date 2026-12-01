@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   doctorNames,
+  DEFAULT_MATCH_OVERDUE_MINUTES,
   matchIsOverdue,
+  matchOverdueMinutes,
   meetDoctorParams,
   missingForEmail,
   paidLabel,
   shortLanguages,
-  signerName,
   speaksHerLanguage,
   waitIsLong,
   waitingHours,
@@ -35,6 +36,21 @@ describe("waiting", () => {
     expect(matchIsOverdue(paid, new Date("2026-12-18T19:14:00Z"))).toBe(true);
   });
 
+  it("is overdue sooner when MATCH_OVERDUE_MINUTES is shorter (staging check 6.4)", () => {
+    expect(matchIsOverdue(paid, new Date("2026-12-16T19:18:59Z"), 5)).toBe(false);
+    expect(matchIsOverdue(paid, new Date("2026-12-16T19:19:00Z"), 5)).toBe(true);
+  });
+
+  it("reads MATCH_OVERDUE_MINUTES: whole minutes 1 to 2880, else 2880", () => {
+    expect(DEFAULT_MATCH_OVERDUE_MINUTES).toBe(2880);
+    expect(matchOverdueMinutes(undefined)).toBe(2880);
+    expect(matchOverdueMinutes("")).toBe(2880);
+    expect(matchOverdueMinutes("5")).toBe(5);
+    expect(matchOverdueMinutes(" 120 ")).toBe(120);
+    expect(matchOverdueMinutes("2880")).toBe(2880);
+    for (const bad of ["0", "-5", "2.5", "2881", "4000", "48h", "1e3"]) expect(matchOverdueMinutes(bad)).toBe(2880);
+  });
+
   it("shows when she paid in South African time", () => {
     expect(paidLabel(paid)).toBe("16 Dec 21:14");
     expect(paidLabel(new Date("2026-12-31T22:05:00Z"))).toBe("1 Jan 00:05");
@@ -61,20 +77,6 @@ describe("doctors", () => {
   });
 });
 
-describe("signerName", () => {
-  it.each([
-    ["hermi@joinmandi.com", "Hermi"],
-    ["busi.dlamini@joinmandi.com", "Busi"],
-    ["EVELIEN@joinmandi.com", "Evelien"],
-  ])("%s → %s", (email, name) => {
-    expect(signerName(email)).toBe(name);
-  });
-
-  it.each([null, "", "dev1@joinmandi.com", "x@joinmandi.com"])("gives no name for %j", (email) => {
-    expect(signerName(email)).toBeNull();
-  });
-});
-
 describe("meetDoctorParams", () => {
   const doctor = {
     name: "Dr Sarah van Dyk",
@@ -87,7 +89,7 @@ describe("meetDoctorParams", () => {
   const url = "https://staging.joinmandi.co.za/my-doctor/book";
 
   it("fills TP37's fields, which pass the email field checks", () => {
-    const params = meetDoctorParams(doctor, "Hermi", url);
+    const params = meetDoctorParams(doctor, url);
     expect(params).toEqual({
       doctorName: "van Dyk",
       doctorFullName: "Sarah van Dyk",
@@ -97,18 +99,17 @@ describe("meetDoctorParams", () => {
       feeFrom: "650",
       feeTo: "850",
       bookingUrl: url,
-      signedBy: "Hermi",
     });
     expect(fieldIssues(TEMPLATE_FIELDS["meet-doctor"], params, { origin: "https://staging.joinmandi.co.za" })).toEqual([]);
   });
 
   it("leaves out feeTo when there is one fee", () => {
-    expect(meetDoctorParams({ ...doctor, fee_to: null }, "Hermi", url)).not.toHaveProperty("feeTo");
+    expect(meetDoctorParams({ ...doctor, fee_to: null }, url)).not.toHaveProperty("feeTo");
   });
 
   it("refuses a doctor whose profile is not finished", () => {
     const bare = { ...doctor, town: null, intro: " ", fee_from: null };
     expect(missingForEmail(bare)).toEqual(["town", "intro", "fee"]);
-    expect(() => meetDoctorParams(bare, "Hermi", url)).toThrow("doctor profile incomplete: town, intro, fee");
+    expect(() => meetDoctorParams(bare, url)).toThrow("doctor profile incomplete: town, intro, fee");
   });
 });
