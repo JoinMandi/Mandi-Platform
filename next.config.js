@@ -2,6 +2,17 @@
 
 const isDev = process.env.NODE_ENV !== "production";
 
+// The public site's doctor form posts to the app (NEXT_PUBLIC_APP_ORIGIN), so
+// the browser must be allowed to connect there. An origin only, never a path.
+const appOrigin = (() => {
+  try {
+    const url = new URL(process.env.NEXT_PUBLIC_APP_ORIGIN ?? "");
+    return url.protocol === "https:" || isDev ? url.origin : "";
+  } catch {
+    return "";
+  }
+})();
+
 // Content-Security-Policy. script/style use 'unsafe-inline' because Next's
 // App Router injects inline bootstrap scripts and we don't run a nonce yet.
 // ponytail: 'unsafe-inline' script-src — upgrade to nonce-based CSP (middleware
@@ -19,7 +30,7 @@ const csp = [
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-  `connect-src 'self'${isDev ? " ws:" : ""}`,
+  `connect-src 'self'${appOrigin ? ` ${appOrigin}` : ""}${isDev ? " ws:" : ""}`,
   "upgrade-insecure-requests",
 ].join("; ");
 
