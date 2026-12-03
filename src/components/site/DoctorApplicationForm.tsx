@@ -2,25 +2,65 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { applyDoctor } from "@/server/actions/doctor-application";
+import {
+  helpAddress,
+  SAVE_FAILED_LEAD,
+  type DoctorApplication,
+} from "@/lib/domain/doctor-application";
 import { DOCTOR_LANGUAGES } from "@/lib/domain/doctor-languages";
 
 const FIELD =
   "rounded-[10px] border border-[#E4C7A8] bg-white px-3.5 py-3 text-[15px] text-brown outline-none transition-colors focus:border-coral";
 
+/** The app (AWS) saves applications; Netlify has no database. Build-time. */
+const ENDPOINT = process.env.NEXT_PUBLIC_APP_ORIGIN
+  ? `${process.env.NEXT_PUBLIC_APP_ORIGIN.replace(/\/$/, "")}/api/doctor-applications`
+  : null;
+
+const HELP_ADDRESS = helpAddress(process.env.NEXT_PUBLIC_DOCTOR_APPLICATIONS_EMAIL);
+
+/**
+ * Posts to the app. A 400 carries the validation message, which she can act
+ * on; anything else (offline, refused, rate limited, not saved) gets the
+ * "try again or email us" message.
+ */
+async function submitApplication(
+  application: DoctorApplication,
+): Promise<{ ok: true } | { ok: false; error: string | null }> {
+  if (!ENDPOINT) return { ok: false, error: null };
+  try {
+    const res = await fetch(ENDPOINT, {
+      method: "POST",
+      mode: "cors",
+      credentials: "omit",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(application),
+    });
+    if (res.ok) return { ok: true };
+    if (res.status === 400) {
+      const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
+      if (typeof body?.error === "string") return { ok: false, error: body.error };
+    }
+    return { ok: false, error: null };
+  } catch {
+    return { ok: false, error: null };
+  }
+}
+
 export default function DoctorApplicationForm() {
   const [status, setStatus] = useState<"idle" | "sending" | "ok" | "error">(
     "idle",
   );
-  const [error, setError] = useState("");
+  // null: the save failed, show the help message with the address.
+  const [error, setError] = useState<string | null>(null);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     setStatus("sending");
-    setError("");
+    setError(null);
 
-    const result = await applyDoctor({
+    const result = await submitApplication({
       name: String(data.get("name") ?? ""),
       hpcsa: String(data.get("hpcsa") ?? ""),
       email: String(data.get("email") ?? ""),
@@ -166,7 +206,15 @@ export default function DoctorApplicationForm() {
 
       {status === "error" && (
         <p role="alert" className="text-sm font-semibold text-[#A63A1F]">
-          {error}
+          {error ?? (
+            <>
+              {SAVE_FAILED_LEAD}{" "}
+              <a href={`mailto:${HELP_ADDRESS}`} className="underline">
+                {HELP_ADDRESS}
+              </a>
+              .
+            </>
+          )}
         </p>
       )}
 

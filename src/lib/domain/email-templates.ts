@@ -49,6 +49,7 @@ export const EMAIL_TEMPLATES = [
   "thank-you",
   "payment-failed-alert",
   "password-reset",
+  "doctor-application-failed-alert",
 ] as const;
 export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number];
 
@@ -74,6 +75,7 @@ export const TEMPLATE_ROWS: Readonly<Record<EmailTemplate, string>> = {
   "thank-you": "TP61",
   "payment-failed-alert": "Stage 3b",
   "password-reset": "Stage 5",
+  "doctor-application-failed-alert": "Doctor form",
 };
 
 type Written = "en" | "af";
@@ -91,7 +93,11 @@ const AF_DRAFTED = new Set<EmailTemplate>([
   "password-reset",
 ]);
 
-const ENGLISH_ONLY = new Set<EmailTemplate>(["meet-doctor", "payment-failed-alert"]);
+const ENGLISH_ONLY = new Set<EmailTemplate>([
+  "meet-doctor",
+  "payment-failed-alert",
+  "doctor-application-failed-alert",
+]);
 
 // ── Fields per template ───────────────────────────────────────────
 
@@ -138,6 +144,8 @@ export const TEMPLATE_FIELDS: Readonly<Record<EmailTemplate, Readonly<Record<str
   "payment-failed-alert": {},
   // Forgot password (Stage 5): Mandi's own signed, single-use link.
   "password-reset": { resetUrl: req("url") },
+  // To Busi only. No fields: nothing about the doctor goes in it.
+  "doctor-application-failed-alert": {},
 };
 
 /**
@@ -182,6 +190,7 @@ export function sampleParams(template: EmailTemplate, origin: string): EmailPara
     "thank-you": { findingsMonth: "2027-05", feedbackUrl: `${o}/check-in/questions` },
     "payment-failed-alert": {},
     "password-reset": { resetUrl: `${o}/signin/reset?token=SampleToken123` },
+    "doctor-application-failed-alert": {},
   };
   return samples[template];
 }
@@ -542,6 +551,21 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
         p("Hello,"),
         p("A card payment for a Mandi membership didn't go through just now. Her journey shows the payment as failed, and nothing was taken."),
         p("The details are in the Paystack dashboard, under Transactions. This email holds nothing about her on purpose."),
+        p("Mandi"),
+      ],
+      footer: { links: ["privacy"] },
+    },
+  },
+
+  // Internal: to Busi only, never to the doctor. English only.
+  "doctor-application-failed-alert": {
+    en: {
+      subject: "A doctor application didn't save",
+      preheader: "The doctor form on joinmandi.com failed.",
+      blocks: [
+        p("Hello,"),
+        p("Someone tried to apply to the Mandi doctor panel on joinmandi.com just now, and the application didn't save. They were asked to try again or to email us."),
+        p("The error code is in the app's logs, on the line starting [doctor-application]. This email holds nothing about them on purpose."),
         p("Mandi"),
       ],
       footer: { links: ["privacy"] },
