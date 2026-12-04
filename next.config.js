@@ -55,6 +55,15 @@ const nextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  // The pre-v4 prototype pages are gone (the Phase 1 doctor summary and its
+  // outcome form, and the 28 November check-in click-through). Old links and
+  // emails land on her home instead of a 404. Check-ins return in Stage 9.
+  async redirects() {
+    return [
+      { source: "/my-journey/doctor-summary/:path*", destination: "/my-journey", permanent: true },
+      { source: "/check-in/:path*", destination: "/my-journey", permanent: true },
+    ];
+  },
 };
 
 module.exports = nextConfig;

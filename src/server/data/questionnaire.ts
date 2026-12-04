@@ -36,21 +36,7 @@ export async function insertResponse(
   );
 }
 
-export async function latestResponseForUser(
-  db: Db,
-  userId: string,
-): Promise<QuestionnaireResponseRow | null> {
-  return one<QuestionnaireResponseRow>(
-    db,
-    `select * from care.questionnaire_responses
-     where user_id = $1
-     order by completed_at desc
-     limit 1`,
-    [userId],
-  );
-}
-
-/** The most recent responses, newest first. Used by the check-in comparison. */
+/** The most recent responses, newest first. */
 export async function recentResponsesForUser(
   db: Db,
   userId: string,
