@@ -1473,5 +1473,215 @@
     "submit": "Sê hallo op WhatsApp",
     "later": "Miskien later. Ek sal Hermi onder Hulp kry.",
     "firstMessage": "Hallo Hermi, ek het pas by Mandi aangesluit."
+  },
+  "member": {
+    "_status": "MACHINE-DRAFTED: waiting for the translator (Stage 8a, board 6 · Her Mandi, as a member).",
+    "nav": {
+      "label": "My Mandi",
+      "home": "Tuis",
+      "blanket": "Kombers",
+      "diary": "Dagboek",
+      "learn": "Leer",
+      "me": "Ek",
+      "myBlankets": "My komberse",
+      "menopause101": "Menopouse 101",
+      "help": "Hulp"
+    },
+    "back": "Terug",
+    "home": {
+      "member": "Lid",
+      "greeting": {
+        "morning": "Goeiemôre",
+        "afternoon": "Goeiemiddag",
+        "evening": "Goeienaand"
+      },
+      "stageLabel": "JOU DOKTER",
+      "findingTitle": "Ons soek jou dokter",
+      "findingLine": "Ons e-pos jou binne 48 uur met jou dokter se naam.",
+      "matchedTitle": "{{doctor}}, {{town}}",
+      "matchedTitleNoTown": "{{doctor}}",
+      "matchedLine": "Besprekings maak oop op {{date}}. Ons e-pos jou.",
+      "blanketTitle": "My kombers",
+      "blanketLine": "MenoScore {{score}} · {{date}}",
+      "diaryTitle": "Hoe was vandag?",
+      "diaryPill": "Dagboek",
+      "streakOne": "Jy het dit 1 dag aaneen ingevul.",
+      "streakMany": "Jy het dit {{count}} dae aaneen ingevul.",
+      "noStreak": "Twee minute, een keer per dag.",
+      "learnTitle": "Menopouse 101",
+      "lessonPill": "Les {{n}}",
+      "lessonsDone": "{{done}} van 6 lesse klaar.",
+      "whatsapp": "Vrae? Stuur vir Mandi 'n WhatsApp",
+      "sectionBlanket": "MY KOMBERS",
+      "sectionToday": "VANDAG",
+      "sectionLearn": "MENOPOUSE 101",
+      "scoreDate": "MenoScore · {{date}}",
+      "seeAll": "Sien al my komberse",
+      "openDiary": "Maak my dagboek oop",
+      "lessonOf": "Les {{n}} van 6",
+      "carryOn": "Gaan voort",
+      "noBlanket": "Jou kombers sal hier wees sodra jou antwoorde in is."
+    },
+    "blanket": {
+      "label": "MY KOMBERS",
+      "labelDate": "MY KOMBERS · {{date}}",
+      "alt": "Jou kombers",
+      "oneTitle": "Jou kombers",
+      "oneLine": "Gestik uit jou antwoorde van {{date}}. Jou volgende een kom by jou ses-weke-opvolg.",
+      "goldenTitleOne": "1 lappie het goud geword",
+      "goldenTitle": "{{count}} lappies het goud geword",
+      "goldenLine": "Goue lappies is waar jy beter voel as toe jy begin het.",
+      "changedMost": "{{area}} het die meeste verander.",
+      "harder": "Party lappies is waar dinge moeiliker is as toe jy begin het; hulle hou hul kleur.",
+      "from": "Van {{score}} op {{date}}",
+      "to": "tot {{score}} op {{date}}",
+      "seeAll": "Sien al my komberse",
+      "none": "Jou kombers sal hier wees sodra jou antwoorde in is."
+    },
+    "area": {
+      "mind-cognition": "Jou denke",
+      "mood": "Hoe jy binne voel",
+      "nervous-system": "Hitte en slaap",
+      "body": "Jou liggaam en energie",
+      "urogenital": "Jou siklus en intieme gesondheid",
+      "other": "Die onverwagtes",
+      "quality-of-life": "Jou daaglikse lewe"
+    },
+    "history": {
+      "title": "Al my komberse",
+      "line": "Elke keer as jy antwoord, 'n nuwe kombers.",
+      "kind": {
+        "start": "waar jy begin het",
+        "sixWeeks": "ses weke",
+        "fourMonths": "vier maande",
+        "again": "weer beantwoord"
+      }
+    },
+    "diary": {
+      "title": "Hoe was vandag?",
+      "line": "Bui, energie en slaap elke dag, dan jou ses van jou laaste kombers.",
+      "everyDay": "elke dag",
+      "item": {
+        "mood": "Bui",
+        "energy": "Energie",
+        "sleep": "Slaap"
+      },
+      "choice": {
+        "mood": {
+          "low": "Laag",
+          "okay": "Oukei",
+          "good": "Goed",
+          "great": "Uitstekend"
+        },
+        "energy": {
+          "veryLow": "Baie laag",
+          "low": "Laag",
+          "okay": "Oukei",
+          "good": "Goed"
+        },
+        "severity": {
+          "none": "Geen",
+          "mild": "Lig",
+          "moderate": "Matig",
+          "severe": "Erg"
+        }
+      },
+      "save": "Stoor vandag",
+      "saving": "Stoor…",
+      "saved": "Gestoor. Sien jou môre.",
+      "missing": "Kies asseblief een vir elkeen.",
+      "error": "Dit het nie gestoor nie. Probeer asseblief weer."
+    },
+    "learn": {
+      "title": "Menopouse 101",
+      "line": "Kort lesse in gewone woorde. Kyk wanneer dit jou pas.",
+      "comingSoon": "Kom binnekort",
+      "pill": "Les {{n}} · {{length}}",
+      "pillNoLength": "Les {{n}}",
+      "minutes": "{{n}} min",
+      "play": "Speel les {{n}}",
+      "done": "Klaar",
+      "lessons": {
+        "l1": "Wat gebeur in jou liggaam",
+        "placeholder": "[Les se titel]"
+      }
+    },
+    "me": {
+      "title": "Ek",
+      "email": "E-pos",
+      "membership": "Lidmaatskap",
+      "perMonth": "{{price}} per maand",
+      "nextPayment": "Volgende betaling",
+      "myDoctor": "My dokter",
+      "beingMatched": "Word gekoppel",
+      "help": "Hulp",
+      "helpWhatsApp": "Mandi WhatsApp",
+      "helpMedicalAid": "mediese fonds",
+      "helpPartner": "gids vir jou maat",
+      "language": "Taal",
+      "english": "English",
+      "afrikaans": "Afrikaans",
+      "comingSoon": "isiZulu en isiXhosa kom binnekort.",
+      "languageError": "Dit het nie verander nie. Probeer asseblief weer.",
+      "privacy": "My privaatheid",
+      "choices": "{{count}} keuses",
+      "choicesOne": "1 keuse",
+      "manage": "Verander of kanselleer my lidmaatskap",
+      "manageError": "Ons kon nie nou Paystack oopmaak nie. Probeer asseblief oor 'n minuut weer.",
+      "signOut": "Teken uit"
+    },
+    "privacy": {
+      "title": "My privaatheid",
+      "line": "Jy besluit. Verander enige keuse, of vra vir jou data.",
+      "name": {
+        "C1": "Gebruik van my antwoorde",
+        "C2": "Stoor in my rekening",
+        "C3": "Deel met my dokter",
+        "C4": "Stemopname",
+        "C5": "Opvolgkontak",
+        "C6": "Navorsing en nuus van Mandi"
+      },
+      "given": "Gegee {{date}}",
+      "givenAge": "Gegee {{date}}, met \"Ek is 18 of ouer\"",
+      "givenDoctor": "Gegee {{date}} · {{doctor}}",
+      "voiceLine": "Deel van elke loodsafspraak",
+      "required": "Vereis",
+      "withdraw": "Trek terug",
+      "change": "Verander",
+      "channel": {
+        "email": "e-pos",
+        "whatsapp": "WhatsApp"
+      },
+      "confirm": "Trek \"{{name}}\" terug?",
+      "confirmC3": "Jou opsomming word nie meer gedeel nie, en ons soek nie meer vir jou 'n dokter nie.",
+      "confirmC5": "Ons hou op om by jou in te skakel.",
+      "confirmYes": "Ja, trek terug",
+      "confirmNo": "Hou dit",
+      "changeC5": "Verander hoe ons jou bereik",
+      "stopC5": "Stop opvolge",
+      "error": "Dit het nie gestoor nie. Probeer asseblief weer.",
+      "askData": "Vra vir my data",
+      "deleteAccount": "Skrap my rekening"
+    },
+    "data": {
+      "title": "Vra vir jou data",
+      "line": "Ons antwoord binne 30 dae, gratis.",
+      "what": "Wat wil jy hê moet ons doen?",
+      "kind": {
+        "copy": "Stuur vir my 'n afskrif van my data",
+        "correct": "Korrigeer iets",
+        "delete": "Skrap my data",
+        "object": "Ek maak beswaar teen 'n gebruik van my data"
+      },
+      "detailsCorrect": "Wat moet ons korrigeer?",
+      "detailsObject": "Teen watter gebruik maak jy beswaar?",
+      "officer": "Jou versoek gaan na Mandi se inligtingsbeampte by {{address}}.",
+      "officerNoAddress": "Jou versoek gaan na Mandi se inligtingsbeampte.",
+      "send": "Stuur my versoek",
+      "sending": "Stuur…",
+      "sent": "Dankie. Jou versoek is vandag, {{date}}, aangeteken. Ons antwoord teen {{by}}.",
+      "choose": "Kies asseblief wat jy wil hê ons moet doen.",
+      "error": "Dit het nie gestuur nie. Probeer asseblief weer."
+    }
   }
 }

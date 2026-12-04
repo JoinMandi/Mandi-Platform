@@ -67,6 +67,8 @@ export interface MatchCandidate {
   c3_granted: boolean;
   /** Her account email, for TP37 only. Never shown or logged. */
   email: string | null;
+  /** Her account language (Stage 8a: her emails follow the language she chose on Me). */
+  language_code: string | null;
 }
 
 /** One woman by pilot number, with what matching needs to check. */
@@ -79,7 +81,7 @@ export function findMatchCandidate(db: Db, pilotNo: number): Promise<MatchCandid
               where e.visitor_id = v.visitor_id
               order by occurred_at desc, id desc limit 1) as step,
             coalesce(c3.action = 'granted', false) as c3_granted,
-            u.email
+            u.email, u.language_code
        from research.visitors v
        left join c3 on c3.visitor_id = v.visitor_id
        left join web.users u on u.id = v.user_id
@@ -126,5 +128,18 @@ export function findMatchingDoctor(db: Db, id: string): Promise<MatchingDoctorRo
     `select id, name, languages, town, intro, fee_from, fee_to, 0 as active
        from web.doctor_profiles where id = $1 and published`,
     [id],
+  );
+}
+
+/** The doctor she was matched with, from her latest `matched` step (service client). */
+export function matchedDoctorFor(db: Db, visitorId: string): Promise<{ name: string; town: string | null } | null> {
+  return one(
+    db,
+    `select d.name, d.town
+       from (select meta->>'doctor_id' as doctor_id from research.journey_events
+              where visitor_id = $1 and step = 'matched'
+              order by occurred_at desc, id desc limit 1) m
+       join web.doctor_profiles d on d.id::text = m.doctor_id`,
+    [visitorId],
   );
 }

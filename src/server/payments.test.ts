@@ -36,6 +36,8 @@ function fakeProvider(found: Partial<PaymentLookup>) {
     lookup: async (reference) => ({ reference, status: "failed", visitorId: VID, email: "her@example.test", amountCents: 9900, ...found }),
     verifyWebhook: async () => false,
     parseWebhook: () => null,
+    manageLink: async () => "https://paystack.com/manage/subscriptions/x",
+    nextPayment: async () => null,
   };
   return { provider, startCheckout };
 }

@@ -30,4 +30,12 @@ export class PeachProvider implements PaymentProvider {
   parseWebhook(_rawBody: string): ParsedWebhook | null {
     return null;
   }
+
+  async manageLink(_subscriptionCode: string): Promise<string> {
+    throw new PaymentProviderError("not_built");
+  }
+
+  async nextPayment(_subscriptionCode: string): Promise<string | null> {
+    throw new PaymentProviderError("not_built");
+  }
 }

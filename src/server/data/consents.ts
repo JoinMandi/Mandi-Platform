@@ -1,7 +1,7 @@
 /** Data access — care.consent_records (append-only ledger). */
 import { randomUUID } from "node:crypto";
 import type { Db } from "@/server/db/pool";
-import { one, run } from "@/server/db/sql";
+import { all, one, run } from "@/server/db/sql";
 import type { ConsentCode } from "@/lib/domain/consent";
 import type { ContactChannel } from "@/lib/domain/joining";
 
@@ -108,4 +108,23 @@ export async function countVisitorConsentsSince(
     [visitorId, code, since.toISOString()],
   );
   return Number(row?.n ?? 0);
+}
+
+/**
+ * Every consent row of hers: given on her account, or by her visitor before
+ * she had one (C1 and C6 are written before the account exists). Service
+ * client: the app role cannot read rows without her user id.
+ */
+export function consentEventsForMember(
+  db: Db,
+  userId: string,
+  visitorId: string | null,
+): Promise<{ consent_code: ConsentCode; action: "granted" | "withdrawn"; recorded_at: string; channels: ContactChannel[] | null }[]> {
+  return all(
+    db,
+    `select consent_code, action, recorded_at, channels from care.consent_records
+      where user_id = $1 or ($2::uuid is not null and visitor_id = $2::uuid)
+      order by recorded_at, id`,
+    [userId, visitorId],
+  );
 }

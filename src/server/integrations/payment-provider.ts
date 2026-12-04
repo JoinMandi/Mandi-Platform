@@ -36,6 +36,13 @@ export interface PaymentProvider {
   verifyWebhook(rawBody: string, headers: Headers): Promise<boolean>;
   /** Null when the (already verified) body is not an event we can store. */
   parseWebhook(rawBody: string): ParsedWebhook | null;
+  /**
+   * Stage 8a (TP64b): a link to the provider's own page where she changes her
+   * card or cancels this subscription. Made on the server, each time she asks.
+   */
+  manageLink(subscriptionCode: string): Promise<string>;
+  /** Her subscription's next payment date (ISO), or null when none is due (cancelled). */
+  nextPayment(subscriptionCode: string): Promise<string | null>;
 }
 
 /** Carries a short code only: never the provider's message, never a key or an email. */

@@ -117,3 +117,14 @@ export async function findUserByEmail(
     [email],
   );
 }
+
+/** Her language (`withUser`: her own row). */
+export async function getUserLanguage(db: Db, userId: string): Promise<string | null> {
+  const row = await one<{ language_code: string | null }>(db, `select language_code from web.users where id = $1`, [userId]);
+  return row?.language_code ?? null;
+}
+
+/** Changes her language (`withUser`: RLS lets her update her own row only). */
+export async function setUserLanguage(db: Db, userId: string, lang: string): Promise<boolean> {
+  return (await run(db, `update web.users set language_code = $2 where id = $1`, [userId, lang])) === 1;
+}
