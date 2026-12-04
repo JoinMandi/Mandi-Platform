@@ -5,7 +5,10 @@ import { isPaystackCheckoutUrl, normalisePayerEmail, paystackPocOn } from "@/lib
 import { beginCheckout, retryCheckout, type CheckoutOutcome } from "@/server/payments";
 import { currentVisitor } from "@/server/visitor";
 
-export type PaymentFormState = { error?: "off" | "visitor" | "email" | "failed" };
+export type PaymentFormState = { error?: "off" | "visitor" | "email" | "emailRejected" | "failed" };
+
+/** Paystack answers http_400 on initialise when it will not take her email. */
+const EMAIL_REJECTED = "http_400";
 
 /**
  * After a successful start, she leaves for the provider's hosted checkout
@@ -31,7 +34,10 @@ export async function startPayment(_prev: PaymentFormState, form: FormData): Pro
   if (!email) return { error: "email" };
   const visitor = await currentVisitor();
   if (!visitor) return { error: "visitor" };
-  return finish(await beginCheckout(visitor, email));
+  const outcome = await beginCheckout(visitor, email);
+  // Only here, where she can fix the address. beginCheckout logs the code only.
+  if (outcome.kind === "error" && outcome.code === EMAIL_REJECTED) return { error: "emailRejected" };
+  return finish(outcome);
 }
 
 /**

@@ -602,6 +602,7 @@
     "pdfLanguage": "PDF-taal",
     "download": "Laai dit ook hier af",
     "downloadCta": "Laai jou PDF af",
+    "downloadError": "Ons kon nie nou jou PDF maak nie. Probeer asseblief oor 'n oomblik weer.",
     "print": "Druk / stoor as PDF",
     "summaryTitle": "My doktersopsomming",
     "summaryNote": "Self gerapporteer met Mandi se 56-vraag-innamings. Nie 'n diagnose nie.",
@@ -1106,6 +1107,41 @@
     "home": "Neem my terug tuis"
   },
   "admin": {
+    "dataRequests": {
+      "title": "Data-versoeke",
+      "intro": "POPIA-versoeke van lede. Ons antwoord binne 30 dae. Antwoord uit die span se inkassie en merk dit dan as beantwoord.",
+      "open": "Oop",
+      "closedTitle": "Beantwoord",
+      "noneOpen": "Geen oop versoeke nie.",
+      "noneClosed": "Nog niks beantwoord nie.",
+      "received": "Ontvang",
+      "kindTitle": "Versoek",
+      "answerBy": "Antwoord teen",
+      "email": "Haar e-pos",
+      "closed": "Beantwoord op",
+      "noAccount": "Rekening geskrap",
+      "markAnswered": "Merk as beantwoord",
+      "saving": "Stoor tans…",
+      "error": "Kon dit nie as beantwoord merk nie. Probeer asseblief weer.",
+      "kind": {
+        "copy": "'n Afskrif van haar data",
+        "correct": "Korrigeer iets",
+        "delete": "Skrap haar data",
+        "object": "Maak beswaar teen 'n gebruik"
+      }
+    },
+    "doctorApplications": {
+      "title": "Dokter-aansoeke",
+      "intro": "Van die dokter-aansoekvorm, nuutste eerste. Net om te lees.",
+      "loading": "Laai tans…",
+      "error": "Kon nie die aansoeke laai nie. Jy het 'n admin-rekening met MFA nodig.",
+      "empty": "Nog geen aansoeke nie.",
+      "date": "Datum",
+      "name": "Naam",
+      "hpcsa": "HPCSA-nommer",
+      "training": "Menopouse-opleiding",
+      "languages": "Tale"
+    },
     "checks": {
       "title": "Kontroles",
       "intro": "Die nuutste loodsprojek-rye, net om te lees. Id's wys hul eerste 8 karakters. Geen antwoorde, tellings of e-posse nie.",
@@ -1199,6 +1235,7 @@
     "error": {
       "off": "Betaling is nog nie aangeskakel nie. Jy sal nie gehef word nie.",
       "email": "Kyk asseblief weer na jou e-posadres.",
+      "emailRejected": "Kyk asseblief jou e-posadres en probeer weer.",
       "visitor": "Ons kon nie jou plek in die loodsprojek vind nie. Begin asseblief weer van voor af.",
       "failed": "Ons kon nie nou Paystack bereik nie. Probeer asseblief oor 'n oomblik weer."
     },

@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { hardestAreas } from "./results";
 import { calculateScore } from "./scoring";
 import { SCORED_QUESTION_IDS, MAX_RAW_SCORE } from "./questions";
 
@@ -58,9 +59,19 @@ describe("calculateScore", () => {
     expect(r.roadmapOrder[0]).toBe("book-first");
   });
 
-  it("returns at most three top domains", () => {
-    const r = calculateScore(answersAll(3));
-    expect(r.topDomains.length).toBeLessThanOrEqual(3);
-    expect(r.topDomains).toContain("body");
+  it("returns at most three top domains, the same three as her results", () => {
+    const all3 = answersAll(3);
+    const r = calculateScore(all3);
+    expect(r.topDomains).toHaveLength(3);
+    expect(r.topDomains).toEqual(hardestAreas(all3).map((d) => d.domain));
+  });
+
+  it("ranks top domains by percentage, as her results show, not by raw sums", () => {
+    // Other (3 questions) at 100%, body (9 questions) at 67%, mind at 25%.
+    // By raw sums body (18) would come before other (9).
+    const answers: Record<number, unknown> = { 41: 3, 42: 3, 43: 3, 6: 3 };
+    for (const id of [26, 27, 28, 29, 30, 31, 32, 33, 34]) answers[id] = 2;
+    expect(calculateScore(answers).topDomains).toEqual(["other", "body", "mind-cognition"]);
+    expect(calculateScore(answers).topDomains).toEqual(hardestAreas(answers).map((d) => d.domain));
   });
 });

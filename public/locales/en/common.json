@@ -602,6 +602,7 @@
     "pdfLanguage": "PDF language",
     "download": "Download it here too",
     "downloadCta": "Download your PDF",
+    "downloadError": "We couldn't make your PDF just now. Please try again in a moment.",
     "print": "Print / save as PDF",
     "summaryTitle": "My doctor summary",
     "summaryNote": "Self-reported with Mandi's 56-question check-in. Not a diagnosis.",
@@ -1122,6 +1123,41 @@
     "home": "Take me home"
   },
   "admin": {
+    "dataRequests": {
+      "title": "Data requests",
+      "intro": "POPIA requests from members. We answer within 30 days. Reply from the team inbox, then mark it answered.",
+      "open": "Open",
+      "closedTitle": "Answered",
+      "noneOpen": "No open requests.",
+      "noneClosed": "None answered yet.",
+      "received": "Received",
+      "kindTitle": "Request",
+      "answerBy": "Answer by",
+      "email": "Her email",
+      "closed": "Answered on",
+      "noAccount": "Account deleted",
+      "markAnswered": "Mark answered",
+      "saving": "Saving…",
+      "error": "Couldn't mark it answered. Please try again.",
+      "kind": {
+        "copy": "A copy of her data",
+        "correct": "Correct something",
+        "delete": "Delete her data",
+        "object": "Objects to a use"
+      }
+    },
+    "doctorApplications": {
+      "title": "Doctor applications",
+      "intro": "From the doctor application form, newest first. Read-only.",
+      "loading": "Loading…",
+      "error": "Couldn't load the applications. You need an admin account with MFA.",
+      "empty": "No applications yet.",
+      "date": "Date",
+      "name": "Name",
+      "hpcsa": "HPCSA number",
+      "training": "Menopause training",
+      "languages": "Languages"
+    },
     "checks": {
       "title": "Checks",
       "intro": "The latest pilot rows, read-only. Ids show their first 8 characters. No answers, scores or emails.",
@@ -1219,6 +1255,7 @@
     "error": {
       "off": "Payment is not switched on yet. You will not be charged.",
       "email": "Please check your email address.",
+      "emailRejected": "Please check your email address and try again.",
       "visitor": "We couldn't find your place in the pilot. Please start again from the beginning.",
       "failed": "We couldn't reach Paystack just now. Please try again in a moment."
     },

@@ -2,24 +2,16 @@
 
 import { randomUUID } from "node:crypto";
 import { consentLanguage } from "@/lib/domain/consent";
-import { translator } from "@/lib/domain/locale-text";
 import { normalisePayerEmail } from "@/lib/domain/payment";
 import { RESULTS_EMAILS_PER_DAY, sanitiseAnswers } from "@/lib/domain/results";
-import { buildResultsPdfModel, resultsPdfDate, resultsPdfFilename } from "@/lib/domain/results-pdf";
 import type { ResultsEmailResult } from "@/lib/types/models";
 import { getSessionUser } from "@/server/auth";
 import { writeConsent } from "@/server/consents";
 import { countVisitorConsentsSince } from "@/server/data/consents";
 import { withService, withUser } from "@/server/db/withUser";
 import { dispatchEmails, emailContext, queueEmail } from "@/server/email";
-import { renderResultsPdf } from "@/server/pdf/results-pdf";
+import { herResultsPdf } from "@/server/pdf/her-results";
 import { currentVisitor } from "@/server/visitor";
-import en from "../../../public/locales/en/common.json";
-import zu from "../../../public/locales/zu/common.json";
-import xh from "../../../public/locales/xh/common.json";
-import af from "../../../public/locales/af/common.json";
-
-const LOCALES = { en, zu, xh, af } as const;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -55,8 +47,7 @@ export async function emailMyResults(input: {
     const recent = await withService((db) => countVisitorConsentsSince(db, visitor.visitor_id, "C6", since));
     if (recent >= RESULTS_EMAILS_PER_DAY) return { ok: false, error: "limit" };
 
-    const t = translator(LOCALES[lang], LOCALES.en);
-    const pdf = await renderResultsPdf(buildResultsPdfModel(answers, t, { lang, date: resultsPdfDate(lang, new Date()) }));
+    const pdf = await herResultsPdf(answers, lang);
 
     const user = await getSessionUser();
     const key = `results:${randomUUID()}`;
@@ -73,7 +64,7 @@ export async function emailMyResults(input: {
         lang,
         to,
         params: { joinUrl: `${emailContext().origin}/join/language` },
-        attachments: [{ filename: resultsPdfFilename(lang), content_type: "application/pdf", content: pdf }],
+        attachments: [{ filename: pdf.filename, content_type: "application/pdf", content: pdf.content }],
       });
     });
 

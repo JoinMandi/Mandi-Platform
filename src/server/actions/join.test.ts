@@ -151,6 +151,14 @@ function expectNothingSheTypedLogged() {
 }
 
 describe("createAccount (TP21, C2)", () => {
+  it("stores top_domains in the percentage order her results show", async () => {
+    const answers: Record<number, number> = { 41: 3, 42: 3, 43: 3, 6: 3 };
+    for (const id of [26, 27, 28, 29, 30, 31, 32, 33, 34]) answers[id] = 2;
+    await run(createAccount({}, accountForm({ runs: JSON.stringify([{ answers }]) })));
+    const stored = sqlOf(/insert into care\.questionnaire_responses/)[0].values[10];
+    expect(stored).toEqual(["other", "body", "mind-cognition"]);
+  });
+
   it("creates her account, keeps everything in it, then sets up her app", async () => {
     const result = await run(createAccount({}, accountForm()));
     expect(result).toEqual({ redirect: "/signin/set-up-app" });

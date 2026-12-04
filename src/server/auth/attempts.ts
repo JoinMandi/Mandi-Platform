@@ -10,14 +10,16 @@ import {
 } from "@/lib/domain/attempt-limit";
 
 /**
- * Sign-in attempt counts, per email and per IP, in this process's memory.
- * Staging runs one app container, so one process sees every attempt. A
- * restart clears the counts; Cognito's own lockout still applies behind this.
+ * Attempt counts, per email and per IP, in this process's memory. Staging
+ * runs one app container, so one process sees every attempt. A restart clears
+ * the counts; Cognito's own lockout still applies behind this.
  *
- * Emails are kept only as a SHA-256 hash, so the map holds no addresses.
+ * Sign-in and password reset each have their own counts (same numbers), so
+ * reset requests never lock her out of signing in, and failed sign-ins never
+ * stop her asking for a reset link.
+ *
+ * Emails are kept only as a SHA-256 hash, so the maps hold no addresses.
  */
-const byEmail = new Map<string, AttemptRecord>();
-const byIp = new Map<string, AttemptRecord>();
 
 /** Upper bound on keys per map, so a flood of new IPs can't grow memory. */
 const MAX_KEYS = 50_000;
@@ -49,29 +51,48 @@ function bump(
   map.set(key, recordAttempt(map.get(key), policy, now));
 }
 
-/** True when either the email or the IP has used up its attempts. */
-export function attemptsBlocked(
-  input: { email: string; ip: string },
-  now = Date.now(),
-): boolean {
-  return (
-    isBlocked(byEmail.get(emailKey(input.email)), EMAIL_POLICY, now) ||
-    isBlocked(byIp.get(input.ip), IP_POLICY, now)
-  );
+export interface AttemptLimit {
+  /** True when either the email or the IP has used up its attempts. */
+  blocked(input: { email: string; ip: string }, now?: number): boolean;
+  /** Every attempt counts against the IP. */
+  noteAttempt(ip: string, now?: number): void;
+  /** Only failures count against the email, so a person who signs in is not locked out. */
+  noteFailure(email: string, now?: number): void;
+  /** Tests only. */
+  clear(): void;
 }
 
-/** Every attempt counts against the IP. */
-export function noteAttempt(ip: string, now = Date.now()) {
-  bump(byIp, ip, IP_POLICY, now);
+function createAttemptLimit(emailPolicy: AttemptPolicy, ipPolicy: AttemptPolicy): AttemptLimit {
+  const byEmail = new Map<string, AttemptRecord>();
+  const byIp = new Map<string, AttemptRecord>();
+  return {
+    blocked(input, now = Date.now()) {
+      return (
+        isBlocked(byEmail.get(emailKey(input.email)), emailPolicy, now) ||
+        isBlocked(byIp.get(input.ip), ipPolicy, now)
+      );
+    },
+    noteAttempt(ip, now = Date.now()) {
+      bump(byIp, ip, ipPolicy, now);
+    },
+    noteFailure(email, now = Date.now()) {
+      bump(byEmail, emailKey(email), emailPolicy, now);
+    },
+    clear() {
+      byEmail.clear();
+      byIp.clear();
+    },
+  };
 }
 
-/** Only failures count against the email, so a person who signs in is not locked out. */
-export function noteFailure(email: string, now = Date.now()) {
-  bump(byEmail, emailKey(email), EMAIL_POLICY, now);
-}
+/** Signing in (password and challenge steps) and creating an account. */
+export const signinLimit = createAttemptLimit(EMAIL_POLICY, IP_POLICY);
+
+/** Asking for a reset link and setting the new password with it. */
+export const passwordResetLimit = createAttemptLimit(EMAIL_POLICY, IP_POLICY);
 
 /** Tests only. */
 export function resetAttempts() {
-  byEmail.clear();
-  byIp.clear();
+  signinLimit.clear();
+  passwordResetLimit.clear();
 }

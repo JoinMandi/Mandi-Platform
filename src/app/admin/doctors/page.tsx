@@ -5,11 +5,13 @@ import Image from "next/image";
 import SlideOver from "@/components/admin/SlideOver";
 import { FormGrid, Field, TagPicker, inputClass } from "@/components/admin/FormPrimitives";
 import Button from "@/components/ui/Button";
+import DoctorApplications from "@/components/admin/DoctorApplications";
 import {
   fetchDoctors,
   saveDoctor,
   removeDoctor,
   uploadDoctorPhotoAction,
+  fetchDoctorApplications,
 } from "@/server/actions/doctors";
 import type { DoctorRow as Doctor } from "@/lib/types/database";
 
@@ -155,6 +157,8 @@ export default function AdminDoctorsPage() {
           ))}
         </div>
       )}
+
+      <DoctorApplications load={fetchDoctorApplications} />
 
       <SlideOver
         open={open}

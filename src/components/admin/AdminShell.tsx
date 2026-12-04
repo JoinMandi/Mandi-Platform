@@ -4,15 +4,23 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { fetchAdminContext } from "@/server/actions/admin";
 
 type NavItem = {
   href: string;
   label: string;
+  /** A locale key, used instead of `label` when set (newer items). */
+  labelKey?: string;
   /** Phase 13: superadmin-only nav items (audit log) are hidden from
    *  regular admins. */
   requiresSuperadmin?: boolean;
 };
+
+function NavLabel({ item }: { item: NavItem }) {
+  const { t } = useTranslation("common");
+  return <span>{item.labelKey ? t(item.labelKey) : item.label}</span>;
+}
 
 const NAV: NavItem[] = [
   { href: "/admin",          label: "Dashboard" },
@@ -20,6 +28,7 @@ const NAV: NavItem[] = [
   { href: "/admin/matching", label: "Matching" },
   { href: "/admin/safety",   label: "Safety" },
   { href: "/admin/checkins", label: "Check-ins" },
+  { href: "/admin/data-requests", label: "", labelKey: "admin.dataRequests.title" },
   { href: "/admin/funnel",   label: "Funnel" },
   { href: "/admin/alerts",   label: "Alerts" },
   { href: "/admin/checks",   label: "Checks" },
@@ -233,7 +242,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                     ? "bg-brown-deep/60 text-golden border-l-2 border-golden"
                     : "text-cream/75 hover:text-cream hover:bg-brown-deep/40"}`}
               >
-                <span>{item.label}</span>
+                <NavLabel item={item} />
               </Link>
             );
           })}
@@ -319,7 +328,7 @@ function MobileNav({
                 className={`flex items-center justify-between px-3 py-2 rounded-lg text-sm
                   ${active ? "bg-brown/60 text-golden" : "text-cream/80"}`}
               >
-                <span>{item.label}</span>
+                <NavLabel item={item} />
               </Link>
             );
           })}
@@ -390,7 +399,7 @@ function LoadingShell({ pathname }: { pathname: string }) {
                     ? "bg-brown-deep/60 text-golden/70 border-l-2 border-golden/60"
                     : "text-cream/40"}`}
               >
-                <span>{item.label}</span>
+                <NavLabel item={item} />
               </div>
             );
           })}

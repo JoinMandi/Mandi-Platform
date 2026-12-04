@@ -395,6 +395,38 @@ describe("without an MFA challenge", () => {
   });
 });
 
+describe("sign-in and password reset have separate limits", () => {
+  const askReset = (email = "busi@joinmandi.com") => run(requestPasswordReset({}, form({ email })));
+
+  it("six reset requests for her email don't block her signing in", async () => {
+    h.findUserByEmail.mockResolvedValue(null);
+    const results = [];
+    for (let i = 0; i < 6; i++) results.push(await askReset());
+    expect(results.at(-1)).toEqual({ state: { error: "tooMany" } });
+    h.startPasswordSignIn.mockRejectedValue(cognitoError("NotAuthorizedException"));
+    expect(await password()).toEqual({ state: { error: "invalid" } });
+    expect(h.startPasswordSignIn).toHaveBeenCalledTimes(1);
+  });
+
+  it("six wrong passwords don't stop her asking for a reset link", async () => {
+    h.startPasswordSignIn.mockRejectedValue(cognitoError("NotAuthorizedException"));
+    for (let i = 0; i < 5; i++) await password();
+    expect(await password()).toEqual({ state: { error: "tooMany" } });
+    h.findUserByEmail.mockResolvedValue(null);
+    expect(await askReset()).toEqual({ state: { sent: true } });
+  });
+
+  it("keeps today's numbers for each: 20 per IP, then 5 per email", async () => {
+    h.findUserByEmail.mockResolvedValue(null);
+    h.startPasswordSignIn.mockRejectedValue(cognitoError("NotAuthorizedException"));
+    for (let i = 0; i < 20; i++) await password(`person${i}@example.com`);
+    expect(await password("fresh@example.com")).toEqual({ state: { error: "tooMany" } });
+    // The same IP can still ask for reset links, up to its own 20.
+    for (let i = 0; i < 20; i++) expect(await askReset(`person${i}@example.com`)).toEqual({ state: { sent: true } });
+    expect(await askReset("fresh@example.com")).toEqual({ state: { error: "tooMany" } });
+  });
+});
+
 describe("forgot password (Stage 5): Mandi's own reset link", () => {
   const SUB = "0f1e2d3c-4b5a-4968-8776-655443322110";
   const reset = (fields: Record<string, string>) => run(resetPassword({}, form(fields)));

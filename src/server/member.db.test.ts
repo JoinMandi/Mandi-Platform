@@ -12,9 +12,15 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 const ownerUrl = process.env.TEST_DATABASE_URL;
 const appUrl = process.env.TEST_APP_DATABASE_URL ?? "postgres://mandi_app:localdev@localhost:5433/mandi_test";
 
-const h = vi.hoisted(() => ({ user: null as null | { id: string; email: string; role: "member"; mfa: boolean } }));
+const h = vi.hoisted(() => ({ user: null as null | { id: string; email: string; role: "member" | "admin"; mfa: boolean } }));
 
-vi.mock("@/server/auth", () => ({ getSessionUser: async () => h.user }));
+vi.mock("@/server/auth", () => ({
+  getSessionUser: async () => h.user,
+  requireAdmin: async () => {
+    if (h.user?.role !== "admin") throw new Error("Admin access required");
+    return h.user;
+  },
+}));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`redirect:${to}`);
@@ -31,6 +37,7 @@ import {
   setMemberLanguage,
   withdrawConsent,
 } from "@/server/actions/member";
+import { fetchDataRequests, markDataRequestAnswered } from "@/server/actions/data-requests";
 import { queueDataRequestAlerts } from "@/server/data-requests";
 import { listMatchQueue } from "@/server/data/matching";
 import { subscriptionForVisitor } from "@/server/data/member-subscriptions";
@@ -262,6 +269,40 @@ describe.skipIf(!ownerUrl)("Stage 8a against the database", () => {
     expect(outbox.rows).toEqual([
       { template: "data-request-alert", to_address: "officer@example.test", params: { answerBy: addDays(sastDay(new Date()), 5) } },
     ]);
+  });
+
+  it("F.7: /admin/data-requests shows her request with her email; Mark answered closes it and stops the 25-day alert", async () => {
+    signIn(UB);
+    expect((await sendDataRequest({ kind: "copy", details: null })).ok).toBe(true);
+    const { rows } = await owner!.query(`select id from care.data_requests where user_id = $1`, [UB]);
+    const requestId = rows[0].id as string;
+    const today = sastDay(new Date());
+
+    // A member can't list or close requests.
+    await expect(fetchDataRequests()).rejects.toThrow(/Admin/);
+    await expect(markDataRequestAnswered(requestId)).rejects.toThrow(/Admin/);
+
+    h.user = { id: ADMIN, email: "admin-8a@example.test", role: "admin", mfa: true };
+    const listed = (await fetchDataRequests()).find((r) => r.id === requestId);
+    expect(listed).toEqual({
+      id: requestId,
+      kind: "copy",
+      receivedOn: today,
+      answerBy: addDays(today, 30),
+      email: (await owner!.query(`select email from web.users where id = $1`, [UB])).rows[0].email,
+      closedAt: null,
+    });
+
+    expect(await markDataRequestAnswered("not-an-id")).toEqual({ ok: false, error: "invalid" });
+    expect(await markDataRequestAnswered(requestId)).toEqual({ ok: true });
+    expect(await markDataRequestAnswered(requestId)).toEqual({ ok: false, error: "notOpen" });
+    expect((await fetchDataRequests()).find((r) => r.id === requestId)?.closedAt).toBeTruthy();
+
+    // 25 days on, a closed request is not alerted.
+    await owner!.query(`update care.data_requests set received_on = $2::date where id = $1`, [requestId, addDays(today, -26)]);
+    await queueDataRequestAlerts({ to: "officer@example.test" });
+    const alert = await owner!.query(`select 1 from web.email_outbox where idempotency_key = $1`, [`data-request-25:${requestId}`]);
+    expect(alert.rowCount).toBe(0);
   });
 
   it("8a.6: keeps her subscription code from the signed webhook, and the app role can't read it", async () => {

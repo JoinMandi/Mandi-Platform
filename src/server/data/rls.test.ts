@@ -12,8 +12,17 @@ import {
 import { enqueueEmail } from "./email-outbox";
 import { attachmentsFor, insertEmailAttachment } from "./email-attachments";
 import { finishJobRun, startJobRun } from "./job-runs";
-import { claimVisitorRuns, listRunItems, upsertRunItem } from "./questionnaire-runs";
+import {
+  claimVisitorRuns,
+  findRunByToken,
+  insertRun,
+  listRunItems,
+  resumeTokenHash,
+  submitRunByToken,
+  upsertRunItem,
+} from "./questionnaire-runs";
 import { findMemberContact, saveMemberPhone } from "./member-contact";
+import { listDoctorApplications } from "./exhibition-signups";
 import { markResetLinkUsed } from "./password-resets";
 import { deleteUserRow, findUserByEmail } from "./users";
 import { findVisitorByUser, linkVisitorToUser, setPaidReason } from "./visitors";
@@ -248,6 +257,40 @@ describe.skipIf(!ownerUrl)("database authorisation", () => {
     });
   });
 
+  it("lists doctor applications newest first for an admin, and none for a member", async () => {
+    const apps = [
+      { name: "Dr Older Sample", at: "2026-12-01T08:00:00Z", languages: ["English"] },
+      { name: "Dr Newer Sample", at: "2026-12-03T08:00:00Z", languages: ["isiZulu", "English"] },
+    ];
+    for (const a of apps) {
+      await owner!.query(
+        `insert into web.exhibition_signups (email, answers, consent, marketing_opt_in, source, created_at)
+         values ($1, $2, true, false, 'doctor-application', $3)`,
+        [
+          `${a.name.split(" ")[1].toLowerCase()}@example.test`,
+          { kind: "doctor-application", name: a.name, hpcsa: "MP 0123456", training: "BMS course", languages: a.languages },
+          a.at,
+        ],
+      );
+    }
+    await owner!.query(
+      `insert into web.exhibition_signups (email, consent, marketing_opt_in, source) values ('fest@example.test', true, false, 'exhibition')`,
+    );
+    try {
+      await as(ADMIN, "admin", async (c) => {
+        const rows = await listDoctorApplications(c);
+        expect(rows.map((r) => r.name)).toEqual(["Dr Newer Sample", "Dr Older Sample"]);
+        expect(rows[0]).toMatchObject({ hpcsa: "MP 0123456", training: "BMS course", languages: ["isiZulu", "English"] });
+        expect(rows[0]).not.toHaveProperty("email");
+      });
+      await as(A, "member", async (c) => {
+        expect(await listDoctorApplications(c)).toEqual([]);
+      });
+    } finally {
+      await owner!.query("delete from web.exhibition_signups where email like '%@example.test'");
+    }
+  });
+
   it("a superadmin reads the audit ledger", async () => {
     await as(SUPER, "superadmin", async (c) => {
       expect(await count(c, "select count(*)::int as n from care.audit_events")).toBe(1);
@@ -415,6 +458,32 @@ describe.skipIf(!ownerUrl)("database authorisation", () => {
         [RUN_A, key],
       );
       expect(raw.rows[0].t).toBe(Array.isArray(answer) ? "array" : "string");
+    } finally {
+      await c.query("rollback").catch(() => {});
+      await c.end();
+    }
+  });
+
+  it("keeps only the SHA-256 of a resume token, and finds the run by it (DB-0018)", async () => {
+    const c = client(serviceUrl);
+    await c.connect();
+    const token = "launch-fix-resume-token-0123456789abcdef";
+    try {
+      await c.query("begin");
+      await c.query("select set_config('app.user_role', 'service', true)");
+      const id = await insertRun(c, { token, user_id: null, version_id: VERSION, visitor_id: null, source: null });
+      expect((await findRunByToken(c, token))?.id).toBe(id);
+      expect(await findRunByToken(c, `${token}x`)).toBeNull();
+
+      const row = await c.query<Record<string, unknown>>("select * from web.questionnaire_runs where id = $1", [id]);
+      expect(row.rows[0]).not.toHaveProperty("idempotency_key");
+      expect(Buffer.from(row.rows[0].resume_token_hash as Buffer).equals(resumeTokenHash(token))).toBe(true);
+      // Nowhere in the row as text.
+      const plain = await c.query("select 1 from web.questionnaire_runs r where r::text like $1", [`%${token}%`]);
+      expect(plain.rowCount).toBe(0);
+
+      expect(await submitRunByToken(c, token)).toBe(1);
+      expect((await findRunByToken(c, token))?.status).toBe("submitted");
     } finally {
       await c.query("rollback").catch(() => {});
       await c.end();

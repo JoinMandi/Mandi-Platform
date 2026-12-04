@@ -11,6 +11,7 @@
  * roadmap), so the PDF is in the language she picked.
  */
 import { answerText, extremelyAnswers } from "./answers";
+import type { AttemptPolicy } from "./attempt-limit";
 import type { Translate } from "./locale-text";
 import { questions, type Question } from "./questions";
 import { buildQuilt, QUILT_COLS } from "./quilt";
@@ -207,3 +208,9 @@ export function resultsPdfDate(lang: string, now: Date): string {
 export function resultsPdfFilename(lang: string): string {
   return lang === "af" ? "My-Mandi-uitslae.pdf" : "My-Mandi-results.pdf";
 }
+
+/** "Download it here too", per IP address: 20 PDFs per 15 minutes. */
+export const RESULTS_PDF_DOWNLOAD_POLICY: AttemptPolicy = { max: 20, windowMs: 15 * 60_000 };
+
+/** Her answers and language are well under 4 KB; anything over this is refused. */
+export const RESULTS_PDF_MAX_BYTES = 16 * 1024;

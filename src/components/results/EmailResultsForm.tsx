@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import Quilt from "@/components/ui/Quilt";
@@ -67,6 +66,8 @@ export default function EmailResultsForm({
   const [tickHear, setTickHear] = useState(false);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<ResultsEmailResult | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadFailed, setDownloadFailed] = useState(false);
   const field = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -91,6 +92,33 @@ export default function EmailResultsForm({
       setResult({ ok: false, error: "failed" });
     } finally {
       setPending(false);
+    }
+  };
+
+  /** "Download it here too": the same PDF as the email, from /api/results/pdf. */
+  const download = async () => {
+    setDownloading(true);
+    setDownloadFailed(false);
+    try {
+      const res = await fetch("/api/results/pdf", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ answers, lang: pdfLang }),
+      });
+      if (!res.ok) throw new Error("not ok");
+      const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "My-Mandi-results.pdf";
+      const url = URL.createObjectURL(await res.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      setDownloadFailed(true);
+    } finally {
+      setDownloading(false);
     }
   };
 
@@ -164,10 +192,20 @@ export default function EmailResultsForm({
             <button type="submit" disabled={pending || !tickResearch || !tickHear} className={`${MAIN_BUTTON} w-full lg:w-auto`}>
               {pending ? t("roadmap.emailForm.sending") : t("roadmap.emailCta")}
             </button>
-            <Link href={`/summary?lang=${pdfLang}`} className="text-sm font-bold text-terra-dark underline underline-offset-2">
+            <button
+              type="button"
+              onClick={() => void download()}
+              disabled={downloading}
+              className="text-sm font-bold text-terra-dark underline underline-offset-2 disabled:opacity-60"
+            >
               {t("roadmap.download")}
-            </Link>
+            </button>
           </div>
+          {downloadFailed && (
+            <p role="alert" className="text-center text-sm font-semibold text-terra-dark lg:text-left">
+              {t("roadmap.downloadError")}
+            </p>
+          )}
         </form>
       </div>
     </div>

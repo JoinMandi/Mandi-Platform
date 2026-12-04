@@ -11,7 +11,7 @@ import {
   passwordProblems,
   safeNext,
 } from "@/lib/domain/signin";
-import { attemptsBlocked, noteAttempt, noteFailure } from "@/server/auth/attempts";
+import { passwordResetLimit, signinLimit } from "@/server/auth/attempts";
 import {
   answerNewPassword,
   answerTotp,
@@ -82,11 +82,11 @@ export async function signInWithPassword(
   const next = safeNext(form.get("next"));
   const ip = ipAddress();
 
-  if (attemptsBlocked({ email, ip })) return { error: "tooMany" };
-  noteAttempt(ip);
+  if (signinLimit.blocked({ email, ip })) return { error: "tooMany" };
+  signinLimit.noteAttempt(ip);
 
   if (!looksLikeEmail(email) || typeof password !== "string" || password.length === 0) {
-    noteFailure(email);
+    signinLimit.noteFailure(email);
     return { error: "invalid" };
   }
 
@@ -99,7 +99,7 @@ export async function signInWithPassword(
     logFailure("password", error);
     const name = cognitoErrorName(error);
     if (WRONG_CREDENTIALS.has(name)) {
-      noteFailure(email);
+      signinLimit.noteFailure(email);
       return { error: "invalid" };
     }
     return { error: THROTTLED.has(name) ? "tooMany" : "unavailable" };
@@ -116,8 +116,8 @@ async function pendingFor(
   const pending = await readPendingSignin();
   if (!pending || pending.step !== step) return { error: "expired" };
   const ip = ipAddress();
-  if (attemptsBlocked({ email: pending.email, ip })) return { error: "tooMany" };
-  noteAttempt(ip);
+  if (signinLimit.blocked({ email: pending.email, ip })) return { error: "tooMany" };
+  signinLimit.noteAttempt(ip);
   return { pending };
 }
 
@@ -132,7 +132,7 @@ async function challengeFailed(
   const name = cognitoErrorName(error);
   if (wrong.has(name)) {
     // A wrong code counts against her email; a password the policy refuses does not.
-    if (wrongResult === "code") noteFailure(pending.email);
+    if (wrongResult === "code") signinLimit.noteFailure(pending.email);
     return { error: wrongResult };
   }
   if (SESSION_OVER.has(name)) {
@@ -235,11 +235,11 @@ export async function requestPasswordReset(
   if (!enabled()) return { error: "unavailable" };
   const email = normaliseEmail(form.get("email"));
   const ip = ipAddress();
-  if (attemptsBlocked({ email, ip })) return { error: "tooMany" };
-  noteAttempt(ip);
+  if (passwordResetLimit.blocked({ email, ip })) return { error: "tooMany" };
+  passwordResetLimit.noteAttempt(ip);
   if (!looksLikeEmail(email)) return { error: "email" };
   // Each request counts against the address, so nobody can flood her inbox.
-  noteFailure(email);
+  passwordResetLimit.noteFailure(email);
 
   try {
     const key = await withService(async (db) => {
@@ -278,8 +278,8 @@ export async function resetPassword(
   const link = readPasswordResetToken(form.get("token"));
   if (!link) return { error: "link" };
   const ip = ipAddress();
-  if (attemptsBlocked({ email: link.sub, ip })) return { error: "tooMany" };
-  noteAttempt(ip);
+  if (passwordResetLimit.blocked({ email: link.sub, ip })) return { error: "tooMany" };
+  passwordResetLimit.noteAttempt(ip);
 
   const password = form.get("password");
   const confirm = form.get("confirm");

@@ -1,7 +1,8 @@
 /** Data access — exhibition_signups (festival + roadmap contact capture). */
 import type { Db } from "@/server/db/pool";
-import { run } from "@/server/db/sql";
+import { all, run } from "@/server/db/sql";
 import type { AgeBand, ScoreBand } from "@/lib/types/database";
+import type { DoctorApplicationListItem } from "@/lib/types/models";
 
 export type SignupSource =
   | "exhibition"
@@ -61,4 +62,26 @@ export async function deleteExhibitionSignupsByEmail(
   await run(db, `delete from web.exhibition_signups where lower(email) = lower($1)`, [
     email,
   ]);
+}
+
+/**
+ * Doctor-panel applications for /admin/doctors, newest first. Read-only; the
+ * table's SELECT policy is admin-only, so call this under an admin identity.
+ * Only what the list shows: no email or phone.
+ */
+export function listDoctorApplications(db: Db): Promise<DoctorApplicationListItem[]> {
+  return all<DoctorApplicationListItem>(
+    db,
+    `select id,
+            created_at,
+            coalesce(answers->>'name', '') as name,
+            coalesce(answers->>'hpcsa', '') as hpcsa,
+            coalesce(answers->>'training', '') as training,
+            case when jsonb_typeof(answers->'languages') = 'array'
+                 then array(select jsonb_array_elements_text(answers->'languages'))
+                 else '{}'::text[] end as languages
+       from web.exhibition_signups
+      where source = 'doctor-application'
+      order by created_at desc, id`,
+  );
 }

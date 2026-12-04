@@ -109,23 +109,6 @@ const DOMAIN_Q_IDS: Record<string, number[]> = {
   "quality-of-life": [44, 45, 46, 47, 48],
 };
 
-function resolveTopDomains(answers: Record<number, unknown>): string[] {
-  const totals: Array<[string, number]> = Object.entries(DOMAIN_Q_IDS).map(
-    ([domain, ids]) => {
-      const sum = ids.reduce((acc, id) => {
-        const v = answers[id];
-        return typeof v === "number" ? acc + v : acc;
-      }, 0);
-      return [domain, sum];
-    },
-  );
-  return totals
-    .sort((a, b) => b[1] - a[1])
-    .filter(([, v]) => v > 0)
-    .slice(0, 3)
-    .map(([d]) => d);
-}
-
 export function calculateScore(answers: Record<number, unknown>): ScoreResult {
   const selfHarmFlag =
     typeof answers[17] === "number" && (answers[17] as number) >= 2;
@@ -145,7 +128,8 @@ export function calculateScore(answers: Record<number, unknown>): ScoreResult {
   const persona = resolvePersona(answers);
   const colleenFlag = resolveColleenFlag(answers);
   const roadmapOrder = resolveRoadmapOrder(answers, scoreBand);
-  const topDomains = resolveTopDomains(answers);
+  // The percentage ranking she sees on her results and in the PDF.
+  const topDomains = hardestDomains(answers).map((d) => d.domain);
 
   return {
     menoScore,
@@ -185,4 +169,15 @@ export function domainScores(
       };
     })
     .sort((a, b) => b.percent - a.percent);
+}
+
+/**
+ * Her three hardest areas by percentage, highest first; areas she scored
+ * nothing in are left out. The one ranking used by her results, the PDF and
+ * the stored top_domains.
+ */
+export function hardestDomains(answers: Record<number, unknown>): DomainScore[] {
+  return domainScores(answers)
+    .filter((d) => d.total > 0)
+    .slice(0, 3);
 }

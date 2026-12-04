@@ -184,3 +184,10 @@ export function informationOfficerAddress(value: string | undefined): string | n
 
 /** Booking opens on 5 January (the board's line on the matched card). Stage 7 brings booking itself. */
 export const BOOKING_OPENS: DayKey = "2027-01-05";
+
+const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** A data request id as the admin list sends it back: a lower-case UUID. */
+export function isDataRequestId(value: unknown): value is string {
+  return typeof value === "string" && REQUEST_ID.test(value);
+}

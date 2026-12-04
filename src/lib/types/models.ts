@@ -138,3 +138,28 @@ export interface FunnelScreen {
   funnel: import("@/lib/domain/funnel").WeeklyFunnel;
   h1: import("@/lib/domain/funnel").H1Table;
 }
+
+/** One doctor-panel application on /admin/doctors (from web.exhibition_signups). */
+export interface DoctorApplicationListItem {
+  id: string;
+  created_at: string;
+  name: string;
+  hpcsa: string;
+  training: string;
+  languages: string[];
+}
+
+/** One POPIA request on /admin/data-requests. */
+export interface AdminDataRequest {
+  id: string;
+  kind: "copy" | "correct" | "delete" | "object";
+  /** SAST day it arrived (YYYY-MM-DD). */
+  receivedOn: string;
+  /** 30 days on: the last day to answer. */
+  answerBy: string;
+  /** Her account's email, to reply to; null once the account is gone. */
+  email: string | null;
+  closedAt: string | null;
+}
+
+export type CloseDataRequestResult = { ok: true } | { ok: false; error: "invalid" | "notOpen" | "failed" };
