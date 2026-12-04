@@ -23,20 +23,16 @@ function NavLabel({ item }: { item: NavItem }) {
 }
 
 const NAV: NavItem[] = [
-  { href: "/admin",          label: "Dashboard" },
-  { href: "/admin/doctors",  label: "Doctors" },
   { href: "/admin/matching", label: "Matching" },
-  { href: "/admin/safety",   label: "Safety" },
-  { href: "/admin/checkins", label: "Check-ins" },
-  { href: "/admin/data-requests", label: "", labelKey: "admin.dataRequests.title" },
   { href: "/admin/funnel",   label: "Funnel" },
   { href: "/admin/alerts",   label: "Alerts" },
-  { href: "/admin/checks",   label: "Checks" },
+  { href: "/admin/doctors",  label: "Doctors" },
+  { href: "/admin/data-requests", label: "", labelKey: "admin.dataRequests.title" },
   { href: "/admin/users",    label: "Users" },
   { href: "/admin/audit",    label: "Audit log", requiresSuperadmin: true },
-  // Phase 13: Security tab moved to the sidebar footer (MFA self-management
-  // is personal, not a workspace surface). AdminShell still auto-redirects
-  // to /admin/security when MFA enforcement requires enrollment.
+  // v4: /admin/checks and /admin/security are superadmin-only routes and are
+  // not in the menu. AdminShell still auto-redirects to /admin/security when
+  // MFA enforcement requires enrollment.
 ];
 
 type Status =
@@ -228,10 +224,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         </div>
         <nav className="flex-1 px-3 py-5 space-y-1">
           {visibleNav.map((item) => {
-            const active =
-              item.href === "/admin"
-                ? pathname === "/admin"
-                : pathname?.startsWith(item.href);
+            const active = pathname?.startsWith(item.href);
             return (
               <Link
                 key={item.href}
@@ -255,14 +248,6 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             </p>
           )}
           <div className="flex flex-col gap-1.5 pt-1">
-            <Link
-              href="/admin/security"
-              className={`text-cream/60 hover:text-cream transition-colors text-xs ${
-                pathname?.startsWith("/admin/security") ? "text-golden" : ""
-              }`}
-            >
-              Two-factor auth →
-            </Link>
             <button
               onClick={signOut}
               className="text-golden hover:text-cream transition-colors text-left"
@@ -319,7 +304,7 @@ function MobileNav({
       {open && (
         <div className="absolute top-full left-0 right-0 bg-brown-deep border-t border-cream/10 px-4 py-3 space-y-1">
           {visibleNav.map((item) => {
-            const active = pathname.startsWith(item.href) && (item.href !== "/admin" || pathname === "/admin");
+            const active = pathname.startsWith(item.href);
             return (
               <Link
                 key={item.href}
@@ -333,13 +318,6 @@ function MobileNav({
             );
           })}
           <div className="mt-2 pt-3 border-t border-cream/10 flex items-center justify-between text-xs">
-            <Link
-              href="/admin/security"
-              onClick={() => setOpen(false)}
-              className="text-cream/65 hover:text-cream"
-            >
-              Two-factor auth →
-            </Link>
             <button
               onClick={() => {
                 setOpen(false);
@@ -387,10 +365,7 @@ function LoadingShell({ pathname }: { pathname: string }) {
         </div>
         <nav className="flex-1 px-3 py-5 space-y-1" aria-busy="true">
           {visibleNav.map((item) => {
-            const active =
-              item.href === "/admin"
-                ? pathname === "/admin"
-                : pathname?.startsWith(item.href);
+            const active = pathname?.startsWith(item.href);
             return (
               <div
                 key={item.href}
