@@ -154,9 +154,34 @@ describe("Me: turn off", () => {
     h.appOn = true;
     h.user = member(true);
     expect(await run(turnOffSigninApp())).toEqual({ redirect: "/my-journey/me?security=off" });
-    expect(h.turnOffAppCode).toHaveBeenCalledWith("uuid-1");
+    expect(h.turnOffAppCode).toHaveBeenCalledWith("access.jwt");
     expect(h.appOn).toBe(false);
     expect(h.revalidatePath).toHaveBeenCalledWith("/my-journey/me");
+  });
+
+  it("asks her to sign in again when the session holds no access token", async () => {
+    h.appOn = true;
+    h.user = member(true);
+    h.sealed = { expiresAt: 1_900_000_000 };
+    expect(await run(turnOffSigninApp())).toEqual({ redirect: "/my-journey/me?security=signInAgain" });
+    expect(h.turnOffAppCode).not.toHaveBeenCalled();
+    expect(h.appOn).toBe(true);
+  });
+
+  it("asks her to sign in again when Cognito refuses her access token", async () => {
+    h.appOn = true;
+    h.user = member(true);
+    h.turnOffAppCode.mockRejectedValue(Object.assign(new Error("Access Token has expired"), { name: "NotAuthorizedException" }));
+    expect(await run(turnOffSigninApp())).toEqual({ redirect: "/my-journey/me?security=signInAgain" });
+    expect(h.appOn).toBe(true);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("access.jwt");
+  });
+
+  it("says so when Cognito fails for another reason", async () => {
+    h.appOn = true;
+    h.user = member(true);
+    h.turnOffAppCode.mockRejectedValue(Object.assign(new Error("x"), { name: "InternalErrorException" }));
+    expect(await run(turnOffSigninApp())).toEqual({ redirect: "/my-journey/me?security=error" });
   });
 
   it("refuses from a password-only session", async () => {

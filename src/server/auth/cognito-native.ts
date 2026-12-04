@@ -3,7 +3,6 @@ import {
   AdminCreateUserCommand,
   AdminDeleteUserCommand,
   AdminGetUserCommand,
-  AdminSetUserMFAPreferenceCommand,
   AdminSetUserPasswordCommand,
   AdminUpdateUserAttributesCommand,
   AssociateSoftwareTokenCommand,
@@ -190,13 +189,14 @@ export async function appCodeOn(sub: string): Promise<boolean> {
   return (user.UserMFASettingList ?? []).includes("SOFTWARE_TOKEN_MFA");
 }
 
-/** A member turns her app off in Me: Cognito stops asking her for a code. */
-export async function turnOffAppCode(sub: string): Promise<void> {
-  const { userPoolId } = cognitoConfig();
+/**
+ * A member turns her app off in Me, with her own access token: Cognito stops
+ * asking her for a code. No admin permission needed.
+ */
+export async function turnOffAppCode(accessToken: string): Promise<void> {
   await cognito().send(
-    new AdminSetUserMFAPreferenceCommand({
-      UserPoolId: userPoolId,
-      Username: sub,
+    new SetUserMFAPreferenceCommand({
+      AccessToken: accessToken,
       SoftwareTokenMfaSettings: { Enabled: false, PreferredMfa: false },
     }),
   );

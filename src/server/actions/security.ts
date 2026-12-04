@@ -59,20 +59,26 @@ export async function addSigninApp(): Promise<void> {
 
 /**
  * "Turn off": members only, and only from a session that passed a code, so
- * a stolen password alone can never take the code away.
+ * a stolen password alone can never take the code away. Done with her own
+ * access token, so the app role needs no admin MFA permission.
  */
 export async function turnOffSigninApp(): Promise<void> {
   const user = await getSessionUser();
   if (!user) redirect(SIGN_IN);
   if (isStaffRole(user.role)) redirect(ME_PATH);
   if (!user.mfa) redirect(mePathWith("signInAgain"));
+  const sealed = (await getSession()).user;
+  // A session from before access tokens were kept: a fresh sign-in has one.
+  if (!sealed?.accessToken) redirect(mePathWith("signInAgain"));
 
   let path = mePathWith("off");
   try {
-    await turnOffAppCode(user.id);
+    await turnOffAppCode(sealed.accessToken);
   } catch (error) {
-    console.warn(`[security] turning the app off failed: ${cognitoErrorName(error)}`);
-    path = mePathWith("error");
+    const name = cognitoErrorName(error);
+    console.warn(`[security] turning the app off failed: ${name}`);
+    // Her access token was revoked or ran out.
+    path = name === "NotAuthorizedException" ? mePathWith("signInAgain") : mePathWith("error");
   }
   revalidatePath(ME_PATH);
   redirect(path);
