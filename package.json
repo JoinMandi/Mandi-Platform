@@ -9,7 +9,7 @@
     "lint": "next lint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:db": "node --env-file-if-exists=.env.local ./node_modules/vitest/vitest.mjs run --no-file-parallelism src/server/data/rls.test.ts src/server/actions/join.db.test.ts src/server/matching.db.test.ts src/server/member.db.test.ts",
+    "test:db": "node --env-file-if-exists=.env.local ./node_modules/vitest/vitest.mjs run --no-file-parallelism src/server/data/rls.test.ts src/server/actions/join.db.test.ts src/server/matching.db.test.ts src/server/member.db.test.ts src/server/data/doctor-link.rls.db.test.ts",
     "db:provision": "node --env-file-if-exists=.env.local db/provision.mjs",
     "db:migrate": "node --env-file-if-exists=.env.local ./node_modules/node-pg-migrate/bin/node-pg-migrate.js up -m db/migrations",
     "db:rollback": "node --env-file-if-exists=.env.local ./node_modules/node-pg-migrate/bin/node-pg-migrate.js down -m db/migrations",
