@@ -53,13 +53,8 @@ export interface Member {
 
 const asUser = (m: Member) => ({ id: m.user.id, role: m.user.role });
 
-/**
- * The signed-in member, or a redirect: to sign in (back to `path`), or to
- * joining when her payment isn't recorded.
- */
-export async function requireMember(path: string): Promise<Member> {
-  const user = await getSessionUser();
-  if (!user) redirect(`/auth/login?next=${encodeURIComponent(path)}`);
+/** Her language, her research visitor and her last journey step. */
+async function memberFor(user: SessionUser): Promise<Member> {
   const [lang, found] = await Promise.all([
     withUser({ id: user.id, role: user.role }, (db) => getUserLanguage(db, user.id)),
     withService(async (db) => {
@@ -68,8 +63,31 @@ export async function requireMember(path: string): Promise<Member> {
       return { visitor, step: (last?.step ?? null) as JourneyStep | null };
     }),
   ]);
-  if (!hasPaid(found.step)) redirect("/join");
   return { user, lang: memberLanguage(lang), visitor: found.visitor, step: found.step };
+}
+
+/**
+ * The signed-in member, or a redirect: to sign in (back to `path`), or to
+ * joining when her payment isn't recorded.
+ */
+export async function requireMember(path: string): Promise<Member> {
+  const user = await getSessionUser();
+  if (!user) redirect(`/auth/login?next=${encodeURIComponent(path)}`);
+  const m = await memberFor(user);
+  if (!hasPaid(m.step)) redirect("/join");
+  return m;
+}
+
+/**
+ * The signed-in member, or null for anyone else (not signed in, or her
+ * payment isn't recorded). For pages open to everyone that show the member
+ * shell to a member, such as Help.
+ */
+export async function findMember(): Promise<Member | null> {
+  const user = await getSessionUser();
+  if (!user) return null;
+  const m = await memberFor(user);
+  return hasPaid(m.step) ? m : null;
 }
 
 // ── Her blankets ──────────────────────────────────────────────────

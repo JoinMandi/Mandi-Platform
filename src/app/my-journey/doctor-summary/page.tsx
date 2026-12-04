@@ -18,6 +18,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
+import { BackToMyMandi } from "@/components/member/BackToMyMandi";
 import { fetchDoctorSummary } from "@/server/actions/journey";
 import { questions } from "@/lib/domain/questions";
 import type { QuestionnaireResponseRow } from "@/lib/types/database";
@@ -75,7 +76,10 @@ export default function DoctorSummaryPage() {
   }
   if (error === "no-response") {
     return (
-      <main className="min-h-screen bg-cream flex items-center justify-center px-6">
+      <main className="relative min-h-screen bg-cream flex items-center justify-center px-6">
+        <div className="absolute left-6 top-5">
+          <BackToMyMandi label={t("member.backToMyMandi")} />
+        </div>
         <div className="bg-cream-soft rounded-4xl shadow-warm-xl p-8 max-w-md text-center">
           <p className="font-display text-2xl text-brown mb-3">
             {t("journey.pdf.noResponseTitle")}
@@ -92,14 +96,20 @@ export default function DoctorSummaryPage() {
   }
   if (error) {
     return (
-      <main className="min-h-screen bg-cream flex items-center justify-center px-6">
+      <main className="relative min-h-screen bg-cream flex items-center justify-center px-6">
+        <div className="absolute left-6 top-5">
+          <BackToMyMandi label={t("member.backToMyMandi")} />
+        </div>
         <p className="text-terra">{error}</p>
       </main>
     );
   }
   if (!data || !data.latest) {
     return (
-      <main className="min-h-screen bg-cream flex items-center justify-center">
+      <main className="relative min-h-screen bg-cream flex items-center justify-center">
+        <div className="absolute left-6 top-5">
+          <BackToMyMandi label={t("member.backToMyMandi")} />
+        </div>
         <p className="text-brown/50 text-sm">{t("journey.pdf.loading")}</p>
       </main>
     );
@@ -146,25 +156,20 @@ export default function DoctorSummaryPage() {
       `}</style>
 
       <main className="min-h-screen bg-cream print:bg-white">
-        {/* Screen-only top bar with manual print button — the auto-print on
-            mount may be cancelled or fail; this gives her a way to retry. */}
-        <div className="no-print bg-brown text-cream px-6 py-3 flex items-center justify-between">
-          <p className="text-sm">
-            {t("journey.pdf.barHint")}
-          </p>
-          <div className="flex gap-3">
+        {/* Screen-only top bar: the way back to My Mandi, and a manual print
+            button (the auto-print on mount may be cancelled or fail). */}
+        <div className="no-print bg-brown text-cream px-6 py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <BackToMyMandi label={t("member.backToMyMandi")} tone="light" />
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm">
+              {t("journey.pdf.barHint")}
+            </p>
             <button
               onClick={() => window.print()}
               className="text-sm bg-cream text-brown font-semibold rounded-full px-4 py-1.5 hover:bg-golden transition-colors"
             >
               {t("journey.pdf.printButton")}
             </button>
-            <Link
-              href="/my-journey"
-              className="text-sm text-cream/80 hover:text-cream underline"
-            >
-              {t("journey.pdf.backLink")}
-            </Link>
           </div>
         </div>
 
