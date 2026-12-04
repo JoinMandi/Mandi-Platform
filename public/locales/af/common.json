@@ -1107,6 +1107,29 @@
     "home": "Neem my terug tuis"
   },
   "admin": {
+    "dataRequests": {
+      "title": "Data-versoeke",
+      "intro": "POPIA-versoeke van lede. Ons antwoord binne 30 dae. Antwoord uit die span se inkassie en merk dit dan as beantwoord.",
+      "open": "Oop",
+      "closedTitle": "Beantwoord",
+      "noneOpen": "Geen oop versoeke nie.",
+      "noneClosed": "Nog niks beantwoord nie.",
+      "received": "Ontvang",
+      "kindTitle": "Versoek",
+      "answerBy": "Antwoord teen",
+      "email": "Haar e-pos",
+      "closed": "Beantwoord op",
+      "noAccount": "Rekening geskrap",
+      "markAnswered": "Merk as beantwoord",
+      "saving": "Stoor tans…",
+      "error": "Kon dit nie as beantwoord merk nie. Probeer asseblief weer.",
+      "kind": {
+        "copy": "'n Afskrif van haar data",
+        "correct": "Korrigeer iets",
+        "delete": "Skrap haar data",
+        "object": "Maak beswaar teen 'n gebruik"
+      }
+    },
     "doctorApplications": {
       "title": "Dokter-aansoeke",
       "intro": "Van die dokter-aansoekvorm, nuutste eerste. Net om te lees.",

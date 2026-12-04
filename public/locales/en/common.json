@@ -1123,6 +1123,29 @@
     "home": "Take me home"
   },
   "admin": {
+    "dataRequests": {
+      "title": "Data requests",
+      "intro": "POPIA requests from members. We answer within 30 days. Reply from the team inbox, then mark it answered.",
+      "open": "Open",
+      "closedTitle": "Answered",
+      "noneOpen": "No open requests.",
+      "noneClosed": "None answered yet.",
+      "received": "Received",
+      "kindTitle": "Request",
+      "answerBy": "Answer by",
+      "email": "Her email",
+      "closed": "Answered on",
+      "noAccount": "Account deleted",
+      "markAnswered": "Mark answered",
+      "saving": "Saving…",
+      "error": "Couldn't mark it answered. Please try again.",
+      "kind": {
+        "copy": "A copy of her data",
+        "correct": "Correct something",
+        "delete": "Delete her data",
+        "object": "Objects to a use"
+      }
+    },
     "doctorApplications": {
       "title": "Doctor applications",
       "intro": "From the doctor application form, newest first. Read-only.",

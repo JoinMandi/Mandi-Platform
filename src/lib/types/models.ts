@@ -148,3 +148,18 @@ export interface DoctorApplicationListItem {
   training: string;
   languages: string[];
 }
+
+/** One POPIA request on /admin/data-requests. */
+export interface AdminDataRequest {
+  id: string;
+  kind: "copy" | "correct" | "delete" | "object";
+  /** SAST day it arrived (YYYY-MM-DD). */
+  receivedOn: string;
+  /** 30 days on: the last day to answer. */
+  answerBy: string;
+  /** Her account's email, to reply to; null once the account is gone. */
+  email: string | null;
+  closedAt: string | null;
+}
+
+export type CloseDataRequestResult = { ok: true } | { ok: false; error: "invalid" | "notOpen" | "failed" };
