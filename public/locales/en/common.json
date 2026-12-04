@@ -602,6 +602,7 @@
     "pdfLanguage": "PDF language",
     "download": "Download it here too",
     "downloadCta": "Download your PDF",
+    "downloadError": "We couldn't make your PDF just now. Please try again in a moment.",
     "print": "Print / save as PDF",
     "summaryTitle": "My doctor summary",
     "summaryNote": "Self-reported with Mandi's 56-question check-in. Not a diagnosis.",

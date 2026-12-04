@@ -602,6 +602,7 @@
     "pdfLanguage": "PDF-taal",
     "download": "Laai dit ook hier af",
     "downloadCta": "Laai jou PDF af",
+    "downloadError": "Ons kon nie nou jou PDF maak nie. Probeer asseblief oor 'n oomblik weer.",
     "print": "Druk / stoor as PDF",
     "summaryTitle": "My doktersopsomming",
     "summaryNote": "Self gerapporteer met Mandi se 56-vraag-innamings. Nie 'n diagnose nie.",
