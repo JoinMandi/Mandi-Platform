@@ -83,6 +83,13 @@ describe("startPayment (Join Mandi)", () => {
     h.beginCheckout.mockResolvedValueOnce({ kind: "error", code: "http_401" });
     expect(await run(startPayment({}, form({ email: "her@example.test" })))).toEqual({ state: { error: "failed" } });
   });
+
+  it("Paystack refusing her email (http_400): asks her to check the address", async () => {
+    h.beginCheckout.mockResolvedValueOnce({ kind: "error", code: "http_400" });
+    expect(await run(startPayment({}, form({ email: "her@fake-domain.test" })))).toEqual({
+      state: { error: "emailRejected" },
+    });
+  });
 });
 
 describe("retryPayment (Try another card / the same card again)", () => {
@@ -98,5 +105,10 @@ describe("retryPayment (Try another card / the same card again)", () => {
     vi.stubEnv("PAYSTACK_POC_ENABLED", "false");
     expect(await run(retryPayment({}, form({ reference: REF })))).toEqual({ state: { error: "off" } });
     expect(h.retryCheckout).not.toHaveBeenCalled();
+  });
+
+  it("an http_400 on retry stays the neutral message: there is no email field there", async () => {
+    h.retryCheckout.mockResolvedValueOnce({ kind: "error", code: "http_400" });
+    expect(await run(retryPayment({}, form({ reference: REF })))).toEqual({ state: { error: "failed" } });
   });
 });

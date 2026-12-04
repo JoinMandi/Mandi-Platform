@@ -1199,6 +1199,7 @@
     "error": {
       "off": "Betaling is nog nie aangeskakel nie. Jy sal nie gehef word nie.",
       "email": "Kyk asseblief weer na jou e-posadres.",
+      "emailRejected": "Kyk asseblief jou e-posadres en probeer weer.",
       "visitor": "Ons kon nie jou plek in die loodsprojek vind nie. Begin asseblief weer van voor af.",
       "failed": "Ons kon nie nou Paystack bereik nie. Probeer asseblief oor 'n oomblik weer."
     },
