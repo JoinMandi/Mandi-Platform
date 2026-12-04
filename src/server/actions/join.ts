@@ -202,7 +202,8 @@ export async function createAccount(_previous: JoinFormState, form: FormData): P
   // Send now; if that fails the row stays pending for the sweep.
   await dispatchEmails({ key: `welcome:${sub}` }).catch(() => undefined);
 
-  // Sign her in on our own pages: the first time, Cognito asks her to set up her app.
+  // Sign her in on our own pages. The pool's MFA is OPTIONAL, so a new member
+  // goes straight on with no app step; she can add one later from Me.
   let path: string;
   try {
     await clearPendingSignin();

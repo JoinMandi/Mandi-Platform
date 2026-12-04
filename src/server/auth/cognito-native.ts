@@ -2,12 +2,15 @@ import { createHmac, randomBytes } from "node:crypto";
 import {
   AdminCreateUserCommand,
   AdminDeleteUserCommand,
+  AdminGetUserCommand,
+  AdminSetUserMFAPreferenceCommand,
   AdminSetUserPasswordCommand,
   AdminUpdateUserAttributesCommand,
   AssociateSoftwareTokenCommand,
   CognitoIdentityProviderClient,
   InitiateAuthCommand,
   RespondToAuthChallengeCommand,
+  SetUserMFAPreferenceCommand,
   VerifySoftwareTokenCommand,
   type AuthenticationResultType,
 } from "@aws-sdk/client-cognito-identity-provider";
@@ -40,7 +43,11 @@ export interface CognitoStep {
   session?: string;
   /** Cognito's own username (USER_ID_FOR_SRP) when it reports one. */
   username?: string;
-  tokens?: { idToken: string; expiresIn: number };
+  /**
+   * The access token is kept only for setting up an app without a challenge
+   * (staff with none, or a member from Me): AssociateSoftwareToken needs it.
+   */
+  tokens?: { idToken: string; accessToken?: string; expiresIn: number };
 }
 
 function toStep(output: {
@@ -56,7 +63,7 @@ function toStep(output: {
     username: output.ChallengeParameters?.USER_ID_FOR_SRP,
     tokens:
       result?.IdToken
-        ? { idToken: result.IdToken, expiresIn: result.ExpiresIn ?? 3600 }
+        ? { idToken: result.IdToken, accessToken: result.AccessToken, expiresIn: result.ExpiresIn ?? 3600 }
         : undefined,
   };
 }
@@ -139,6 +146,60 @@ export async function verifyTotpAndFinish(
     throw Object.assign(new Error("TOTP not verified"), { name: "CodeMismatchException" });
   }
   return respond("MFA_SETUP", verified.Session, username, {});
+}
+
+// ── An app without a challenge (pool MFA is OPTIONAL) ────────────
+
+/**
+ * Part 1, for a signed-in account: Cognito makes a TOTP secret for the app.
+ * Staff signed in without a code, and members who choose it in Me.
+ */
+export async function associateTotpForAccount(accessToken: string): Promise<string> {
+  const output = await cognito().send(new AssociateSoftwareTokenCommand({ AccessToken: accessToken }));
+  if (!output.SecretCode) throw new Error("AssociateSoftwareToken returned no secret");
+  return output.SecretCode;
+}
+
+/**
+ * Part 2: check the first code, then turn TOTP on, so Cognito asks for a code
+ * at every sign-in from now on.
+ */
+export async function verifyTotpForAccount(accessToken: string, code: string): Promise<void> {
+  const verified = await cognito().send(
+    new VerifySoftwareTokenCommand({
+      AccessToken: accessToken,
+      UserCode: code,
+      FriendlyDeviceName: "Authenticator app",
+    }),
+  );
+  if (verified.Status !== "SUCCESS") {
+    throw Object.assign(new Error("TOTP not verified"), { name: "CodeMismatchException" });
+  }
+  await cognito().send(
+    new SetUserMFAPreferenceCommand({
+      AccessToken: accessToken,
+      SoftwareTokenMfaSettings: { Enabled: true, PreferredMfa: true },
+    }),
+  );
+}
+
+/** Whether Cognito asks this account for a code at sign-in. */
+export async function appCodeOn(sub: string): Promise<boolean> {
+  const { userPoolId } = cognitoConfig();
+  const user = await cognito().send(new AdminGetUserCommand({ UserPoolId: userPoolId, Username: sub }));
+  return (user.UserMFASettingList ?? []).includes("SOFTWARE_TOKEN_MFA");
+}
+
+/** A member turns her app off in Me: Cognito stops asking her for a code. */
+export async function turnOffAppCode(sub: string): Promise<void> {
+  const { userPoolId } = cognitoConfig();
+  await cognito().send(
+    new AdminSetUserMFAPreferenceCommand({
+      UserPoolId: userPoolId,
+      Username: sub,
+      SoftwareTokenMfaSettings: { Enabled: false, PreferredMfa: false },
+    }),
+  );
 }
 
 // ── Her account (Stage 5) ───────────────────────────────────────

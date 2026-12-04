@@ -106,6 +106,8 @@ data "aws_iam_policy_document" "instance" {
       "cognito-idp:AdminGetUser",
       "cognito-idp:AdminListUserGroups",
       "cognito-idp:AdminSetUserPassword",
+      # Me, Extra security: a member turns her sign-in code off.
+      "cognito-idp:AdminSetUserMFAPreference",
       # Stage 5: the welcome email's link marks her email address verified.
       "cognito-idp:AdminUpdateUserAttributes",
       "cognito-idp:DescribeUserPool",

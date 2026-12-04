@@ -137,8 +137,9 @@ beforeEach(() => {
   h.createMemberAccount.mockReset().mockResolvedValue(SUB);
   h.deleteMemberAccount.mockReset().mockResolvedValue(undefined);
   h.failOn = null;
-  h.startPasswordSignIn.mockReset().mockResolvedValue({ challengeName: "MFA_SETUP", session: "S" });
-  h.advanceSignin.mockReset().mockResolvedValue({ path: "/signin/set-up-app" });
+  // The pool's MFA is OPTIONAL: Cognito signs a new member straight in.
+  h.startPasswordSignIn.mockReset().mockResolvedValue({ tokens: { idToken: "id.jwt", expiresIn: 3600 } });
+  h.advanceSignin.mockReset().mockResolvedValue({ path: "/join/what-matters" });
   h.dispatchEmails.mockClear();
   logs.warn.mockClear();
   logs.error.mockClear();
@@ -159,9 +160,9 @@ describe("createAccount (TP21, C2)", () => {
     expect(stored).toEqual(["other", "body", "mind-cognition"]);
   });
 
-  it("creates her account, keeps everything in it, then sets up her app", async () => {
+  it("creates her account, keeps everything in it, then goes on with no app step", async () => {
     const result = await run(createAccount({}, accountForm()));
-    expect(result).toEqual({ redirect: "/signin/set-up-app" });
+    expect(result).toEqual({ redirect: "/join/what-matters" });
     expect(h.createMemberAccount).toHaveBeenCalledWith("her@example.com", PASSWORD);
 
     // Her profile, her visitor linked, the runs her visitor started.

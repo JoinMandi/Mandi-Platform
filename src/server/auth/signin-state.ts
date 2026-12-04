@@ -10,7 +10,8 @@ import { isProduction, requireEnv } from "@/server/env";
  * sign-in is not.
  *
  * It holds Cognito's opaque session and, during MFA setup, the TOTP secret so
- * the page can draw the QR code. Never a password or a code. Sealed and
+ * the page can draw the QR code (and, for setup without a challenge, the
+ * access token). Never a password or a code. Sealed and
  * httpOnly, so the browser cannot read it.
  */
 export interface PendingSignin {
@@ -23,6 +24,21 @@ export interface PendingSignin {
   next: string;
   /** MFA setup only: the secret from AssociateSoftwareToken. */
   totpSecret?: string;
+  /**
+   * MFA setup without a Cognito challenge (pool MFA is OPTIONAL): staff whom
+   * Cognito signed in without a code, or a member adding an app from Me. Who
+   * Cognito already knows her to be, and the access token that sets up the
+   * app. No session is written until her first code checks out.
+   * `cognitoSession` is empty then.
+   */
+  account?: {
+    sub: string;
+    accessToken: string;
+    /** Unix seconds: when the session she gets afterwards ends. */
+    expiresAt: number;
+    /** True when she chose this herself (Me); false when staff must. */
+    chosen: boolean;
+  };
 }
 
 interface SigninCookie {

@@ -3,7 +3,7 @@ import { getSessionUser } from "@/server/auth";
 
 export const metadata = { title: "Two-factor authentication — Mandi Admin" };
 
-/** MFA is managed by the Cognito hosted UI, not by this app. */
+/** Staff set up their app on Mandi's own sign-in pages; Cognito keeps the secret. */
 export default async function AdminSecurityPage() {
   const user = await getSessionUser();
 
@@ -45,9 +45,9 @@ export default async function AdminSecurityPage() {
         </dl>
 
         <p className="text-brown/60 text-sm">
-          To enrol a new authenticator, sign out and sign in again; Cognito
-          offers TOTP setup on first sign-in. If you have lost your device, ask a
-          superadmin to reset your factors.
+          Mandi asks staff to set up an authenticator app the first time they
+          sign in, and for a code from it every time after. If you have lost
+          your device, ask a superadmin to reset your factors.
         </p>
 
         <Link href="/admin" className="link-warm text-terra text-sm inline-block">
