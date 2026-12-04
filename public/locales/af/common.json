@@ -1107,6 +1107,18 @@
     "home": "Neem my terug tuis"
   },
   "admin": {
+    "doctorApplications": {
+      "title": "Dokter-aansoeke",
+      "intro": "Van die dokter-aansoekvorm, nuutste eerste. Net om te lees.",
+      "loading": "Laai tans…",
+      "error": "Kon nie die aansoeke laai nie. Jy het 'n admin-rekening met MFA nodig.",
+      "empty": "Nog geen aansoeke nie.",
+      "date": "Datum",
+      "name": "Naam",
+      "hpcsa": "HPCSA-nommer",
+      "training": "Menopouse-opleiding",
+      "languages": "Tale"
+    },
     "checks": {
       "title": "Kontroles",
       "intro": "Die nuutste loodsprojek-rye, net om te lees. Id's wys hul eerste 8 karakters. Geen antwoorde, tellings of e-posse nie.",

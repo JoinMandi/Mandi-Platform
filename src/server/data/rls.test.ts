@@ -22,6 +22,7 @@ import {
   upsertRunItem,
 } from "./questionnaire-runs";
 import { findMemberContact, saveMemberPhone } from "./member-contact";
+import { listDoctorApplications } from "./exhibition-signups";
 import { markResetLinkUsed } from "./password-resets";
 import { deleteUserRow, findUserByEmail } from "./users";
 import { findVisitorByUser, linkVisitorToUser, setPaidReason } from "./visitors";
@@ -254,6 +255,40 @@ describe.skipIf(!ownerUrl)("database authorisation", () => {
       expect(await count(c, "select count(*)::int as n from care.consent_records")).toBe(2);
       expect(await count(c, "select count(*)::int as n from care.audit_events")).toBe(0);
     });
+  });
+
+  it("lists doctor applications newest first for an admin, and none for a member", async () => {
+    const apps = [
+      { name: "Dr Older Sample", at: "2026-12-01T08:00:00Z", languages: ["English"] },
+      { name: "Dr Newer Sample", at: "2026-12-03T08:00:00Z", languages: ["isiZulu", "English"] },
+    ];
+    for (const a of apps) {
+      await owner!.query(
+        `insert into web.exhibition_signups (email, answers, consent, marketing_opt_in, source, created_at)
+         values ($1, $2, true, false, 'doctor-application', $3)`,
+        [
+          `${a.name.split(" ")[1].toLowerCase()}@example.test`,
+          { kind: "doctor-application", name: a.name, hpcsa: "MP 0123456", training: "BMS course", languages: a.languages },
+          a.at,
+        ],
+      );
+    }
+    await owner!.query(
+      `insert into web.exhibition_signups (email, consent, marketing_opt_in, source) values ('fest@example.test', true, false, 'exhibition')`,
+    );
+    try {
+      await as(ADMIN, "admin", async (c) => {
+        const rows = await listDoctorApplications(c);
+        expect(rows.map((r) => r.name)).toEqual(["Dr Newer Sample", "Dr Older Sample"]);
+        expect(rows[0]).toMatchObject({ hpcsa: "MP 0123456", training: "BMS course", languages: ["isiZulu", "English"] });
+        expect(rows[0]).not.toHaveProperty("email");
+      });
+      await as(A, "member", async (c) => {
+        expect(await listDoctorApplications(c)).toEqual([]);
+      });
+    } finally {
+      await owner!.query("delete from web.exhibition_signups where email like '%@example.test'");
+    }
   });
 
   it("a superadmin reads the audit ledger", async () => {

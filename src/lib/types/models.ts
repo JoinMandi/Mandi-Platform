@@ -138,3 +138,13 @@ export interface FunnelScreen {
   funnel: import("@/lib/domain/funnel").WeeklyFunnel;
   h1: import("@/lib/domain/funnel").H1Table;
 }
+
+/** One doctor-panel application on /admin/doctors (from web.exhibition_signups). */
+export interface DoctorApplicationListItem {
+  id: string;
+  created_at: string;
+  name: string;
+  hpcsa: string;
+  training: string;
+  languages: string[];
+}

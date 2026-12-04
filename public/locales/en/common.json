@@ -1123,6 +1123,18 @@
     "home": "Take me home"
   },
   "admin": {
+    "doctorApplications": {
+      "title": "Doctor applications",
+      "intro": "From the doctor application form, newest first. Read-only.",
+      "loading": "Loading…",
+      "error": "Couldn't load the applications. You need an admin account with MFA.",
+      "empty": "No applications yet.",
+      "date": "Date",
+      "name": "Name",
+      "hpcsa": "HPCSA number",
+      "training": "Menopause training",
+      "languages": "Languages"
+    },
     "checks": {
       "title": "Checks",
       "intro": "The latest pilot rows, read-only. Ids show their first 8 characters. No answers, scores or emails.",
