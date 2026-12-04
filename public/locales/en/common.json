@@ -1557,7 +1557,6 @@
       "findingLine": "We'll email you within 48 hours with your doctor's name.",
       "matchedTitle": "{{doctor}}, {{town}}",
       "matchedTitleNoTown": "{{doctor}}",
-      "matchedLine": "Booking opens on {{date}}. We'll email you.",
       "blanketTitle": "My blanket",
       "blanketLine": "MenoScore {{score}} · {{date}}",
       "diaryTitle": "How was today?",
@@ -1589,7 +1588,8 @@
       "questionsDone": "Done",
       "questionsTodo": "To do",
       "worrying": "Something worrying you?",
-      "seeSooner": "See your doctor sooner"
+      "seeSooner": "See your doctor sooner",
+      "openDoctor": "See my doctor"
     },
     "blanket": {
       "label": "MY BLANKET",

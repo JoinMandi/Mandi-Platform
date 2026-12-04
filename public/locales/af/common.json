@@ -1537,7 +1537,6 @@
       "findingLine": "Ons e-pos jou binne 48 uur met jou dokter se naam.",
       "matchedTitle": "{{doctor}}, {{town}}",
       "matchedTitleNoTown": "{{doctor}}",
-      "matchedLine": "Besprekings maak oop op {{date}}. Ons e-pos jou.",
       "blanketTitle": "My kombers",
       "blanketLine": "MenoScore {{score}} · {{date}}",
       "diaryTitle": "Hoe was vandag?",
@@ -1569,7 +1568,8 @@
       "questionsDone": "Klaar",
       "questionsTodo": "Nog te doen",
       "worrying": "Pla iets jou?",
-      "seeSooner": "Sien jou dokter gouer"
+      "seeSooner": "Sien jou dokter gouer",
+      "openDoctor": "Sien my dokter"
     },
     "blanket": {
       "label": "MY KOMBERS",

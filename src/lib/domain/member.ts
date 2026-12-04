@@ -210,8 +210,6 @@ export function informationOfficerAddress(value: string | undefined): string | n
   return v && /^[^\s@<>(),;:"]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(v) ? v : null;
 }
 
-/** Booking opens on 5 January (the board's line on the matched card). Stage 7 brings booking itself. */
-export const BOOKING_OPENS: DayKey = "2027-01-05";
 
 const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
