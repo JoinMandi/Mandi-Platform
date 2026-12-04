@@ -5,7 +5,7 @@
  */
 import { measurementInRange } from "./answers";
 import { questions, type Question } from "./questions";
-import { domainScores, type DomainScore } from "./scoring";
+import { hardestDomains, type DomainScore } from "./scoring";
 
 /** Scale answers: 0 not at all, 1 a little, 2 quite a bit, 3 extremely. */
 export const EXTREMELY = 3;
@@ -17,9 +17,7 @@ const SCALE_TYPES = new Set<Question["type"]>(["scale", "scale-optional"]);
 
 /** Her three hardest areas, highest first; areas she scored nothing in are left out. */
 export function hardestAreas(answers: Record<number, unknown>): DomainScore[] {
-  return domainScores(answers)
-    .filter((d) => d.total > 0)
-    .slice(0, 3);
+  return hardestDomains(answers);
 }
 
 /** Scale questions in an area that she answered "extremely", in question order. */
