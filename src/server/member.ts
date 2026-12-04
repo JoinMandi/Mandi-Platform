@@ -15,6 +15,7 @@ import { blanketHistory, type MemberRun } from "@/lib/domain/member-blankets";
 import { diaryItems, diaryStreak } from "@/lib/domain/member-diary";
 import { addDays, memberLanguage, sastDay, type MemberLanguage } from "@/lib/domain/member-dates";
 import {
+  cardDoctor,
   checkinChannels,
   doctorShortName,
   informationOfficerAddress,
@@ -30,9 +31,11 @@ import { sanitiseAnswers } from "@/lib/domain/results";
 import type { JourneyStep } from "@/lib/domain/journey";
 import type { VisitorRow } from "@/lib/types/database";
 import { getSessionUser, type SessionUser } from "@/server/auth";
+import { appointmentsForUser } from "@/server/data/appointments";
 import { consentEventsForMember } from "@/server/data/consents";
 import { diaryDay, diaryDaysSince } from "@/server/data/diary";
 import { lastJourneyEvent } from "@/server/data/journey-events";
+import { intakeFor } from "@/server/data/intake";
 import { doneLessons } from "@/server/data/lessons";
 import { matchedDoctorFor } from "@/server/data/matching";
 import { subscriptionForVisitor } from "@/server/data/member-subscriptions";
@@ -104,12 +107,27 @@ export async function memberRuns(m: Member): Promise<MemberRun[]> {
 
 // ── Home ──────────────────────────────────────────────────────────
 
-export async function memberStage(m: Member): Promise<StageCard | null> {
+export async function memberStage(m: Member, now: Date = new Date()): Promise<StageCard | null> {
   const doctor = m.visitor ? await withService((db) => matchedDoctorFor(db, m.visitor!.visitor_id)) : null;
+  // Stage 7a: her appointments with that doctor, and whether she sent "Before your consultation".
+  const mine = doctor
+    ? await withUser(asUser(m), async (db) => ({
+        appointments: (await appointmentsForUser(db, m.user.id, doctor.id)).map((a) => ({
+          id: a.id,
+          kind: a.kind,
+          startsAt: a.starts_at,
+          status: a.status,
+        })),
+        intakeSent: (await intakeFor(db, m.user.id)) !== null,
+      }))
+    : { appointments: [], intakeSent: false };
   return stageCard({
     paidReason: m.visitor?.paid_reason ?? null,
     step: m.step,
     doctor: doctor ? { name: doctorShortName(doctor.name), town: doctor.town } : null,
+    appointments: mine.appointments,
+    intakeSent: mine.intakeSent,
+    now,
   });
 }
 
@@ -125,7 +143,7 @@ export async function lessonsFor(m: Member) {
 }
 
 export async function homeScreen(m: Member, now: Date) {
-  const [card, runs, streak, lessons] = await Promise.all([memberStage(m), memberRuns(m), diaryStreakFor(m, now), lessonsFor(m)]);
+  const [card, runs, streak, lessons] = await Promise.all([memberStage(m, now), memberRuns(m), diaryStreakFor(m, now), lessonsFor(m)]);
   const history = runs.length > 0 ? blanketHistory(runs) : [];
   return { card, latest: history[history.length - 1] ?? null, streak, lessons, whatsApp: hermiWhatsApp() };
 }
@@ -153,7 +171,7 @@ export async function consentEvents(m: Member): Promise<ConsentEvent[]> {
 export async function privacyScreen(m: Member) {
   const [events, card] = await Promise.all([consentEvents(m), memberStage(m)]);
   const rows = privacyRows(events, { doctorPath: m.visitor?.paid_reason === "doctor" });
-  return { rows, doctor: card?.kind === "matched" ? card.doctor : null, checkins: checkinChannels(events) };
+  return { rows, doctor: cardDoctor(card)?.name ?? null, checkins: checkinChannels(events) };
 }
 
 /**

@@ -59,3 +59,14 @@ export async function energySince(db: Db, userId: string, since: string): Promis
   );
   return Object.fromEntries(rows.map((r) => [r.entry_date, r.value]));
 }
+
+/** Every entry since `since` (inclusive): her doctor's 30-day diary rows (TP48). */
+export function diaryEntriesSince(db: Db, userId: string, since: string): Promise<Pick<DiaryEntryRow, "entry_date" | "item" | "value">[]> {
+  return all(
+    db,
+    `select entry_date, item, value from care.diary_entries
+      where user_id = $1 and entry_date >= $2::date
+      order by entry_date, item`,
+    [userId, since],
+  );
+}

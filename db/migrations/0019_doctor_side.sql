@@ -321,7 +321,7 @@ alter table web.pilot_alerts add constraint pilot_alerts_text_sentence check (
   text ~ '^New member to match with a doctor\. P-[0-9]{4}, R(99|149) group, (English|Afrikaans)\.$'
   or text ~ '^Payment received\. P-[0-9]{4}, R(99|149) group\. Chose: (daily diary|Menopause 101)\.$'
   or text ~ '^Match overdue \(48 h\)\. P-[0-9]{4}\. Please match today\.$'
-  or text ~ '^Needs a time\. P-[0-9]{4}\. Her doctor has no booking link: please set her first appointment\.$'
+  or text ~ '^Needs a time\. P-[0-9]{4}\. Her doctor has no booking link: please set her appointment\.$'
   or text ~ '^Another doctor asked\. P-[0-9]{4}\. Her doctor is away: please match a covering doctor\.$'
 );
 

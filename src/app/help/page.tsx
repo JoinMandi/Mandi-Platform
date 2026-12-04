@@ -4,7 +4,7 @@ import NavBar from "@/components/NavBar";
 export default function HelpPage() {
   const items = [
     { href: "/help/hermi", title: "Hermi", sub: "Booking, medical aid, what's next" },
-    { href: "/my-doctor", title: "Your doctor", sub: "Health, symptoms, medicines, results" },
+    { href: "/my-journey/doctor", title: "Your doctor", sub: "Health, symptoms, medicines, results" },
     { href: "/help/medical-aid", title: "Help with my medical aid", sub: "What it covers, what to ask, how to claim" },
     { href: "/help/partner", title: "A guide for my partner or family", sub: "Five minutes to read" },
   ];

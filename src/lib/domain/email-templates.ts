@@ -25,6 +25,7 @@ import {
   monthAndYear,
   monthName,
   phoneForDisplay,
+  shortDayAndDate,
   weekday,
   type EmailParams,
   type FieldSpec,
@@ -51,6 +52,8 @@ export const EMAIL_TEMPLATES = [
   "password-reset",
   "doctor-application-failed-alert",
   "data-request-alert",
+  "new-appointment",
+  "intake-reminder",
 ] as const;
 export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number];
 
@@ -78,6 +81,8 @@ export const TEMPLATE_ROWS: Readonly<Record<EmailTemplate, string>> = {
   "password-reset": "Stage 5",
   "doctor-application-failed-alert": "Doctor form",
   "data-request-alert": "TP72",
+  "new-appointment": "TP47",
+  "intake-reminder": "TP46",
 };
 
 type Written = "en" | "af";
@@ -93,6 +98,7 @@ const AF_DRAFTED = new Set<EmailTemplate>([
   "checkin-4month",
   "thank-you",
   "password-reset",
+  "intake-reminder",
 ]);
 
 const ENGLISH_ONLY = new Set<EmailTemplate>([
@@ -100,6 +106,7 @@ const ENGLISH_ONLY = new Set<EmailTemplate>([
   "payment-failed-alert",
   "doctor-application-failed-alert",
   "data-request-alert",
+  "new-appointment",
 ]);
 
 // ── Fields per template ───────────────────────────────────────────
@@ -151,6 +158,23 @@ export const TEMPLATE_FIELDS: Readonly<Record<EmailTemplate, Readonly<Record<str
   "doctor-application-failed-alert": {},
   // To the information officer (TP72). The day it must be answered by; nothing about her.
   "data-request-alert": { answerBy: req("date") },
+  // TP47, to the doctor. A pilot ID, a time, two yes/no answers and her private link: never health data.
+  "new-appointment": {
+    doctorName: req("name"),
+    pilotId: req("pilot"),
+    appointmentDate: req("date"),
+    appointmentTime: req("time"),
+    recording: req("flag"),
+    intakeReceived: req("flag"),
+    summaryUrl: req("url"),
+  },
+  // TP46, to her, 48 hours before her first appointment when "Before your consultation" isn't done.
+  "intake-reminder": {
+    doctorName: req("name"),
+    appointmentDate: req("date"),
+    appointmentTime: req("time"),
+    beforeUrl: req("url"),
+  },
 };
 
 /**
@@ -172,7 +196,7 @@ export function sampleParams(template: EmailTemplate, origin: string): EmailPara
       doctorIntro: "Two sentences from the doctor, in their own words, go here.",
       feeFrom: "600",
       feeTo: "800",
-      bookingUrl: `${o}/my-doctor/book`,
+      bookingUrl: `${o}/my-journey/doctor`,
     },
     "reminder-offer": {
       doctorName: "Sample",
@@ -197,6 +221,21 @@ export function sampleParams(template: EmailTemplate, origin: string): EmailPara
     "password-reset": { resetUrl: `${o}/signin/reset?token=SampleToken123` },
     "doctor-application-failed-alert": {},
     "data-request-alert": { answerBy: "2027-01-13" },
+    "new-appointment": {
+      doctorName: "Sample",
+      pilotId: "P-0001",
+      appointmentDate: "2027-01-07",
+      appointmentTime: "18:00",
+      recording: "yes",
+      intakeReceived: "no",
+      summaryUrl: `${o}/d/${"0".repeat(64)}`,
+    },
+    "intake-reminder": {
+      doctorName: "Sample",
+      appointmentDate: "2027-01-07",
+      appointmentTime: "18:00",
+      beforeUrl: `${o}/my-journey/doctor/before`,
+    },
   };
   return samples[template];
 }
@@ -398,7 +437,7 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
 
   // TP37 · M18. English only, in Mandi's voice, signed by Mandi like every
   // email (Busi, 30 Nov). Recording is part of every pilot appointment, so step 1
-  // offers no opt-out (same words as /my-doctor/recording). The board's doctor
+  // offers no opt-out (same words as /my-journey/doctor/recording). The board's doctor
   // photo is left out: the logo is the only remote image an email may load.
   "meet-doctor": {
     en: {
@@ -593,6 +632,58 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
     },
   },
 
+  // TP47 · board 11, to the doctor only. English only. Her real C4 answer
+  // (the board's sample "No. Do not record" is from an older version).
+  "new-appointment": {
+    en: {
+      subject: "New Mandi appointment: {pilotId}, {appointmentShort} {appointmentTime}",
+      preheader: "Her summary is ready for you to read before you talk.",
+      blocks: [
+        p("Hello Dr {doctorName},"),
+        p("A Mandi member has an appointment with you. Her summary is ready for you to read before you talk."),
+        card(
+          p("**Pilot ID:** {pilotId}"),
+          p("**When:** {appointmentDay}, {appointmentTime}, online"),
+          p("**Voice recording (C4):** {recordingText}"),
+          p("**Before-consultation answers:** {intakeText}"),
+        ),
+        btn("Open her summary", "{summaryUrl}"),
+        small("This link is for you only: please don't forward it. It stops working if she stops sharing her summary with you."),
+        p("Thank you,\nMandi"),
+      ],
+      footer: { lead: "Questions? Just reply.", links: ["privacy"] },
+    },
+  },
+
+  // TP46 · 48 hours before her first appointment, only if she hasn't answered.
+  "intake-reminder": {
+    en: {
+      subject: "Help Dr {doctorName} get ready for you",
+      preheader: "Five minutes now, before your appointment on {appointmentDay}.",
+      blocks: [
+        p("Hello,"),
+        p("Your appointment with Dr {doctorName} is on {appointmentDay} at {appointmentTime}. A few questions now means your 30 minutes are about you, not forms."),
+        btn("Answer the questions", "{beforeUrl}"),
+        small("It's optional, and only your doctor sees your answers."),
+        p("Warmly,\nMandi"),
+      ],
+      footer: { lead: "Questions? Just reply.", links: ["privacy"] },
+    },
+    // MACHINE-DRAFTED: for the translator.
+    af: {
+      subject: "Help Dr {doctorName} om reg te wees vir jou",
+      preheader: "Vyf minute nou, voor jou afspraak op {appointmentDay}.",
+      blocks: [
+        p("Hallo,"),
+        p("Jou afspraak met Dr {doctorName} is op {appointmentDay} om {appointmentTime}. 'n Paar vrae nou beteken jou 30 minute gaan oor jou, nie oor vorms nie."),
+        btn("Beantwoord die vrae", "{beforeUrl}"),
+        small("Dit is opsioneel, en net jou dokter sien wat jy invul."),
+        p("Hartlik,\nMandi"),
+      ],
+      footer: { lead: "Vrae? Antwoord sommer op hierdie e-pos.", links: ["privacy"] },
+    },
+  },
+
   // Stage 5 · forgot password, to members and staff. Not drawn on a board.
   "password-reset": {
     en: {
@@ -676,6 +767,12 @@ function vars(written: Written, f: EmailParams): Record<string, string> {
   if (f.findingsMonth) v.findingsMonth = monthAndYear(written, f.findingsMonth);
   if (f.hermiWhatsApp) v.hermiWhatsApp = phoneForDisplay(f.hermiWhatsApp);
   if (f.doctorLanguages) v.doctorLanguages = listInEnglish(f.doctorLanguages.split(",").map((s) => s.trim()));
+  if (f.appointmentDate) {
+    v.appointmentDay = dayAndDate(written, f.appointmentDate);
+    v.appointmentShort = shortDayAndDate(written, f.appointmentDate);
+  }
+  if (f.recording) v.recordingText = f.recording === "yes" ? "Yes, she agreed to voice recording" : "Not given yet: please ask her before you start";
+  if (f.intakeReceived) v.intakeText = f.intakeReceived === "yes" ? "Received" : "Not yet";
   if (f.feeFrom) v.fee = f.feeTo && f.feeTo !== f.feeFrom ? `R${f.feeFrom} to R${f.feeTo}` : `R${f.feeFrom}`;
   return v;
 }

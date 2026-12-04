@@ -64,6 +64,23 @@ export const CONSENT_WORDING: Partial<Record<ConsentCode, ConsentWording>> = {
     ],
   },
   /**
+   * C4, voice recording: the tick on /my-journey/doctor/recording (TP39).
+   * DRAFT wording from board 7 and the earlier recording page, waiting for the
+   * legal adviser (D03, D09, D16). Once they sign off it is frozen: any change
+   * to these strings needs a new version.
+   */
+  C4: {
+    version: "C4-2026-12-04-draft",
+    keys: [
+      "member.doctor.recording.title",
+      "member.doctor.recording.voiceOnly",
+      "member.doctor.recording.helps",
+      "member.doctor.recording.notes",
+      "member.doctor.recording.pilot",
+      "member.doctor.recording.tick",
+    ],
+  },
+  /**
    * C5, follow-up contact: /join/follow-up (TP35). The row also carries the
    * channels she ticked (email, whatsapp). Never phone calls.
    */
