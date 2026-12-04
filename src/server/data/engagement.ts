@@ -34,32 +34,6 @@ export async function latestResponsePerUser(
   return out;
 }
 
-export async function symptomLogUserIds(db: Db): Promise<Set<string>> {
-  const rows = await all<{ user_id: string }>(
-    db,
-    `select distinct user_id from care.symptom_logs where user_id is not null`,
-  );
-  return new Set(rows.map((r) => r.user_id));
-}
-
-export async function checkinUserIdsByType(
-  db: Db,
-): Promise<{ sixWeek: Set<string>; threeMonth: Set<string> }> {
-  const rows = await all<{ user_id: string; type: string }>(
-    db,
-    `select distinct user_id, type
-     from care.checkins
-     where completed_at is not null and user_id is not null`,
-  );
-  const sixWeek = new Set<string>();
-  const threeMonth = new Set<string>();
-  for (const row of rows) {
-    if (row.type === "6week") sixWeek.add(row.user_id);
-    else if (row.type === "3month") threeMonth.add(row.user_id);
-  }
-  return { sixWeek, threeMonth };
-}
-
 export async function checkinsForUser(
   db: Db,
   userId: string,
@@ -69,19 +43,6 @@ export async function checkinsForUser(
     `select * from care.checkins where user_id = $1
      order by completed_at desc nulls last`,
     [userId],
-  );
-}
-
-/** Check-in rows for a set of users (admin CRM cohort view). */
-export async function checkinsForUsers(
-  db: Db,
-  userIds: string[],
-): Promise<CheckinRow[]> {
-  if (userIds.length === 0) return [];
-  return all<CheckinRow>(
-    db,
-    `select * from care.checkins where user_id = any($1::uuid[])`,
-    [userIds],
   );
 }
 
@@ -179,62 +140,6 @@ export async function insertEngagementEvent(
   } catch {
     /* swallow — tracking must never break the UX */
   }
-}
-
-export async function eventCountsByTarget(
-  db: Db,
-  eventType: EngagementEventType,
-  days: number = 30,
-): Promise<Map<string, number>> {
-  const since = new Date(Date.now() - days * 86_400_000).toISOString();
-  const rows = await all<{ target_id: string | null; n: number }>(
-    db,
-    `select target_id, count(*)::int as n
-     from web.engagement_events
-     where event_type = $1 and created_at >= $2
-     group by target_id`,
-    [eventType, since],
-  );
-  const counts = new Map<string, number>();
-  for (const row of rows) counts.set(row.target_id ?? "(none)", Number(row.n));
-  return counts;
-}
-
-export async function funnelCounts(
-  db: Db,
-  days: number = 30,
-): Promise<Record<string, { events: number; sessions: number }>> {
-  const since = new Date(Date.now() - days * 86_400_000).toISOString();
-  const rows = await all<{
-    event_type: string;
-    target_id: string | null;
-    session_id: string | null;
-  }>(
-    db,
-    `select event_type, target_id, session_id
-     from web.engagement_events
-     where event_type = any($1::text[]) and created_at >= $2`,
-    [["page_view", "questionnaire_start", "questionnaire_complete", "keep_submit"], since],
-  );
-  const out: Record<string, { events: number; sessions: number }> = {};
-  const seen = new Map<string, Set<string>>();
-  for (const row of rows) {
-    const key =
-      row.event_type === "page_view" && row.target_id === "/exhibition"
-        ? "exhibition_view"
-        : row.event_type;
-    const bucket = (out[key] ??= { events: 0, sessions: 0 });
-    bucket.events += 1;
-    if (row.session_id) {
-      const s = seen.get(key) ?? new Set<string>();
-      if (!s.has(row.session_id)) {
-        s.add(row.session_id);
-        bucket.sessions += 1;
-      }
-      seen.set(key, s);
-    }
-  }
-  return out;
 }
 
 export async function recentEngagementForUser(
