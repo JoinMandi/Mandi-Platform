@@ -24,7 +24,7 @@ import {
 } from "@/lib/domain/signin";
 import type { VisitorRow } from "@/lib/types/database";
 import { getSessionUser } from "@/server/auth";
-import { attemptsBlocked, noteAttempt, noteFailure } from "@/server/auth/attempts";
+import { signinLimit } from "@/server/auth/attempts";
 import {
   cognitoErrorName,
   createMemberAccount,
@@ -155,8 +155,8 @@ export async function createAccount(_previous: JoinFormState, form: FormData): P
   const lang = joiningLanguage(String(form.get("lang") ?? ""));
   const ip = ipAddress();
 
-  if (attemptsBlocked({ email, ip })) return { error: "tooMany" };
-  noteAttempt(ip);
+  if (signinLimit.blocked({ email, ip })) return { error: "tooMany" };
+  signinLimit.noteAttempt(ip);
   if (!looksLikeEmail(email)) return { error: "email" };
   if (typeof password !== "string" || passwordProblems(password).length > 0) return { error: "weakPassword" };
   if (!ticked(form, "c2")) return { error: "tick" };
@@ -179,7 +179,7 @@ export async function createAccount(_previous: JoinFormState, form: FormData): P
     const name = cognitoErrorName(error);
     console.warn(`[join] account failed: ${name}`);
     if (name === "UsernameExistsException") {
-      noteFailure(email);
+      signinLimit.noteFailure(email);
       return { error: "exists" };
     }
     if (name === "InvalidPasswordException") return { error: "weakPassword" };
