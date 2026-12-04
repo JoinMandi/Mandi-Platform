@@ -902,7 +902,6 @@
       "ctaButton": "Download for doctor",
       "barHint": "Your browser's print dialog will open in a second. Choose 'Save as PDF'.",
       "printButton": "Print / Save as PDF",
-      "backLink": "Back to My Journey",
       "headerEyebrow": "Mandi Health Summary",
       "headerTitle": "Your health snapshot",
       "patientLabel": "For",
@@ -1545,6 +1544,7 @@
       "help": "Help"
     },
     "back": "Back",
+    "backToMyMandi": "Back to My Mandi",
     "home": {
       "member": "Member",
       "greeting": {

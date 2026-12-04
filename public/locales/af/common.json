@@ -986,7 +986,6 @@
       "ctaButton": "Laai vir dokter af",
       "barHint": "Jou blaaier se drukvenster sal in 'n oomblik oopmaak. Kies 'Save as PDF'.",
       "printButton": "Druk / Stoor as PDF",
-      "backLink": "Terug na My Reis",
       "headerEyebrow": "Mandi-gesondheidsopsomming",
       "headerTitle": "Jou gesondheidsfoto",
       "patientLabel": "Vir",
@@ -1525,6 +1524,7 @@
       "help": "Hulp"
     },
     "back": "Terug",
+    "backToMyMandi": "Terug na My Mandi",
     "home": {
       "member": "Lid",
       "greeting": {

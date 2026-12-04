@@ -42,7 +42,7 @@ import { queueDataRequestAlerts } from "@/server/data-requests";
 import { listMatchQueue } from "@/server/data/matching";
 import { subscriptionForVisitor } from "@/server/data/member-subscriptions";
 import { withService } from "@/server/db/withUser";
-import { consentEvents, diaryScreen, requireMember } from "@/server/member";
+import { consentEvents, diaryScreen, findMember, requireMember } from "@/server/member";
 import { processInboxEvent, receiveWebhook } from "@/server/payments";
 import type { PaymentProvider } from "@/server/integrations/payment-provider";
 
@@ -148,6 +148,16 @@ describe.skipIf(!ownerUrl)("Stage 8a against the database", () => {
     await expect(requireMember("/my-journey")).rejects.toThrow("redirect:/auth/login?next=%2Fmy-journey");
     signIn(UA);
     await expect(requireMember("/my-journey")).resolves.toMatchObject({ lang: "en", step: "paid" });
+  });
+
+  it("finds the member for Help without sending anyone away", async () => {
+    h.user = null;
+    await expect(findMember()).resolves.toBeNull();
+    // Signed in, but no payment recorded: the public Help, not the shell.
+    h.user = { id: ADMIN, email: "admin-8a@example.test", role: "admin", mfa: true };
+    await expect(findMember()).resolves.toBeNull();
+    signIn(UA);
+    await expect(findMember()).resolves.toMatchObject({ lang: "en", step: "paid" });
   });
 
   it("asks mood, energy and sleep, then her six from her latest blanket", async () => {

@@ -1,11 +1,15 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { BackToMyMandi } from "@/components/member/BackToMyMandi";
 import { saveOutcome } from "@/server/actions/consultations";
 
 const changedOptions = ["Treatment started", "Dose changed", "Tests requested", "Referred", "Nothing"];
 
 export default function OutcomePage() {
+  const { t } = useTranslation("common");
+  const back = <BackToMyMandi label={t("member.backToMyMandi")} />;
   const [state, setState] = useState<"form" | "saved" | "error">("form");
   const [message, setMessage] = useState("");
   const [attended, setAttended] = useState("Yes");
@@ -21,7 +25,8 @@ export default function OutcomePage() {
 
   if (state === "saved") {
     return (
-      <main className="min-h-screen bg-cream flex items-center justify-center px-6">
+      <main className="relative min-h-screen bg-cream flex items-center justify-center px-6">
+        <div className="absolute left-6 top-5">{back}</div>
         <div className="bg-cream-soft rounded-3xl p-8 max-w-md text-center">
           <h1 className="font-display text-2xl text-brown mb-2">Outcome saved</h1>
           <p className="text-brown/70 text-sm">
@@ -56,6 +61,7 @@ export default function OutcomePage() {
   return (
     <main className="min-h-screen bg-cream">
       <div className="max-w-2xl mx-auto px-6 py-12">
+        <div className="mb-6">{back}</div>
         <p className="text-terra text-xs uppercase tracking-[0.2em] font-semibold">Outcome · consultation</p>
         <h1 className="font-display text-3xl text-brown mt-2">After the consultation</h1>
         <p className="text-brown/70 text-sm mt-1 mb-6">
