@@ -50,6 +50,7 @@ export const EMAIL_TEMPLATES = [
   "payment-failed-alert",
   "password-reset",
   "doctor-application-failed-alert",
+  "data-request-alert",
 ] as const;
 export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number];
 
@@ -76,6 +77,7 @@ export const TEMPLATE_ROWS: Readonly<Record<EmailTemplate, string>> = {
   "payment-failed-alert": "Stage 3b",
   "password-reset": "Stage 5",
   "doctor-application-failed-alert": "Doctor form",
+  "data-request-alert": "TP72",
 };
 
 type Written = "en" | "af";
@@ -97,6 +99,7 @@ const ENGLISH_ONLY = new Set<EmailTemplate>([
   "meet-doctor",
   "payment-failed-alert",
   "doctor-application-failed-alert",
+  "data-request-alert",
 ]);
 
 // ── Fields per template ───────────────────────────────────────────
@@ -146,6 +149,8 @@ export const TEMPLATE_FIELDS: Readonly<Record<EmailTemplate, Readonly<Record<str
   "password-reset": { resetUrl: req("url") },
   // To Busi only. No fields: nothing about the doctor goes in it.
   "doctor-application-failed-alert": {},
+  // To the information officer (TP72). The day it must be answered by; nothing about her.
+  "data-request-alert": { answerBy: req("date") },
 };
 
 /**
@@ -191,6 +196,7 @@ export function sampleParams(template: EmailTemplate, origin: string): EmailPara
     "payment-failed-alert": {},
     "password-reset": { resetUrl: `${o}/signin/reset?token=SampleToken123` },
     "doctor-application-failed-alert": {},
+    "data-request-alert": { answerBy: "2027-01-13" },
   };
   return samples[template];
 }
@@ -566,6 +572,21 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
         p("Hello,"),
         p("Someone tried to apply to the Mandi doctor panel on joinmandi.com just now, and the application didn't save. They were asked to try again or to email us."),
         p("The error code is in the app's logs, on the line starting [doctor-application]. This email holds nothing about them on purpose."),
+        p("Mandi"),
+      ],
+      footer: { links: ["privacy"] },
+    },
+  },
+
+  // Internal: to the information officer only (TP72). English only.
+  "data-request-alert": {
+    en: {
+      subject: "A data request has been open 25 days",
+      preheader: "It must be answered by {answerBy}.",
+      blocks: [
+        p("Hello,"),
+        p("A member asked for her data through My privacy 25 days ago, and the request is still open. POPIA gives us 30 days: please answer it by {answerBy}."),
+        p("The request is in care.data_requests. This email holds nothing about her on purpose."),
         p("Mandi"),
       ],
       footer: { links: ["privacy"] },

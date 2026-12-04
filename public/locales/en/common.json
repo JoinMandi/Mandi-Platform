@@ -1493,5 +1493,215 @@
     "submit": "Say hello on WhatsApp",
     "later": "Maybe later. I'll find Hermi under Help.",
     "firstMessage": "Hello Hermi, I've just joined Mandi."
+  },
+  "member": {
+    "_status": "Evelien's v4 boards, 6 · Her Mandi, as a member (Stage 8a), as written.",
+    "nav": {
+      "label": "My Mandi",
+      "home": "Home",
+      "blanket": "Blanket",
+      "diary": "Diary",
+      "learn": "Learn",
+      "me": "Me",
+      "myBlankets": "My blankets",
+      "menopause101": "Menopause 101",
+      "help": "Help"
+    },
+    "back": "Back",
+    "home": {
+      "member": "Member",
+      "greeting": {
+        "morning": "Good morning",
+        "afternoon": "Good afternoon",
+        "evening": "Good evening"
+      },
+      "stageLabel": "YOUR DOCTOR",
+      "findingTitle": "We're finding your doctor",
+      "findingLine": "We'll email you within 48 hours with your doctor's name.",
+      "matchedTitle": "{{doctor}}, {{town}}",
+      "matchedTitleNoTown": "{{doctor}}",
+      "matchedLine": "Booking opens on {{date}}. We'll email you.",
+      "blanketTitle": "My blanket",
+      "blanketLine": "MenoScore {{score}} · {{date}}",
+      "diaryTitle": "How was today?",
+      "diaryPill": "Diary",
+      "streakOne": "You've filled it in 1 day in a row.",
+      "streakMany": "You've filled it in {{count}} days in a row.",
+      "noStreak": "Two minutes, once a day.",
+      "learnTitle": "Menopause 101",
+      "lessonPill": "Lesson {{n}}",
+      "lessonsDone": "{{done}} of 6 lessons done.",
+      "whatsapp": "Questions? Message Mandi on WhatsApp",
+      "sectionBlanket": "MY BLANKET",
+      "sectionToday": "TODAY",
+      "sectionLearn": "MENOPAUSE 101",
+      "scoreDate": "MenoScore · {{date}}",
+      "seeAll": "See all my blankets",
+      "openDiary": "Open my diary",
+      "lessonOf": "Lesson {{n}} of 6",
+      "carryOn": "Carry on",
+      "noBlanket": "Your blanket will be here once your answers are in."
+    },
+    "blanket": {
+      "label": "MY BLANKET",
+      "labelDate": "MY BLANKET · {{date}}",
+      "alt": "Your blanket",
+      "oneTitle": "Your blanket",
+      "oneLine": "Stitched from your {{date}} answers. Your next one comes at your six-week check-in.",
+      "goldenTitleOne": "1 patch has turned golden",
+      "goldenTitle": "{{count}} patches have turned golden",
+      "goldenLine": "Golden patches are where you feel better than when you started.",
+      "changedMost": "{{area}} has changed the most.",
+      "harder": "Some patches are where things are harder than when you started; they keep their colour.",
+      "from": "From {{score}} on {{date}}",
+      "to": "to {{score}} on {{date}}",
+      "seeAll": "See all my blankets",
+      "none": "Your blanket will be here once your answers are in."
+    },
+    "area": {
+      "mind-cognition": "Your thinking",
+      "mood": "How you feel inside",
+      "nervous-system": "Heat and sleep",
+      "body": "Your body and energy",
+      "urogenital": "Your cycle and intimate health",
+      "other": "The surprising ones",
+      "quality-of-life": "Your daily life"
+    },
+    "history": {
+      "title": "All my blankets",
+      "line": "Every time you answer, a new blanket.",
+      "kind": {
+        "start": "where you started",
+        "sixWeeks": "six weeks",
+        "fourMonths": "four months",
+        "again": "answered again"
+      }
+    },
+    "diary": {
+      "title": "How was today?",
+      "line": "Mood, energy and sleep every day, then your six from your last blanket.",
+      "everyDay": "every day",
+      "item": {
+        "mood": "Mood",
+        "energy": "Energy",
+        "sleep": "Sleep"
+      },
+      "choice": {
+        "mood": {
+          "low": "Low",
+          "okay": "Okay",
+          "good": "Good",
+          "great": "Great"
+        },
+        "energy": {
+          "veryLow": "Very low",
+          "low": "Low",
+          "okay": "Okay",
+          "good": "Good"
+        },
+        "severity": {
+          "none": "None",
+          "mild": "Mild",
+          "moderate": "Moderate",
+          "severe": "Severe"
+        }
+      },
+      "save": "Save today",
+      "saving": "Saving…",
+      "saved": "Saved. See you tomorrow.",
+      "missing": "Please choose one for each.",
+      "error": "That didn't save. Please try again."
+    },
+    "learn": {
+      "title": "Menopause 101",
+      "line": "Short lessons in plain words. Watch when it suits you.",
+      "comingSoon": "Coming soon",
+      "pill": "Lesson {{n}} · {{length}}",
+      "pillNoLength": "Lesson {{n}}",
+      "minutes": "{{n}} min",
+      "play": "Play lesson {{n}}",
+      "done": "Done",
+      "lessons": {
+        "l1": "What is happening in your body",
+        "placeholder": "[Lesson title]"
+      }
+    },
+    "me": {
+      "title": "Me",
+      "email": "Email",
+      "membership": "Membership",
+      "perMonth": "{{price}} a month",
+      "nextPayment": "Next payment",
+      "myDoctor": "My doctor",
+      "beingMatched": "Being matched",
+      "help": "Help",
+      "helpWhatsApp": "Mandi WhatsApp",
+      "helpMedicalAid": "medical aid",
+      "helpPartner": "partner guide",
+      "language": "Language",
+      "english": "English",
+      "afrikaans": "Afrikaans",
+      "comingSoon": "isiZulu and isiXhosa coming soon.",
+      "languageError": "That didn't change. Please try again.",
+      "privacy": "My privacy",
+      "choices": "{{count}} choices",
+      "choicesOne": "1 choice",
+      "manage": "Change or cancel my membership",
+      "manageError": "We couldn't open Paystack just now. Please try again in a minute.",
+      "signOut": "Sign out"
+    },
+    "privacy": {
+      "title": "My privacy",
+      "line": "You decide. Change any choice, or ask for your data.",
+      "name": {
+        "C1": "Use of my answers",
+        "C2": "Save in my account",
+        "C3": "Share with my doctor",
+        "C4": "Voice recording",
+        "C5": "Check-in contact",
+        "C6": "Research and hearing from Mandi"
+      },
+      "given": "Given {{date}}",
+      "givenAge": "Given {{date}}, with \"I am 18 or older\"",
+      "givenDoctor": "Given {{date}} · {{doctor}}",
+      "voiceLine": "Part of every pilot appointment",
+      "required": "Required",
+      "withdraw": "Withdraw",
+      "change": "Change",
+      "channel": {
+        "email": "email",
+        "whatsapp": "WhatsApp"
+      },
+      "confirm": "Withdraw \"{{name}}\"?",
+      "confirmC3": "Your summary stops being shared, and we stop finding you a doctor.",
+      "confirmC5": "We stop checking in with you.",
+      "confirmYes": "Yes, withdraw",
+      "confirmNo": "Keep it",
+      "changeC5": "Change how we reach you",
+      "stopC5": "Stop check-ins",
+      "error": "That didn't save. Please try again.",
+      "askData": "Ask for my data",
+      "deleteAccount": "Delete my account"
+    },
+    "data": {
+      "title": "Ask for your data",
+      "line": "We answer within 30 days, free of charge.",
+      "what": "What would you like us to do?",
+      "kind": {
+        "copy": "Send me a copy of my data",
+        "correct": "Correct something",
+        "delete": "Delete my data",
+        "object": "I object to a use of my data"
+      },
+      "detailsCorrect": "What should we correct?",
+      "detailsObject": "Which use do you object to?",
+      "officer": "Your request goes to Mandi's information officer at {{address}}.",
+      "officerNoAddress": "Your request goes to Mandi's information officer.",
+      "send": "Send my request",
+      "sending": "Sending…",
+      "sent": "Thank you. Your request is logged today, {{date}}. We'll answer by {{by}}.",
+      "choose": "Please choose what you'd like us to do.",
+      "error": "That didn't send. Please try again."
+    }
   }
 }

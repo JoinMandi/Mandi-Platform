@@ -493,3 +493,49 @@ export interface PilotAlertRow {
   claimed_at: string | null;
   sent_at: string | null;
 }
+
+// ── Stage 8a, the member area (0017_member_area) ──────────────────
+
+/** care.diary_entries: one row per day per item (TP25). */
+export interface DiaryEntryRow {
+  id: string;
+  user_id: string;
+  /** "2026-12-14" (SAST day). */
+  entry_date: string;
+  /** "mood", "energy", "sleep", or a question id such as "q29". */
+  item: string;
+  /** 0–3: the index of the pill she chose. */
+  value: number;
+  created_at: string;
+  updated_at: string;
+}
+
+/** web.lesson_progress (TP26). */
+export interface LessonProgressRow {
+  user_id: string;
+  lesson_id: string;
+  done_at: string;
+}
+
+/** care.data_requests (TP72). No FK on user_id: the request outlives the account. */
+export interface DataRequestRow {
+  id: string;
+  user_id: string | null;
+  kind: "copy" | "correct" | "delete" | "object";
+  details: string | null;
+  received_at: string;
+  /** The SAST day it arrived. */
+  received_on: string;
+  closed_at: string | null;
+  alerted_at: string | null;
+}
+
+/** web.member_subscriptions (TP64b). Service role only. */
+export interface MemberSubscriptionRow {
+  provider: "paystack" | "peach";
+  customer_code: string;
+  visitor_id: string | null;
+  subscription_code: string | null;
+  next_payment_at: string | null;
+  updated_at: string;
+}

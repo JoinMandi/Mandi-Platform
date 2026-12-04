@@ -2,52 +2,14 @@
 
 import { getSessionUser } from "@/server/auth";
 import { latestResponseForUser } from "@/server/data/questionnaire";
-import { recentLogsForUser, upsertSymptomLog } from "@/server/data/symptom-logs";
-import { listCheckinsForUser } from "@/server/data/checkins";
+import { recentLogsForUser } from "@/server/data/symptom-logs";
 import { withUser } from "@/server/db/withUser";
-import type {
-  QuestionnaireResponseRow,
-  SymptomLogRow,
-  CheckinRow,
-} from "@/lib/types/database";
+import type { QuestionnaireResponseRow } from "@/lib/types/database";
 
 function isoDaysAgo(daysAgo: number): string {
   const d = new Date();
   d.setDate(d.getDate() - daysAgo);
   return d.toISOString().slice(0, 10);
-}
-
-export async function fetchMyJourney(): Promise<{
-  email: string | null;
-  latest: QuestionnaireResponseRow | null;
-  logs: SymptomLogRow[];
-  checkins: CheckinRow[];
-} | null> {
-  const user = await getSessionUser();
-  if (!user) return null;
-  return withUser({ id: user.id, role: user.role }, async (db) => {
-    const latest = await latestResponseForUser(db, user.id);
-    const logs = await recentLogsForUser(db, user.id, isoDaysAgo(6));
-    const checkins = await listCheckinsForUser(db, user.id);
-    return { email: user.email, latest, logs, checkins };
-  });
-}
-
-export async function logSymptom(
-  loggedDate: string,
-  domain: string,
-  score: number,
-): Promise<SymptomLogRow | null> {
-  const user = await getSessionUser();
-  if (!user) return null;
-  return withUser({ id: user.id, role: user.role }, (db) =>
-    upsertSymptomLog(db, {
-      user_id: user.id,
-      logged_date: loggedDate,
-      domain,
-      score,
-    }),
-  );
 }
 
 export async function fetchDoctorSummary(): Promise<{

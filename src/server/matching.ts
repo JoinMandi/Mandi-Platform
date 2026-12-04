@@ -15,6 +15,7 @@ import {
   shortLanguages,
   waitingHours,
 } from "@/lib/domain/matching";
+import { memberLanguage } from "@/lib/domain/member-dates";
 import type { MatchingScreen, MatchResult } from "@/lib/types/models";
 import { lastJourneyEvent, lockVisitorJourney } from "@/server/data/journey-events";
 import {
@@ -99,7 +100,8 @@ async function matchInTransaction(
   // The same transaction: recordJourneyStep runs on this client, under the lock already held.
   await recordJourneyStep(her, "matched", { doctor_id: doctor.id, matched_by: input.adminId }, (fn) => fn(db));
   const key = meetDoctorKey(her.visitor_id);
-  await queueEmail(db, { key, template: "meet-doctor", lang: "en", to: her.email, params });
+  // In her language (Me, Stage 8a); the template falls back to English until it has an Afrikaans text.
+  await queueEmail(db, { key, template: "meet-doctor", lang: memberLanguage(her.language_code), to: her.email, params });
   return { ok: true, pilotId: pilotId(input.pilotNo), doctorName: doctor.name, key };
 }
 

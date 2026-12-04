@@ -90,3 +90,25 @@ export async function claimVisitorRuns(db: Db, visitorId: string, userId: string
   );
   return rows.length;
 }
+
+/**
+ * Her submitted runs with their answers, oldest first (`withUser`: RLS shows
+ * her own runs and items only). Answers are keyed by question key as stored
+ * ("29", or "q29" in older rows); the caller sanitises them.
+ */
+export function submittedRunsForUser(
+  db: Db,
+  userId: string,
+): Promise<{ id: string; submitted_at: string; answers: Record<string, unknown> }[]> {
+  return all(
+    db,
+    `select r.id, r.submitted_at,
+            coalesce(jsonb_object_agg(i.question_key, i.answer) filter (where i.id is not null), '{}'::jsonb) as answers
+       from web.questionnaire_runs r
+       left join web.questionnaire_items i on i.run_id = r.id
+      where r.user_id = $1 and r.status = 'submitted' and r.submitted_at is not null
+      group by r.id, r.submitted_at
+      order by r.submitted_at, r.id`,
+    [userId],
+  );
+}

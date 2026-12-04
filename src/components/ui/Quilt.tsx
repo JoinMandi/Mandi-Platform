@@ -18,8 +18,18 @@ interface QuiltProps {
   gapPx?: number;
   /** Draw patches still to come as dashed outlines instead of a faint ghost. */
   pendingOutline?: boolean;
+  /**
+   * The member area's golden patch (Stage 8a): a 135deg #FFF8C4, #FFE45C,
+   * #FFC61A cloth, #B8661A motif and a golden glow. Without it, golden
+   * patches are drawn as in Stages 4 and 5.
+   */
+  memberGold?: boolean;
   className?: string;
 }
+
+/** Stage 8a golden patch: motif colour and glow. */
+const MEMBER_GOLD_INK = "#B8661A";
+const MEMBER_GOLD_GLOW = "0 0 0 2px #FFD23F, 0 0 14px 2px rgba(255,214,64,.95)";
 
 // ── Fabric weaves ──────────────────────────────────────────────
 // Every weave is drawn as a bold low-count motif grid (2×2 or 3×3) so the
@@ -223,18 +233,23 @@ function FabricSwatch({ patch }: { patch: QuiltPatch }) {
 }
 
 function PatchCell({
-  patch,
+  patch: drawn,
   stitched,
   highlighted,
   reveal,
   outline,
+  memberGold = false,
 }: {
   patch: QuiltPatch;
   stitched: boolean;
   highlighted: boolean;
   reveal: boolean;
   outline: boolean;
+  memberGold?: boolean;
 }) {
+  const gold = memberGold && drawn.isGolden;
+  const patch = gold ? { ...drawn, ink: MEMBER_GOLD_INK } : drawn;
+  const gradientId = `mandi-gold-${patch.index}`;
   // A square viewBox + width:100% + height:auto makes the patch size itself.
   const svgClass = "block h-auto w-full";
 
@@ -297,10 +312,22 @@ function PatchCell({
     <svg
       viewBox="0 0 100 100"
       className={`${svgClass} animate-stitch-in ${patch.isGolden ? "animate-patch-shimmer" : ""}`}
-      style={reveal ? { animationDelay: `${patch.index * 16}ms` } : undefined}
+      style={{
+        ...(reveal ? { animationDelay: `${patch.index * 16}ms` } : {}),
+        ...(gold ? { boxShadow: MEMBER_GOLD_GLOW, borderRadius: "9%" } : {}),
+      }}
       aria-hidden
     >
-      <rect x={3} y={3} width={94} height={94} rx={9} fill={patch.ground} />
+      {gold && (
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#FFF8C4" />
+            <stop offset="45%" stopColor="#FFE45C" />
+            <stop offset="100%" stopColor="#FFC61A" />
+          </linearGradient>
+        </defs>
+      )}
+      <rect x={3} y={3} width={94} height={94} rx={9} fill={gold ? `url(#${gradientId})` : patch.ground} />
       <FabricSwatch patch={patch} />
       {/* fabric edge */}
       <rect
@@ -338,7 +365,7 @@ function PatchCell({
           strokeWidth={4}
         />
       )}
-      {patch.isGolden && <circle cx={50} cy={50} r={7} fill="#FFF6DC" opacity={0.95} />}
+      {patch.isGolden && !gold && <circle cx={50} cy={50} r={7} fill="#FFF6DC" opacity={0.95} />}
     </svg>
   );
 }
@@ -352,6 +379,7 @@ export default function Quilt({
   patchPx,
   gapPx = 5,
   pendingOutline = false,
+  memberGold = false,
   className = "",
 }: QuiltProps) {
   const gap = variant === "compact" ? "gap-1" : "gap-1.5";
@@ -374,6 +402,7 @@ export default function Quilt({
           highlighted={highlightDomain !== undefined && p.domainIndex === highlightDomain}
           reveal={reveal}
           outline={pendingOutline}
+          memberGold={memberGold}
         />
       ))}
     </div>

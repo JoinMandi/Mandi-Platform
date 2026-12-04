@@ -129,7 +129,14 @@ export function buildQuilt(
   visible: Question[],
   currentAnswers?: Record<number, unknown> | null,
   previousAnswers?: Record<number, unknown> | null,
+  /**
+   * The member area (Stage 8a) decides golden patches itself
+   * (goldenPatches in member-blankets.ts): with `golden`, exactly those
+   * patches are golden, and there is no easter-egg patch.
+   */
+  opts: { golden?: Iterable<number> } = {},
 ): QuiltPatch[] {
+  const goldenOverride = opts.golden ? new Set(Array.from(opts.golden)) : null;
   const rand = mulberry32(0x4d414e44); // seed: "MAND"
 
   // Patches that improved on a re-run turn golden (never the sensitive ones).
@@ -165,8 +172,9 @@ export function buildQuilt(
     const variant = Math.floor(rand() * 4);
     const scale: 2 | 3 = rand() < 0.5 ? 2 : 3;
 
-    const isGolden =
-      q.id === goldenId || (improved.has(q.id) && !SENSITIVE_IDS.has(q.id));
+    const isGolden = goldenOverride
+      ? goldenOverride.has(q.id) && !SENSITIVE_IDS.has(q.id)
+      : q.id === goldenId || (improved.has(q.id) && !SENSITIVE_IDS.has(q.id));
 
     if (isGolden) {
       weave = "shweshwe";

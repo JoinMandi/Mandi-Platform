@@ -119,6 +119,43 @@ export interface WebhookSummary {
   amountCents: number | null;
   status: string | null;
   plan: string | null;
+  /**
+   * Stage 8a (TP64b): her provider customer code (charge.success and
+   * subscription.create), and, from subscription.create, her subscription
+   * code and next payment date. Only there when the event carries them.
+   */
+  customerCode?: string;
+  subscriptionCode?: string;
+  /** ISO timestamp. */
+  nextPaymentAt?: string;
+}
+
+/** A Paystack customer code, e.g. `CUS_xnxdt6s1zg1f4nx`. */
+export function isCustomerCode(value: unknown): value is string {
+  return typeof value === "string" && /^CUS_[A-Za-z0-9]{1,60}$/.test(value);
+}
+
+/** A Paystack subscription code, e.g. `SUB_vsyqdmlzble3uii`. */
+export function isSubscriptionCode(value: unknown): value is string {
+  return typeof value === "string" && /^SUB_[A-Za-z0-9]{1,60}$/.test(value);
+}
+
+/** An ISO timestamp, or undefined. */
+export function isoTime(value: unknown): string | undefined {
+  if (typeof value !== "string" || value.length > 40) return undefined;
+  const at = Date.parse(value);
+  return Number.isNaN(at) ? undefined : new Date(at).toISOString();
+}
+
+/** We only ever send her to Paystack's own subscription page, over HTTPS. */
+export function isPaystackManageUrl(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname === "paystack.com" && url.pathname.startsWith("/manage/subscriptions/") && !url.username && !url.password;
+  } catch {
+    return false;
+  }
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -139,6 +176,9 @@ export function readSummary(value: unknown): WebhookSummary {
     amountCents: typeof v.amountCents === "number" && Number.isInteger(v.amountCents) ? v.amountCents : null,
     status: str(v.status),
     plan: str(v.plan),
+    ...(isCustomerCode(v.customerCode) ? { customerCode: v.customerCode } : {}),
+    ...(isSubscriptionCode(v.subscriptionCode) ? { subscriptionCode: v.subscriptionCode } : {}),
+    ...(isoTime(v.nextPaymentAt) ? { nextPaymentAt: isoTime(v.nextPaymentAt) } : {}),
   };
 }
 

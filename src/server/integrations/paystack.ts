@@ -14,8 +14,12 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { GetSecretValueCommand, SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import {
+  isCustomerCode,
   isPaystackCheckoutUrl,
+  isPaystackManageUrl,
   isPlanCode,
+  isSubscriptionCode,
+  isoTime,
   isTestSecretKey,
   isVisitorId,
   planFor,
@@ -139,6 +143,25 @@ function outcomeOf(eventType: string, data: Record<string, unknown>): WebhookOut
   return "ignore";
 }
 
+/**
+ * Stage 8a (TP64b): what lets the server make her "manage my subscription"
+ * link. Her customer code from a paid charge (with her visitor id in the
+ * metadata), and from subscription.create her subscription code and next
+ * payment date. Test-mode events only. Never her email or card.
+ */
+function subscriptionFields(eventType: string, data: Record<string, unknown>): Partial<WebhookSummary> {
+  if (data.domain !== "test") return {};
+  const customer = (data.customer && typeof data.customer === "object" ? data.customer : {}) as Record<string, unknown>;
+  const customerCode = isCustomerCode(customer.customer_code) ? customer.customer_code : undefined;
+  if (!customerCode) return {};
+  if (eventType === "charge.success") return { customerCode };
+  if (eventType === "subscription.create" && isSubscriptionCode(data.subscription_code)) {
+    const next = isoTime(data.next_payment_date);
+    return { customerCode, subscriptionCode: data.subscription_code, ...(next ? { nextPaymentAt: next } : {}) };
+  }
+  return {};
+}
+
 export class PaystackProvider implements PaymentProvider {
   readonly name = "paystack" as const;
 
@@ -203,6 +226,22 @@ export class PaystackProvider implements PaymentProvider {
     };
   }
 
+  /** GET /subscription/:code/manage/link: Paystack's own page for changing her card or cancelling. */
+  async manageLink(subscriptionCode: string): Promise<string> {
+    if (!isSubscriptionCode(subscriptionCode)) throw new PaymentProviderError("bad_subscription_code");
+    const data = await this.call(`/subscription/${encodeURIComponent(subscriptionCode)}/manage/link`, { method: "GET" });
+    if (!isPaystackManageUrl(data.link)) throw new PaymentProviderError("bad_manage_url");
+    return data.link;
+  }
+
+  /** GET /subscription/:code: the next payment date, or null once it is cancelled (or live). */
+  async nextPayment(subscriptionCode: string): Promise<string | null> {
+    if (!isSubscriptionCode(subscriptionCode)) throw new PaymentProviderError("bad_subscription_code");
+    const data = await this.call(`/subscription/${encodeURIComponent(subscriptionCode)}`, { method: "GET" });
+    if (data.domain !== "test" || data.status !== "active") return null;
+    return isoTime(data.next_payment_date) ?? null;
+  }
+
   /** HMAC-SHA512 of the raw body with the secret key, in `x-paystack-signature`. */
   async verifyWebhook(rawBody: string, headers: Headers): Promise<boolean> {
     const given = headers.get("x-paystack-signature")?.trim().toLowerCase() ?? "";
@@ -242,6 +281,7 @@ export class PaystackProvider implements PaymentProvider {
       amountCents: int(data.amount),
       status: str(data.status, 40),
       plan: str(plan, 64),
+      ...subscriptionFields(eventType, data),
     };
     return { eventId, eventType, summary };
   }

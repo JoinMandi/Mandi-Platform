@@ -246,6 +246,62 @@ describe("parseWebhook", () => {
   });
 });
 
+describe("Stage 8a: her subscription (TP64b)", () => {
+  const event = (eventType: string, data: Record<string, unknown>) => JSON.stringify({ event: eventType, data });
+
+  it("keeps her customer code from a paid charge, never her email", () => {
+    const parsed = provider().parseWebhook(
+      event("charge.success", {
+        id: 1, domain: "test", status: "success", reference: `mandi-${VID}`, amount: 9900,
+        metadata: { pilot_visitor_id: VID }, customer: { email: "her@example.test", customer_code: "CUS_abc123" },
+      }),
+    );
+    expect(parsed?.summary).toMatchObject({ outcome: "paid", visitorId: VID, customerCode: "CUS_abc123" });
+    expect(JSON.stringify(parsed)).not.toMatch(/her@example/);
+  });
+
+  it("keeps her subscription code and next payment date from subscription.create", () => {
+    const parsed = provider().parseWebhook(
+      event("subscription.create", {
+        domain: "test", status: "active", subscription_code: "SUB_vsyqdmlzble3uii", email_token: "secret-token",
+        next_payment_date: "2027-01-14T08:00:00.000Z", customer: { email: "her@example.test", customer_code: "CUS_abc123" },
+      }),
+    );
+    expect(parsed?.summary).toMatchObject({
+      outcome: "ignore",
+      customerCode: "CUS_abc123",
+      subscriptionCode: "SUB_vsyqdmlzble3uii",
+      nextPaymentAt: "2027-01-14T08:00:00.000Z",
+    });
+    expect(JSON.stringify(parsed)).not.toMatch(/her@example|secret-token/);
+  });
+
+  it("ignores live events and malformed codes", () => {
+    const p = provider();
+    const live = p.parseWebhook(event("subscription.create", { domain: "live", subscription_code: "SUB_x", customer: { customer_code: "CUS_a" } }));
+    expect(live?.summary.subscriptionCode).toBeUndefined();
+    const bad = p.parseWebhook(event("subscription.create", { domain: "test", subscription_code: "x'; drop", customer: { customer_code: "CUS_a" } }));
+    expect(bad?.summary.subscriptionCode).toBeUndefined();
+  });
+
+  it("asks Paystack for the manage link for her subscription code, and checks it is Paystack's page", async () => {
+    const fetchImpl = reply(200, { status: true, data: { link: "https://paystack.com/manage/subscriptions/qlgwhpyq1ts9nsw?subscription_token=abc" } });
+    expect(await provider(fetchImpl).manageLink("SUB_vsyqdmlzble3uii")).toBe(
+      "https://paystack.com/manage/subscriptions/qlgwhpyq1ts9nsw?subscription_token=abc",
+    );
+    expect(String(fetchImpl.mock.calls[0][0])).toBe("https://api.paystack.co/subscription/SUB_vsyqdmlzble3uii/manage/link");
+    await expect(provider(reply(200, { status: true, data: { link: "https://evil.example/x" } })).manageLink("SUB_a")).rejects.toMatchObject({ code: "bad_manage_url" });
+    await expect(provider().manageLink("../x")).rejects.toMatchObject({ code: "bad_subscription_code" });
+  });
+
+  it("reads the next payment date of an active test subscription", async () => {
+    const active = reply(200, { status: true, data: { domain: "test", status: "active", next_payment_date: "2027-01-14T08:00:00.000Z" } });
+    expect(await provider(active).nextPayment("SUB_a")).toBe("2027-01-14T08:00:00.000Z");
+    const cancelled = reply(200, { status: true, data: { domain: "test", status: "cancelled", next_payment_date: null } });
+    expect(await provider(cancelled).nextPayment("SUB_a")).toBeNull();
+  });
+});
+
 describe("the port", () => {
   it("picks Paystack unless PAYMENT_PROVIDER says peach", () => {
     expect(providerName(undefined)).toBe("paystack");

@@ -40,6 +40,7 @@ import {
   unprocessedInboxIds,
 } from "@/server/data/payment-inbox";
 import { lastJourneyEventAt } from "@/server/data/journey-events";
+import { linkCustomer, saveSubscription } from "@/server/data/member-subscriptions";
 import { assignPilotNo, findVisitor } from "@/server/data/visitors";
 import { withService } from "@/server/db/withUser";
 import { dispatchEmails, emailContext, queueEmail } from "@/server/email";
@@ -182,6 +183,7 @@ export async function processInboxEvent(id: number, deps: PaymentDeps = {}): Pro
     const alertTo = deps.alertTo ?? paymentAlertAddress();
     let queued = false;
     await service(async (db) => {
+      await keepSubscriptionCodes(db, row.provider, summary);
       if (alertKey) queued = await queueEmail(db, { key: alertKey, template: "payment-failed-alert", lang: "en", to: alertTo });
       await markInboxProcessed(db, id, write.result);
     });
@@ -192,6 +194,25 @@ export async function processInboxEvent(id: number, deps: PaymentDeps = {}): Pro
     await service((db) => releaseInboxEvent(db, id, `error:${code}`)).catch(() => {});
     console.error(`[payments] inbox ${id} failed: ${code}`);
     return `error:${code}`;
+  }
+}
+
+/**
+ * Stage 8a (TP64b): her customer code from a paid charge (tied to her visitor),
+ * and her subscription code from subscription.create, so the server can make
+ * her "Change or cancel my membership" link. Codes only, never her email.
+ */
+async function keepSubscriptionCodes(
+  db: Parameters<Parameters<ServiceRunner>[0]>[0],
+  provider: PaymentProviderName,
+  summary: ReturnType<typeof readSummary>,
+): Promise<void> {
+  if (!summary.customerCode) return;
+  if (summary.outcome === "paid" && summary.visitorId) {
+    await linkCustomer(db, provider, summary.customerCode, summary.visitorId);
+  }
+  if (summary.subscriptionCode) {
+    await saveSubscription(db, provider, summary.customerCode, summary.subscriptionCode, summary.nextPaymentAt ?? null);
   }
 }
 

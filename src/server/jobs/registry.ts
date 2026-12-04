@@ -4,6 +4,7 @@
  * A job returns a small summary for web.job_runs: counts only, never an
  * address or any content.
  */
+import { queueDataRequestAlerts } from "@/server/data-requests";
 import { dispatchEmails } from "@/server/email";
 import { sweepPaymentInbox } from "@/server/payments";
 import { dispatchPilotAlerts, queueOverdueAlerts } from "@/server/pilot-alerts";
@@ -17,16 +18,19 @@ export interface Job {
 export const JOBS: Record<string, Job> = {
   /**
    * Every 15 minutes: process any payment webhook the route didn't finish
-   * (its alert email is queued then), then drain the email outbox. Then
+   * (its alert email is queued then), queue the "data request open 25 days"
+   * alert for any POPIA request still open (TP72, once each), then drain the
+   * email outbox. Then
    * queue "Match overdue (48 h)" for anyone waiting 48 hours (once each) and
    * post any pending #pilot-alerts.
    */
   sweep: {
     async run() {
       const inbox = await sweepPaymentInbox();
+      const dataRequests = await queueDataRequestAlerts();
       const emails = await dispatchEmails();
       const overdue = await queueOverdueAlerts();
-      return { ...inbox, ...emails, ...overdue, ...(await dispatchPilotAlerts()) };
+      return { ...inbox, ...dataRequests, ...emails, ...overdue, ...(await dispatchPilotAlerts()) };
     },
   },
   /** 07:00 Africa/Johannesburg. Nothing to send yet; recorded so the schedule can be seen working. */
