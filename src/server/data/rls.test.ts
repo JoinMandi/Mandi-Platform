@@ -12,7 +12,15 @@ import {
 import { enqueueEmail } from "./email-outbox";
 import { attachmentsFor, insertEmailAttachment } from "./email-attachments";
 import { finishJobRun, startJobRun } from "./job-runs";
-import { claimVisitorRuns, listRunItems, upsertRunItem } from "./questionnaire-runs";
+import {
+  claimVisitorRuns,
+  findRunByToken,
+  insertRun,
+  listRunItems,
+  resumeTokenHash,
+  submitRunByToken,
+  upsertRunItem,
+} from "./questionnaire-runs";
 import { findMemberContact, saveMemberPhone } from "./member-contact";
 import { markResetLinkUsed } from "./password-resets";
 import { deleteUserRow, findUserByEmail } from "./users";
@@ -415,6 +423,32 @@ describe.skipIf(!ownerUrl)("database authorisation", () => {
         [RUN_A, key],
       );
       expect(raw.rows[0].t).toBe(Array.isArray(answer) ? "array" : "string");
+    } finally {
+      await c.query("rollback").catch(() => {});
+      await c.end();
+    }
+  });
+
+  it("keeps only the SHA-256 of a resume token, and finds the run by it (DB-0018)", async () => {
+    const c = client(serviceUrl);
+    await c.connect();
+    const token = "launch-fix-resume-token-0123456789abcdef";
+    try {
+      await c.query("begin");
+      await c.query("select set_config('app.user_role', 'service', true)");
+      const id = await insertRun(c, { token, user_id: null, version_id: VERSION, visitor_id: null, source: null });
+      expect((await findRunByToken(c, token))?.id).toBe(id);
+      expect(await findRunByToken(c, `${token}x`)).toBeNull();
+
+      const row = await c.query<Record<string, unknown>>("select * from web.questionnaire_runs where id = $1", [id]);
+      expect(row.rows[0]).not.toHaveProperty("idempotency_key");
+      expect(Buffer.from(row.rows[0].resume_token_hash as Buffer).equals(resumeTokenHash(token))).toBe(true);
+      // Nowhere in the row as text.
+      const plain = await c.query("select 1 from web.questionnaire_runs r where r::text like $1", [`%${token}%`]);
+      expect(plain.rowCount).toBe(0);
+
+      expect(await submitRunByToken(c, token)).toBe(1);
+      expect((await findRunByToken(c, token))?.status).toBe("submitted");
     } finally {
       await c.query("rollback").catch(() => {});
       await c.end();

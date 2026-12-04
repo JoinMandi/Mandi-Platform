@@ -1,11 +1,19 @@
 /** Data access — web.questionnaire_runs and web.questionnaire_items. */
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { Db } from "@/server/db/pool";
 import { all, one, run } from "@/server/db/sql";
 import type { QuestionnaireRunRow } from "@/lib/types/database";
 import type { Source } from "@/lib/domain/source";
 
 type RunRef = Pick<QuestionnaireRunRow, "id" | "status" | "visitor_id">;
+
+/**
+ * What the database keeps for her resume token: its SHA-256, never the token.
+ * Every lookup hashes the token she sends and compares hashes.
+ */
+export function resumeTokenHash(token: string): Buffer {
+  return createHash("sha256").update(token, "utf8").digest();
+}
 
 export async function insertRun(
   db: Db,
@@ -21,9 +29,9 @@ export async function insertRun(
   await run(
     db,
     `insert into web.questionnaire_runs
-       (id, user_id, version_id, idempotency_key, visitor_id, source)
+       (id, user_id, version_id, resume_token_hash, visitor_id, source)
      values ($1,$2,$3,$4,$5,$6)`,
-    [id, run_.user_id, run_.version_id, run_.token, run_.visitor_id, run_.source],
+    [id, run_.user_id, run_.version_id, resumeTokenHash(run_.token), run_.visitor_id, run_.source],
   );
   return id;
 }
@@ -31,8 +39,8 @@ export async function insertRun(
 export async function findRunByToken(db: Db, token: string): Promise<RunRef | null> {
   return one<RunRef>(
     db,
-    `select id, status, visitor_id from web.questionnaire_runs where idempotency_key = $1`,
-    [token],
+    `select id, status, visitor_id from web.questionnaire_runs where resume_token_hash = $1`,
+    [resumeTokenHash(token)],
   );
 }
 
@@ -71,8 +79,8 @@ export async function submitRunByToken(db: Db, token: string): Promise<number> {
     db,
     `update web.questionnaire_runs
      set status = 'submitted', submitted_at = now()
-     where idempotency_key = $1 and status = 'in_progress'`,
-    [token],
+     where resume_token_hash = $1 and status = 'in_progress'`,
+    [resumeTokenHash(token)],
   );
 }
 

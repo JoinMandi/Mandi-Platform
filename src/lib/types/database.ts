@@ -343,7 +343,8 @@ export interface QuestionnaireRunRow {
   user_id: string | null;
   version_id: string;
   status: "in_progress" | "submitted" | "abandoned";
-  idempotency_key: string | null;
+  /** SHA-256 of her resume token (DB-0018); the token itself is never stored. */
+  resume_token_hash: Buffer | null;
   started_at: string;
   submitted_at: string | null;
   created_at: string;
