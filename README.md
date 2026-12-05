@@ -307,6 +307,75 @@ Other useful scripts:
   you do)
 - `npm run translations:export`   CSV export for moderators
 
+### Staging reset (one-off)
+
+Removes every test person from **staging** so we start clean. It keeps one
+superadmin (`KEEP_EMAIL`, dev@joinmandi.com) with her role, plus doctor profiles,
+doctor applications (`web.exhibition_signups`), content, events, stories,
+questionnaire definitions, languages, the clinic directory, job runs, both audit
+logs and the POPIA deletion log. Everything else about a person goes, including
+the other staff accounts and `KEEP_EMAIL`'s own test runs, and the next pilot ID
+is P-0001. It writes one audit row, "Staging reset", with the counts. Both
+scripts refuse anything but staging, and refuse unless `KEEP_EMAIL` is a
+superadmin in Cognito and in the database. They print counts only, never emails.
+
+The database script ships in the migrator image, so this branch must be merged
+and deployed first. It runs with the owner connection (`migrate.env`), like
+`seed-staff.sh`. The service role can't delete the append-only consent records
+or reset the pilot numbers, and RLS would silently skip some of its deletes.
+
+Run order:
+
+1. **Snapshot RDS** and wait until it is `available`:
+   ```powershell
+   aws rds create-db-snapshot --profile mandi --region af-south-1 `
+     --db-instance-identifier mandi-staging `
+     --db-snapshot-identifier mandi-staging-before-reset
+   aws rds wait db-snapshot-available --profile mandi --region af-south-1 `
+     --db-snapshot-identifier mandi-staging-before-reset
+   ```
+2. **Database dry run.** Save this as `reset-dry.json`:
+   ```json
+   { "commands": ["cd /opt/mandi && IMAGE=$(grep '^IMAGE=' .env | cut -d= -f2) && docker run --rm --network host --env-file migrate.env -e PGSSLMODE=require -e KEEP_EMAIL=dev@joinmandi.com \"$IMAGE-migrator\" node scripts/staging-reset.mjs"] }
+   ```
+   then run it and read the output:
+   ```powershell
+   $id = aws ssm send-command --profile mandi --instance-ids <instance-id> `
+     --document-name AWS-RunShellScript --parameters file://reset-dry.json `
+     --query Command.CommandId --output text
+   aws ssm get-command-invocation --profile mandi --command-id $id `
+     --instance-id <instance-id> --query StandardOutputContent --output text
+   ```
+   It prints `KEEP_EMAIL`'s role, its `web.users` id, and per table how many
+   rows it would delete and keep. Copy the id for step 3.
+3. **Cognito dry run**, on your PC:
+   ```powershell
+   $env:AWS_PROFILE = "mandi"; $env:KEEP_EMAIL = "dev@joinmandi.com"
+   .\scripts\staging-reset-cognito.ps1 -KeepUserId <id from step 2>
+   ```
+4. **Cognito for real:** the same command with `-Confirm`. If it says "Not
+   clean", run it again: it only deletes what is left.
+5. **Database for real:** copy `reset-dry.json` to `reset-confirm.json`, add
+   ` --confirm 'reset staging'` to the end of the command, and send it the same
+   way. It deletes everything in one transaction and checks the result before
+   committing. If anything is off, it rolls back and changes nothing.
+6. Sign in as `KEEP_EMAIL` and open `/admin`: same role, and the audit log
+   shows "Staging reset".
+
+To check the next pilot ID, read `select last_value, is_called from
+research.pilot_no_seq` (`1, false` means P-0001). Don't call `nextval`: a
+sequence doesn't roll back, so the check itself would use up P-0001.
+
+Clear afterwards:
+
+- **Test phones and browsers:** clear site data for staging.joinmandi.co.za
+  (cookies and local storage). Otherwise an old visitor cookie, saved
+  questionnaire answers or a deleted tester's session stays on the device.
+- **Paystack (test mode):** cancel the test subscriptions under
+  Subscriptions, so no more renewals are charged. A charge for a visitor that
+  no longer exists is logged as `no_visitor` and does nothing.
+- Once it all looks right, delete the snapshot from step 1.
+
 ### Architecture pointer
 
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) +

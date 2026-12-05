@@ -67,7 +67,7 @@ async function cleanUp(owner: Client) {
   await owner.query(`delete from web.email_outbox where idempotency_key like 'data-request-25:%'
                       and idempotency_key in (select 'data-request-25:' || id from care.data_requests where user_id = any($1))`, [USERS]);
   await owner.query(`delete from care.data_requests where user_id = any($1)`, [USERS]);
-  await owner.query(`delete from web.member_subscriptions where visitor_id = any($1) or customer_code = 'CUS_8a8a'`, [VISITORS]);
+  await owner.query(`delete from web.member_subscriptions where visitor_id = any($1) or customer_code in ('CUS_8a8a', 'CUS_8a8agone')`, [VISITORS]);
   await owner.query(`delete from web.payment_webhook_inbox where event_id like '8a-test:%'`);
   await owner.query("begin");
   await owner.query("set local session_replication_role = replica");
@@ -341,5 +341,54 @@ describe.skipIf(!ownerUrl)("Stage 8a against the database", () => {
     } finally {
       await c.end();
     }
+  });
+
+  it("8a.7: a charge for a visitor that no longer exists logs no_visitor and does nothing else", async () => {
+    // GONE was never stored: as after an erasure or the staging reset.
+    const GONE = id(99);
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    const events = [
+      { eventId: "8a-test:gone-paid", eventType: "charge.success", summary: { outcome: "paid", reference: "mandi_gone_1", visitorId: GONE, amountCents: 14900, status: "success", plan: null, customerCode: "CUS_8a8agone" } },
+      { eventId: "8a-test:gone-failed", eventType: "charge.failed", summary: { outcome: "failed", reference: "mandi_gone_2", visitorId: GONE, amountCents: 14900, status: "failed", plan: null } },
+    ];
+    try {
+      for (const e of events) {
+        const provider = { name: "paystack", verifyWebhook: async () => true, parseWebhook: () => e } as unknown as PaymentProvider;
+        const receipt = await receiveWebhook("paystack", "{}", new Headers(), { provider });
+        const inboxId = (receipt as { inboxId: number }).inboxId;
+        expect(await processInboxEvent(inboxId, { provider, dispatch: async () => {} })).toBe("no_visitor");
+        expect(log).toHaveBeenCalledWith(`[payments] inbox ${inboxId} no_visitor`);
+        // Processed once: the sweep won't pick it up again.
+        expect(await processInboxEvent(inboxId, { provider })).toBeNull();
+      }
+      const left = await owner!.query(
+        `select (select count(*)::int from research.journey_events where visitor_id = $1) as journey,
+                (select count(*)::int from research.visitors where visitor_id = $1) as visitors,
+                (select count(*)::int from web.member_subscriptions where customer_code = 'CUS_8a8agone') as subs,
+                (select count(*)::int from web.email_outbox where idempotency_key like 'payment-failed:%mandi_gone_%') as alerts,
+                (select count(*)::int from web.payment_webhook_inbox where event_id like '8a-test:gone-%' and processed_at is null) as open`,
+        [GONE],
+      );
+      expect(left.rows[0]).toEqual({ journey: 0, visitors: 0, subs: 0, alerts: 0, open: 0 });
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("8a.8: an inbox row that keeps failing is closed after five claims, not retried forever", async () => {
+    const e = { eventId: "8a-test:stuck", eventType: "charge.success", summary: { outcome: "ignore", reference: null, visitorId: null, amountCents: null, status: null, plan: null } };
+    const provider = { name: "paystack", verifyWebhook: async () => true, parseWebhook: () => e } as unknown as PaymentProvider;
+    const receipt = await receiveWebhook("paystack", "{}", new Headers(), { provider });
+    const inboxId = (receipt as { inboxId: number }).inboxId;
+    await owner!.query(`update web.payment_webhook_inbox set attempts = 5, result = 'error:TimeoutError' where id = $1`, [inboxId]);
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(await processInboxEvent(inboxId, { provider })).toBe("gave_up:error:TimeoutError");
+    } finally {
+      err.mockRestore();
+    }
+    const row = await owner!.query(`select processed_at, result from web.payment_webhook_inbox where id = $1`, [inboxId]);
+    expect(row.rows[0].processed_at).not.toBeNull();
+    expect(row.rows[0].result).toBe("gave_up:error:TimeoutError");
   });
 });

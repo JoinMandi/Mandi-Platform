@@ -159,6 +159,9 @@ export async function receiveWebhook(
   return { status: 200, inboxId };
 }
 
+/** Claims after which a still-failing inbox row is marked processed ("gave_up:…"). */
+export const MAX_INBOX_ATTEMPTS = 5;
+
 /**
  * Processes one stored event, once. Returns its result code, or null when the
  * row was already processed or is being processed elsewhere.
@@ -168,22 +171,38 @@ export async function processInboxEvent(id: number, deps: PaymentDeps = {}): Pro
   const row = await service((db) => claimInboxEvent(db, id));
   if (!row) return null;
 
+  // A row that keeps failing is closed, not retried by every sweep forever.
+  if (row.attempts > MAX_INBOX_ATTEMPTS) {
+    const result = `gave_up:${(row.result ?? "unknown").slice(0, 40)}`;
+    await service((db) => markInboxProcessed(db, id, result));
+    console.error(`[payments] inbox ${id} ${result}`);
+    return result;
+  }
+
   try {
     const summary = readSummary(row.summary);
     let write: StepWrite = { result: "ignored", alertKey: null };
 
-    if (summary.outcome !== "ignore") {
-      const visitor = summary.visitorId ? await service((db) => findVisitor(db, summary.visitorId!)) : null;
+    // An event naming a visitor we no longer hold (erased, or the staging
+    // reset): log the code and do nothing else. No journey step, no alert,
+    // no subscription codes, no error, so it is not retried.
+    const visitor = summary.visitorId ? await service((db) => findVisitor(db, summary.visitorId!)) : null;
+    const goneVisitor = summary.visitorId !== null && visitor === null;
+
+    if (goneVisitor) {
+      write = { result: "no_visitor", alertKey: null };
+    } else if (summary.outcome !== "ignore") {
       write = visitor
         ? await writePaymentStep(visitor, summary.outcome, row.provider, summary.reference, { amount_cents: summary.amountCents, via: "webhook" }, service)
         : { result: "no_visitor", alertKey: null };
     }
+    if (write.result === "no_visitor") console.info(`[payments] inbox ${id} no_visitor`);
 
     const alertKey = write.alertKey;
     const alertTo = deps.alertTo ?? paymentAlertAddress();
     let queued = false;
     await service(async (db) => {
-      await keepSubscriptionCodes(db, row.provider, summary);
+      if (!goneVisitor) await keepSubscriptionCodes(db, row.provider, summary);
       if (alertKey) queued = await queueEmail(db, { key: alertKey, template: "payment-failed-alert", lang: "en", to: alertTo });
       await markInboxProcessed(db, id, write.result);
     });
