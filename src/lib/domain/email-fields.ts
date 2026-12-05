@@ -236,6 +236,7 @@ function checkValue(kind: FieldKind, value: string, origin: string): FieldIssueR
       break;
     case "alertCase":
       if (!(PAYMENT_ALERT_CASES as readonly string[]).includes(value)) return "format";
+      break;
     case "pilot":
       if (!PILOT.test(value)) return "format";
       break;
