@@ -1,7 +1,6 @@
-/** Data access — doctor_profiles + S3 photo storage. */
+/** Data access — doctor_profiles and doctor_contacts. Photos are stored by src/server/doctor-photos.ts. */
 import type { Db } from "@/server/db/pool";
 import { all, one, run } from "@/server/db/sql";
-import { putPublicImage } from "@/server/storage";
 import type { DoctorContactRow, DoctorRow } from "@/lib/types/database";
 
 export type DoctorInput = Omit<DoctorRow, "id" | "created_at" | "updated_at">;
@@ -112,14 +111,4 @@ export async function saveDoctorContact(db: Db, doctorId: string, appointmentEma
 /** Any doctor by id, published or not (service client: her matched doctor). */
 export function doctorById(db: Db, id: string): Promise<DoctorRow | null> {
   return one<DoctorRow>(db, `select * from web.doctor_profiles where id = $1`, [id]);
-}
-
-/** Uploads a photo to S3 and returns the app-relative URL. */
-export async function uploadDoctorPhoto(file: File): Promise<string | null> {
-  try {
-    return await putPublicImage(file, "doctor-photos");
-  } catch (error) {
-    console.error("[doctors] photo upload failed", error);
-    return null;
-  }
 }

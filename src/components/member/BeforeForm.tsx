@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { M_LINK, M_MAIN, M_OUTLINE } from "@/components/member/kit";
 import { useMemberT } from "@/components/member/MemberText";
+import { EXTRA_CHOICES, type ExtraAnswer, type ExtraQuestion } from "@/lib/domain/extra-questions";
 import {
   FAMILY_CHOICES,
   HORMONE_CHOICES,
@@ -28,8 +29,21 @@ function toggle<T>(list: T[], value: T): T[] {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 }
 
-/** TP46: twelve optional questions in the board's order; "Send to Dr [Name]" or skip. */
-export default function BeforeForm({ initial, doctor, editable }: { initial: IntakeAnswers; doctor: string; editable: boolean }) {
+/**
+ * TP46: twelve optional questions in the board's order; "Send to Dr [Name]" or
+ * skip. Stage 7c: her doctor's extra questions follow, when the flag is on.
+ */
+export default function BeforeForm({
+  initial,
+  doctor,
+  editable,
+  extraQuestions = [],
+}: {
+  initial: IntakeAnswers;
+  doctor: string;
+  editable: boolean;
+  extraQuestions?: ExtraQuestion[];
+}) {
   const t = useMemberT();
   const router = useRouter();
   const [a, setA] = useState<IntakeAnswers>(() => ({
@@ -49,6 +63,9 @@ export default function BeforeForm({ initial, doctor, editable }: { initial: Int
 
   const setMed = (i: number, patch: Partial<IntakeMedicine>) =>
     setA({ ...a, medicines: a.medicines.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
+
+  const setExtra = (id: ExtraQuestion["id"], patch: ExtraAnswer) =>
+    setA({ ...a, extra: { ...a.extra, [id]: { ...a.extra[id], ...patch } } });
 
   const send = () => {
     setNote(null);
@@ -173,6 +190,53 @@ export default function BeforeForm({ initial, doctor, editable }: { initial: Int
           {t("doctor.before.selfPay")}
         </button>
       </div>
+
+      {extraQuestions.length > 0 && (
+        <fieldset className="flex flex-col gap-4 rounded-[16px] bg-white px-4 py-4 shadow-[0_6px_18px_rgba(201,74,43,0.10)]">
+          <legend className="sr-only">{t("doctor.before.extra.heading", { doctor })}</legend>
+          <p aria-hidden className="text-[13px] font-bold tracking-[2px] text-terra">
+            {t("doctor.before.extra.heading", { doctor }).toUpperCase()}
+          </p>
+          {extraQuestions.map((q) => {
+            const ans = a.extra[q.id] ?? {};
+            return (
+              <div key={q.id} className="flex flex-col gap-2">
+                <span className={LABEL} id={`extra-${q.id}`}>
+                  {t(`doctor.before.extra.${q.id}.question`)}
+                </span>
+                {q.kind === "choice" && (
+                  <div className="flex flex-wrap gap-2" role="group" aria-labelledby={`extra-${q.id}`}>
+                    {EXTRA_CHOICES.map((c) => {
+                      const on = ans.choice === c;
+                      return (
+                        <button
+                          key={c}
+                          type="button"
+                          aria-pressed={on}
+                          disabled={off}
+                          onClick={() => setExtra(q.id, { choice: on ? undefined : c })}
+                          className={`${PILL} ${on ? PILL_ON : PILL_OFF}`}
+                        >
+                          {t(`doctor.before.extra.choice.${c}`)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                <input
+                  aria-labelledby={`extra-${q.id}`}
+                  placeholder={t(`doctor.before.extra.${q.id}.detail`)}
+                  maxLength={200}
+                  value={ans.detail ?? ""}
+                  disabled={off}
+                  onChange={(e) => setExtra(q.id, { detail: e.target.value })}
+                  className={INPUT}
+                />
+              </div>
+            );
+          })}
+        </fieldset>
+      )}
 
       {text("anythingElse", 3)}
 

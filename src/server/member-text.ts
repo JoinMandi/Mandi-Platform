@@ -43,3 +43,8 @@ export function navLabels(t: Translate) {
     help: t("member.nav.help"),
   };
 }
+
+/** The doctor onboarding page's strings (Stage 7c, English only like the doctor pages): `doctorSide.onboarding`. */
+export function doctorOnboardingStrings(): Record<string, unknown> {
+  return (en as { doctorSide: { onboarding: Record<string, unknown> } }).doctorSide.onboarding;
+}

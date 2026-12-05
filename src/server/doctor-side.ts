@@ -10,6 +10,7 @@
  */
 import { pilotId } from "@/lib/domain/alerts";
 import { buildSummary, DIARY_DAYS, type DoctorSummaryModel } from "@/lib/domain/doctor-summary";
+import { EXTRA_QUESTION_IDS, extraQuestionsOn } from "@/lib/domain/extra-questions";
 import { sanitiseIntake, type IntakeAnswers } from "@/lib/domain/intake";
 import { canMove, type JourneyStep } from "@/lib/domain/journey";
 import { addDays, sastDay } from "@/lib/domain/member-dates";
@@ -96,7 +97,10 @@ export async function openDoctorSummary(token: unknown, now: Date = new Date()):
       language: info.c3_language,
       sharedAt: info.c3_at,
       recordingAt: info.c4_at,
-      intake: intake ? { sentAt: intake.sent_at, answers: sanitiseIntake(intake.answers) } : null,
+      // Her answers to her doctor's extra questions (7c) show only while the flag is on.
+      intake: intake
+        ? { sentAt: intake.sent_at, answers: sanitiseIntake(intake.answers, extraQuestionsOn(process.env.DOCTOR_EXTRA_QUESTIONS_ENABLED) ? EXTRA_QUESTION_IDS : []) }
+        : null,
       sooner: sooner.map((s) => ({ reason: s.reason, note: s.note, created_at: s.created_at })),
       awaitingOutcome: waiting ? { id: waiting.id, startsAt: waiting.starts_at } : null,
     };

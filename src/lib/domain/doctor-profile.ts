@@ -8,7 +8,8 @@ import { isHttpsLink } from "./appointments";
 
 export const BIO_MAX = 1200;
 
-export type DoctorFormIssue = "bookingUrl" | "bookingUrlQuick" | "email" | "bio";
+/** "live": going Live before she has submitted her onboarding (Stage 7c). */
+export type DoctorFormIssue = "bookingUrl" | "bookingUrlQuick" | "email" | "bio" | "live";
 
 const EMAIL = /^[^\s@<>(),;:"]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 

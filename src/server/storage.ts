@@ -15,20 +15,23 @@ function s3(): S3Client {
   return client;
 }
 
-/** Uploads a public marketing image (doctor photo) and returns its local URL. */
+/**
+ * Uploads a public image (doctor photo) that has already been checked as JPEG
+ * or PNG by its bytes (src/lib/domain/doctor-onboarding.ts, photoCheck), and
+ * returns its local URL. The name the browser sent is never used.
+ */
 export async function putPublicImage(
-  file: File,
+  bytes: Uint8Array,
+  type: "jpeg" | "png",
   prefix = "doctor-photos",
 ): Promise<string> {
-  const rawExt = (file.name.split(".").pop() ?? "jpg").toLowerCase();
-  const ext = rawExt.replace(/[^a-z0-9]/g, "") || "jpg";
-  const key = `${prefix}/${randomUUID()}.${ext}`;
+  const key = `${prefix}/${randomUUID()}.${type === "png" ? "png" : "jpg"}`;
   await s3().send(
     new PutObjectCommand({
       Bucket: requireEnv("S3_BUCKET"),
       Key: key,
-      Body: Buffer.from(await file.arrayBuffer()),
-      ContentType: file.type || "image/jpeg",
+      Body: bytes,
+      ContentType: type === "png" ? "image/png" : "image/jpeg",
       CacheControl: "public, max-age=31536000, immutable",
     }),
   );

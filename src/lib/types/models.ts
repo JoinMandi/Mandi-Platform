@@ -3,6 +3,15 @@
  * consumes. Built from the raw row types in `database.ts`. Keep view-specific
  * composition here so pages never assemble nested DB shapes themselves.
  */
+import type { DoctorOnboardingRow, DoctorRow } from "./database";
+import type {
+  AboutAnswers,
+  Agreement,
+  AppointmentAnswers,
+  BeforeAnswers,
+  OnboardingSection,
+  OnboardingStatus,
+} from "@/lib/domain/doctor-onboarding";
 
 /** What the v4 consent action reports back to the consent screen. */
 export type ConsentResult = { ok: true; sessionId: string | null } | { ok: false };
@@ -160,6 +169,29 @@ export interface DoctorApplicationListItem {
   hpcsa: string;
   training: string;
   languages: string[];
+}
+
+/** Stage 7c: "View answers" on /admin/doctors. Her profile and her onboarding row (null before a link was sent). */
+export interface DoctorOnboardingAnswers {
+  doctor: DoctorRow;
+  onboarding: DoctorOnboardingRow | null;
+  /** The extra questions she chose, as she saw them on her page (from the content list and the locale). */
+  extraTitles: string[];
+}
+
+/** Stage 7c: what the onboarding page at /d/welcome/[token] starts from. Fees are text, as typed. */
+export interface OnboardingFormModel {
+  surname: string;
+  initials: string;
+  photoUrl: string | null;
+  about: AboutAnswers;
+  appointments: AppointmentAnswers;
+  fees: { feeFirst: string; feeFollowUp: string; feeQuick: string; claimsHelp: boolean | null };
+  before: BeforeAnswers;
+  agreements: Record<Agreement, boolean>;
+  agreedAt: Record<Agreement, string | null>;
+  status: OnboardingStatus;
+  done: OnboardingSection[];
 }
 
 /** One POPIA request on /admin/data-requests. */
