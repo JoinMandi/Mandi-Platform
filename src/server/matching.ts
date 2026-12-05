@@ -15,12 +15,14 @@ import {
   shortLanguages,
   waitingHours,
 } from "@/lib/domain/matching";
-import { memberLanguage } from "@/lib/domain/member-dates";
+import { memberLanguage, sastTime, shortDate } from "@/lib/domain/member-dates";
 import type { MatchingScreen, MatchResult } from "@/lib/types/models";
 import { lastJourneyEvent, lockVisitorJourney } from "@/server/data/journey-events";
+import { listDoctorContacts } from "@/server/data/doctors";
 import {
   findMatchCandidate,
   findMatchingDoctor,
+  listMatched,
   listMatchingDoctors,
   listMatchQueue,
 } from "@/server/data/matching";
@@ -35,6 +37,13 @@ export interface MatchingDeps {
   now?: Date;
   /** Sends TP37 straight away; the sweep would otherwise send it within 15 minutes. */
   dispatch?: (opts: { key: string }) => Promise<unknown>;
+}
+
+const KIND_LABEL: Record<string, string> = { first: "first", follow_up: "follow-up", quick: "15 min" };
+
+/** "7 Jan 18:00", SAST. */
+function appointmentLabel(iso: string): string {
+  return `${shortDate(iso, "en")} ${sastTime(iso)}`;
 }
 
 export async function matchingScreen(deps: MatchingDeps = {}): Promise<MatchingScreen> {
@@ -67,7 +76,19 @@ export async function matchingScreen(deps: MatchingDeps = {}): Promise<MatchingS
       active: d.active,
       missing: missingForEmail(d),
     }));
-    return { queue, doctors };
+    const contacts = new Set((await listDoctorContacts(db)).filter((c) => c.appointment_email).map((c) => c.doctor_id));
+    const matched = [];
+    for (const row of await listMatched(db)) {
+      if (!row.pilot_no || !row.user_id) continue;
+      matched.push({
+        pilotId: pilotId(row.pilot_no),
+        doctorName: row.doctor_name,
+        step: row.step,
+        next: row.next_at ? `${appointmentLabel(row.next_at)} · ${KIND_LABEL[row.next_kind ?? ""] ?? row.next_kind}` : null,
+        doctorEmail: contacts.has(row.doctor_id),
+      });
+    }
+    return { queue, doctors, matched };
   });
 }
 
@@ -96,7 +117,7 @@ async function matchInTransaction(
   if (missingForEmail(doctor).length > 0) return { ok: false, error: "doctorIncomplete" };
   if (!her.email) return { ok: false, error: "noEmail" };
 
-  const params = meetDoctorParams(doctor, `${emailContext().origin}/my-doctor/book`);
+  const params = meetDoctorParams(doctor, `${emailContext().origin}/my-journey/doctor`);
   // The same transaction: recordJourneyStep runs on this client, under the lock already held.
   await recordJourneyStep(her, "matched", { doctor_id: doctor.id, matched_by: input.adminId }, (fn) => fn(db));
   const key = meetDoctorKey(her.visitor_id);

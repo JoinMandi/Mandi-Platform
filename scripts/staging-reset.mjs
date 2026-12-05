@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
  * One-off staging reset: removes every test person from the STAGING database,
- * keeping one superadmin (KEEP_EMAIL) and everything that isn't about a person.
- * Never production. See README, "Staging reset".
+ * and the rows of the Phase 1 editorial tables nothing reads and the test
+ * doctor applications. Keeps one superadmin (KEEP_EMAIL), doctor profiles,
+ * questionnaire definitions, languages, job runs, both audit logs and the POPIA
+ * deletion log. Tables are never dropped. Never production. See README, "Staging reset".
  *
  * Runs in the migrator image with the owner connection (migrate.env), like
  * seed-staff.sh:
@@ -26,8 +28,10 @@
  *     exists in the Cognito pool (COGNITO_USER_POOL_ID), enabled, with the same
  *     sub, in the superadmin group.
  * Without --confirm "reset staging" it is a dry run: per table, how many rows it
- * would delete and keep. Output is counts and the kept account's role only:
- * never an email, a name or health data.
+ * would delete and keep and the earliest and latest created date, then any
+ * table with rows made before STAGING_SINCE under "OLDER THAN STAGING, CHECK
+ * BEFORE DELETING". Output is counts, those dates, the kept account's role and
+ * its id only: never an email, a name or health data.
  *
  * Local test only: STAGING_RESET_LOCAL_TEST=1 also accepts a localhost
  * database and skips the Cognito check (it says so). It never accepts a
@@ -42,8 +46,9 @@ export const CONFIRM_PHRASE = "reset staging";
 // ── What goes, what stays ─────────────────────────────────────────
 //
 // `wipe`: every row goes. These hold a person's data, keyed by user, visitor,
-// session or address. KEEP_EMAIL's own rows in them go too: she keeps her
-// account and role, not her test runs.
+// session or address, plus the Phase 1 editorial leftovers nothing reads and
+// the test doctor applications. KEEP_EMAIL's own rows go too: she keeps her
+// account and role, not her test runs. The tables themselves stay.
 export const WIPE_TABLES = [
   // Pseudonymous research (v4)
   "research.journey_events",
@@ -63,9 +68,15 @@ export const WIPE_TABLES = [
   "web.lesson_progress",
   "web.member_contact",
   "web.member_subscriptions",
-  // Care
+  // Care, and her doctor (Stage 7a)
   "care.consultations",
   "care.clinical_screenings",
+  "care.doctor_links",
+  "care.appointments",
+  "care.appointment_outcomes",
+  "care.treatment_plan_rows",
+  "care.intake_answers",
+  "care.sooner_requests",
   // Payments, alerts, email
   "web.payment_webhook_inbox",
   "web.pilot_alerts",
@@ -76,6 +87,14 @@ export const WIPE_TABLES = [
   "care.sessions",
   "web.engagement_events",
   "web.roadmap_feedback",
+  // Phase 1 leftovers nothing reads, and test doctor applications
+  "web.content_translations",
+  "web.content",
+  "web.event_translations",
+  "web.events",
+  "web.stories",
+  "web.clinic_directory",
+  "web.exhibition_signups",
 ];
 
 // Deleted in this order (children first) so every count is this script's own,
@@ -91,6 +110,7 @@ export const DELETE_ORDER = [
   "care.checkins",
   "care.questionnaire_responses",
   "web.roadmap_feedback",
+  "web.stories",
   "care.sessions",
   "care.consent_records",
   "care.data_requests",
@@ -101,25 +121,33 @@ export const DELETE_ORDER = [
   "web.member_subscriptions",
   "care.consultations",
   "care.clinical_screenings",
+  // An outcome points at its follow-up appointment with no cascade: outcomes first.
+  "care.appointment_outcomes",
+  "care.treatment_plan_rows",
+  "care.appointments",
+  "care.intake_answers",
+  "care.sooner_requests",
+  "care.doctor_links",
   "web.payment_webhook_inbox",
   "web.pilot_alerts",
   "web.password_reset_uses",
   "web.engagement_events",
+  "web.content_translations",
+  "web.content",
+  "web.event_translations",
+  "web.events",
+  "web.clinic_directory",
+  "web.exhibition_signups",
 ];
 
 // Kept whole. Counted before and after: the reset fails if any changes
 // (web.admin_audit_log gains exactly the one "staging reset" row).
 export const KEEP_TABLES = [
   "web.doctor_profiles",
-  "web.exhibition_signups",
-  "web.content",
-  "web.content_translations",
-  "web.events",
-  "web.event_translations",
-  "web.stories",
+  // The doctors' appointment addresses (Stage 7a): part of the profile.
+  "web.doctor_contacts",
   "web.questionnaire_versions",
   "web.languages",
-  "web.clinic_directory",
   "web.job_runs",
   "web.admin_audit_log",
   "care.audit_events",
@@ -129,10 +157,64 @@ export const KEEP_TABLES = [
 // Kept rows whose link to a deleted account is set to null by the existing
 // foreign keys (on delete set null). Counted so the dry run says so.
 export const UNLINKED = [
-  { label: "web.stories (user_id set to null)", table: "web.stories", column: "user_id" },
-  { label: "web.stories (session_id set to null)", table: "web.stories", column: "session_id", sessions: true },
   { label: "care.popia_deletion_log (deleted_by set to null)", table: "care.popia_deletion_log", column: "deleted_by" },
 ];
+
+// The column that says when each row was made, for the dry run's earliest and
+// latest dates. `updated: true` where a table has no created column and its
+// last-changed column stands in; null where it has neither.
+export const CREATED_COLUMN = {
+  "web.users": { column: "created_at" },
+  "research.journey_events": { column: "occurred_at" },
+  "research.visitors": { column: "first_seen_at" },
+  "research.participants": { column: "created_at" },
+  "web.questionnaire_items": { column: "answered_at" },
+  "web.questionnaire_runs": { column: "created_at" },
+  "care.questionnaire_responses": { column: "completed_at" },
+  "care.checkins": { column: "completed_at" },
+  "care.consent_records": { column: "recorded_at" },
+  "care.data_requests": { column: "received_at" },
+  "care.diary_entries": { column: "created_at" },
+  "care.symptom_logs": { column: "created_at" },
+  "web.lesson_progress": { column: "done_at" },
+  "web.member_contact": { column: "updated_at", updated: true },
+  "web.member_subscriptions": { column: "updated_at", updated: true },
+  "care.consultations": { column: "created_at" },
+  "care.clinical_screenings": { column: "created_at" },
+  "care.doctor_links": { column: "created_at" },
+  "care.appointments": { column: "created_at" },
+  "care.appointment_outcomes": { column: "sent_at" },
+  "care.treatment_plan_rows": { column: "created_at" },
+  "care.intake_answers": { column: "sent_at" },
+  "care.sooner_requests": { column: "created_at" },
+  "web.payment_webhook_inbox": { column: "received_at" },
+  "web.pilot_alerts": { column: "created_at" },
+  "web.email_attachments": { column: "created_at" },
+  "web.email_outbox": { column: "created_at" },
+  "web.password_reset_uses": { column: "used_at" },
+  "care.sessions": { column: "created_at" },
+  "web.engagement_events": { column: "created_at" },
+  "web.roadmap_feedback": { column: "created_at" },
+  "web.content_translations": { column: "created_at" },
+  "web.content": { column: "created_at" },
+  "web.event_translations": { column: "created_at" },
+  "web.events": { column: "created_at" },
+  "web.stories": { column: "created_at" },
+  "web.clinic_directory": { column: "created_at" },
+  "web.exhibition_signups": { column: "created_at" },
+  "web.doctor_profiles": { column: "created_at" },
+  "web.doctor_contacts": { column: "updated_at", updated: true },
+  "web.questionnaire_versions": { column: "created_at" },
+  "web.languages": null,
+  "web.job_runs": { column: "started_at" },
+  "web.admin_audit_log": { column: "created_at" },
+  "care.audit_events": { column: "created_at" },
+  "care.popia_deletion_log": { column: "deleted_at" },
+};
+
+// Staging's first day. Rows made before it are listed in the dry run under
+// "OLDER THAN STAGING, CHECK BEFORE DELETING". Dates are South African days.
+export const STAGING_SINCE = "2026-11-25";
 
 // Every table in web, care and research must be in exactly one list, so a
 // table added by a later migration can't be skipped silently.
@@ -278,19 +360,59 @@ async function existingTables(db) {
   return rows.map((r) => r.t);
 }
 
-/** Per table: rows to delete and rows to keep. Counts only. */
+/**
+ * Earliest and latest created date of one table (South African days), and how
+ * many rows were made before STAGING_SINCE or carry no date, in all and among
+ * those to delete. Dates and counts only: no other value is read.
+ */
+async function datesOf(db, table, deleteWhere, params) {
+  const spec = CREATED_COLUMN[table];
+  if (!spec) return { earliest: null, latest: null, updated: false, older: 0, olderDelete: 0, undated: 0, undatedDelete: 0, noColumn: true };
+  const day = `(${spec.column} at time zone 'Africa/Johannesburg')::date`;
+  const since = `$${params.length + 1}::date`;
+  const { rows } = await db.query(
+    `select to_char(min(${day}), 'YYYY-MM-DD') as earliest,
+            to_char(max(${day}), 'YYYY-MM-DD') as latest,
+            count(*) filter (where ${day} < ${since})::int as older,
+            count(*) filter (where ${day} < ${since} and (${deleteWhere}))::int as older_delete,
+            count(*) filter (where ${spec.column} is null)::int as undated,
+            count(*) filter (where ${spec.column} is null and (${deleteWhere}))::int as undated_delete
+       from ${table}`,
+    [...params, STAGING_SINCE],
+  );
+  const r = rows[0];
+  return {
+    earliest: r.earliest,
+    latest: r.latest,
+    updated: spec.updated === true,
+    older: r.older,
+    olderDelete: r.older_delete,
+    undated: r.undated,
+    undatedDelete: r.undated_delete,
+    noColumn: false,
+  };
+}
+
+/** Per table: rows to delete and keep, the earliest and latest created dates. Counts and dates only. */
 export async function plan(db, keepId) {
   const rows = [];
   const usersDelete = await countOf(db, "web.users", "id <> $1", [keepId]);
-  rows.push({ table: "web.users", delete: usersDelete, keep: (await countOf(db, "web.users")) - usersDelete });
-  for (const table of WIPE_TABLES) rows.push({ table, delete: await countOf(db, table), keep: 0 });
-  for (const table of KEEP_TABLES) rows.push({ table, delete: 0, keep: await countOf(db, table) });
+  rows.push({
+    table: "web.users",
+    delete: usersDelete,
+    keep: (await countOf(db, "web.users")) - usersDelete,
+    dates: await datesOf(db, "web.users", "id <> $1", [keepId]),
+  });
+  for (const table of WIPE_TABLES) {
+    rows.push({ table, delete: await countOf(db, table), keep: 0, dates: await datesOf(db, table, "true", []) });
+  }
+  for (const table of KEEP_TABLES) {
+    rows.push({ table, delete: 0, keep: await countOf(db, table), dates: await datesOf(db, table, "false", []) });
+  }
 
   const unlinked = [];
   for (const u of UNLINKED) {
-    const n = u.sessions
-      ? await countOf(db, u.table, `${u.column} is not null`)
-      : await countOf(db, u.table, `${u.column} is not null and ${u.column} <> $1`, [keepId]);
+    const n = await countOf(db, u.table, `${u.column} is not null and ${u.column} <> $1`, [keepId]);
     unlinked.push({ label: u.label, rows: n });
   }
   const { rows: seq } = await db.query(`select last_value, is_called from research.pilot_no_seq`);
@@ -302,18 +424,45 @@ export function pilotId(n) {
   return `P-${String(n).padStart(4, "0")}`;
 }
 
-function printPlan(log, { rows, unlinked, nextPilot }, heading) {
-  log(heading);
-  const width = Math.max(...rows.map((r) => r.table.length));
-  log(`  ${"table".padEnd(width)}  ${"delete".padStart(7)}  ${"keep".padStart(7)}`);
+/** The "OLDER THAN STAGING" lines: tables with rows made before STAGING_SINCE, or with undated rows. */
+export function olderThanStaging(rows) {
+  const n = (count) => `${count} ${count === 1 ? "row" : "rows"}`;
+  const lines = [];
   for (const r of rows) {
-    log(`  ${r.table.padEnd(width)}  ${String(r.delete).padStart(7)}  ${String(r.keep).padStart(7)}`);
+    const d = r.dates;
+    if (d.older > 0) {
+      lines.push(`${r.table}: ${n(d.older)} made before ${STAGING_SINCE}${d.updated ? " (last changed)" : ""}, ${d.olderDelete} to delete, earliest ${d.earliest}`);
+    }
+    if (d.undated > 0) lines.push(`${r.table}: ${n(d.undated)} with no date, ${d.undatedDelete} to delete`);
+    if (d.noColumn && r.delete > 0) lines.push(`${r.table}: no date column, ${r.delete} to delete`);
+  }
+  return lines;
+}
+
+/** One line per table: counts, then the earliest and latest created dates. */
+export function planLines({ rows, unlinked, nextPilot }) {
+  const out = [];
+  const width = Math.max(...rows.map((r) => r.table.length));
+  out.push(`  ${"table".padEnd(width)}  ${"delete".padStart(7)}  ${"keep".padStart(7)}  ${"earliest".padEnd(10)}  latest`);
+  for (const r of rows) {
+    const d = r.dates;
+    const when = d.noColumn ? "(no date column)" : d.earliest ? `${d.earliest}  ${d.latest}${d.updated ? "  (last changed)" : ""}` : "-";
+    out.push(`  ${r.table.padEnd(width)}  ${String(r.delete).padStart(7)}  ${String(r.keep).padStart(7)}  ${when}`);
   }
   const total = rows.reduce((s, r) => s + r.delete, 0);
-  log(`  ${"total".padEnd(width)}  ${String(total).padStart(7)}`);
-  log("Kept rows unlinked from a deleted account or session:");
-  for (const u of unlinked) log(`  ${u.label}: ${u.rows}`);
-  log(`Next pilot ID: now ${pilotId(nextPilot)}, after the reset P-0001`);
+  out.push(`  ${"total".padEnd(width)}  ${String(total).padStart(7)}`);
+  out.push(`OLDER THAN STAGING, CHECK BEFORE DELETING (rows made before ${STAGING_SINCE}):`);
+  const older = olderThanStaging(rows);
+  out.push(...(older.length > 0 ? older.map((l) => `  ${l}`) : ["  none"]));
+  out.push("Kept rows unlinked from a deleted account:");
+  for (const u of unlinked) out.push(`  ${u.label}: ${u.rows}`);
+  out.push(`Next pilot ID: now ${pilotId(nextPilot)}, after the reset P-0001`);
+  return out;
+}
+
+function printPlan(log, p, heading) {
+  log(heading);
+  for (const line of planLines(p)) log(line);
 }
 
 // ── The reset ─────────────────────────────────────────────────────

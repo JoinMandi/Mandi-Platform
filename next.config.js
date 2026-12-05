@@ -53,7 +53,20 @@ const nextConfig = {
     serverComponentsExternalPackages: ["pg"],
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Stage 7a: her doctor's private link. Never cached, never indexed, and
+      // the token never leaves in a Referer header. Listed after the
+      // site-wide headers so its Referrer-Policy wins.
+      {
+        source: "/d/:path*",
+        headers: [
+          { key: "Cache-Control", value: "no-store, max-age=0" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
+    ];
   },
   // The pre-v4 prototype pages are gone (the Phase 1 doctor summary and its
   // outcome form, and the 28 November check-in click-through). Old links and
@@ -62,6 +75,10 @@ const nextConfig = {
     return [
       { source: "/my-journey/doctor-summary/:path*", destination: "/my-journey", permanent: true },
       { source: "/check-in/:path*", destination: "/my-journey", permanent: true },
+      // Stage 7a retired the old doctor pages: her doctor lives at /my-journey/doctor.
+      { source: "/my-doctor/:path*", destination: "/my-journey/doctor", permanent: true },
+      { source: "/my-appointment", destination: "/my-journey/doctor", permanent: true },
+      { source: "/see-sooner", destination: "/my-journey/doctor/sooner", permanent: true },
     ];
   },
 };

@@ -7,18 +7,30 @@ import type { ContactChannel, PaidReason } from "./joining";
 import type { JourneyStep } from "./journey";
 import type { PriceGroup } from "./price-group";
 import { addDays, daysBetween, type DayKey } from "./member-dates";
+import { nextAppointment, type Appointment } from "./appointments";
 
 // ── Home: the stage card (TP24) ───────────────────────────────────
 
 /**
- * At launch only two states: she chose "See a doctor" and is waiting
- * ("We're finding your doctor"), or she is matched ("Dr [name], [town]").
- * The diary and Menopause 101 paths have no stage card. Booking,
- * appointment and follow-up come in Stage 7.
+ * She chose "See a doctor". Before a match: "We're finding your doctor".
+ * Stage 7a adds the rest: matched (no appointment yet, "Meet your doctor"),
+ * an appointment coming up (with "Questions for your doctor: To do / Done"
+ * for her first), her follow-up coming up, and her doctor with nothing booked.
+ * The diary and Menopause 101 paths have no stage card.
  */
 export type StageCard =
   | { kind: "finding" }
-  | { kind: "matched"; doctor: string; town: string | null };
+  | { kind: "matched"; doctor: string; town: string | null }
+  | {
+      kind: "appointment";
+      doctor: string;
+      town: string | null;
+      appointment: Appointment;
+      /** Her first appointment only: whether she sent "Before your consultation". Null for other kinds. */
+      intakeDone: boolean | null;
+    }
+  | { kind: "followUp"; doctor: string; town: string | null; appointment: Appointment }
+  | { kind: "doctor"; doctor: string; town: string | null };
 
 const AFTER_MATCH: readonly JourneyStep[] = [
   "matched",
@@ -33,12 +45,28 @@ export function stageCard(input: {
   paidReason: PaidReason | null;
   step: JourneyStep | null;
   doctor: { name: string; town: string | null } | null;
+  appointments?: readonly Appointment[];
+  intakeSent?: boolean;
+  now?: Date;
 }): StageCard | null {
   if (input.paidReason !== "doctor") return null;
-  if (input.step && AFTER_MATCH.includes(input.step) && input.doctor) {
-    return { kind: "matched", doctor: input.doctor.name, town: input.doctor.town };
+  if (!(input.step && AFTER_MATCH.includes(input.step) && input.doctor)) return { kind: "finding" };
+  const doctor = input.doctor.name;
+  const town = input.doctor.town;
+  const list = input.appointments ?? [];
+  const next = nextAppointment(list, input.now ?? new Date());
+  if (next?.kind === "follow_up") return { kind: "followUp", doctor, town, appointment: next };
+  if (next) {
+    return { kind: "appointment", doctor, town, appointment: next, intakeDone: next.kind === "first" ? Boolean(input.intakeSent) : null };
   }
-  return { kind: "finding" };
+  if (list.some((a) => a.status !== "cancelled")) return { kind: "doctor", doctor, town };
+  return { kind: "matched", doctor, town };
+}
+
+/** Her doctor's short name, from any card after the match. */
+export function cardDoctor(card: StageCard | null): { name: string; town: string | null } | null {
+  if (!card || card.kind === "finding") return null;
+  return { name: card.doctor, town: card.town };
 }
 
 /** "Dr Naledi" from "Naledi Dlamini" or "Dr Naledi Dlamini": the doctor's first name, as the boards write it. */
@@ -61,7 +89,7 @@ export type DoctorRow = { kind: "doctor"; name: string } | { kind: "matching" } 
 
 export function myDoctorRow(card: StageCard | null): DoctorRow {
   if (!card) return null;
-  return card.kind === "matched" ? { kind: "doctor", name: card.doctor } : { kind: "matching" };
+  return card.kind === "finding" ? { kind: "matching" } : { kind: "doctor", name: card.doctor };
 }
 
 // ── My privacy (TP63) ─────────────────────────────────────────────
@@ -182,8 +210,6 @@ export function informationOfficerAddress(value: string | undefined): string | n
   return v && /^[^\s@<>(),;:"]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(v) ? v : null;
 }
 
-/** Booking opens on 5 January (the board's line on the matched card). Stage 7 brings booking itself. */
-export const BOOKING_OPENS: DayKey = "2027-01-05";
 
 const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 

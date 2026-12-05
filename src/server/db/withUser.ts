@@ -35,6 +35,33 @@ export async function withUser<T>(
   }
 }
 
+/**
+ * A doctor's private link (Stage 7a, /d/[token]). Doctors are not users: the
+ * request runs on the app role with no user and no role, and `app.doctor_link`
+ * set to the SHA-256 of the token. RLS lets that link read her summary data
+ * only while it is live (care.doctor_link_member(), migration 0019).
+ */
+export async function withDoctorLink<T>(
+  tokenHash: string,
+  fn: (db: Db) => Promise<T>,
+): Promise<T> {
+  if (!/^[0-9a-f]{64}$/.test(tokenHash)) throw new Error("not a doctor link hash");
+  const client = await getAppPool().connect();
+  try {
+    await client.query("begin");
+    await client.query("select set_config('app.user_id', '', true), set_config('app.user_role', '', true)");
+    await client.query("select set_config('app.doctor_link', $1, true)", [tokenHash]);
+    const result = await fn(client);
+    await client.query("commit");
+    return result;
+  } catch (error) {
+    await client.query("rollback").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 /** Anonymous read/write (public pages, questionnaire funnel). Still RLS-bound. */
 export function withAnon<T>(fn: (db: Db) => Promise<T>): Promise<T> {
   return withUser(null, fn);

@@ -310,14 +310,18 @@ Other useful scripts:
 ### Staging reset (one-off)
 
 Removes every test person from **staging** so we start clean. It keeps one
-superadmin (`KEEP_EMAIL`, dev@joinmandi.com) with her role, plus doctor profiles,
-doctor applications (`web.exhibition_signups`), content, events, stories,
-questionnaire definitions, languages, the clinic directory, job runs, both audit
-logs and the POPIA deletion log. Everything else about a person goes, including
-the other staff accounts and `KEEP_EMAIL`'s own test runs, and the next pilot ID
-is P-0001. It writes one audit row, "Staging reset", with the counts. Both
-scripts refuse anything but staging, and refuse unless `KEEP_EMAIL` is a
-superadmin in Cognito and in the database. They print counts only, never emails.
+superadmin (`KEEP_EMAIL`, dev@joinmandi.com) with her role, plus doctor profiles
+(and their appointment addresses, `web.doctor_contacts`), questionnaire
+definitions, languages, job runs, both audit logs and the POPIA deletion log.
+Everything else about a person goes, including the other staff accounts and
+`KEEP_EMAIL`'s own test runs. It also empties the Phase 1 leftovers nothing reads
+(`web.content`, `web.content_translations`, `web.events`,
+`web.event_translations`, `web.stories`, `web.clinic_directory`) and the test
+doctor applications (`web.exhibition_signups`). No table is dropped: that is a
+later cleanup. The next pilot ID is P-0001. It writes one audit row, "Staging
+reset", with the counts. Both scripts refuse anything but staging, and refuse
+unless `KEEP_EMAIL` is a superadmin in Cognito and in the database. They print
+counts and dates only, never emails.
 
 The reset ran once on staging. The database script stays in the repo but is no
 longer copied into the migrator image, so no image carries it. To run it again,
@@ -348,8 +352,14 @@ Run order:
    aws ssm get-command-invocation --profile mandi --command-id $id `
      --instance-id <instance-id> --query StandardOutputContent --output text
    ```
-   It prints `KEEP_EMAIL`'s role, its `web.users` id, and per table how many
-   rows it would delete and keep. Copy the id for step 3.
+   It prints `KEEP_EMAIL`'s role and its `web.users` id. Then, per table, how
+   many rows it would delete and keep, and the earliest and latest created date
+   (South African days; "last changed" where a table has no created date). Last
+   comes **OLDER THAN STAGING, CHECK BEFORE DELETING**: every table with rows
+   made before 2026-11-25, or rows with no date, and how many of them would be
+   deleted. Staging started on 2026-11-25, so anything listed there was not made
+   by testing it. Check each line before step 5; `none` means nothing to check.
+   Copy the id for step 3.
 3. **Cognito dry run**, on your PC:
    ```powershell
    $env:AWS_PROFILE = "mandi"; $env:KEEP_EMAIL = "dev@joinmandi.com"
@@ -359,8 +369,11 @@ Run order:
    clean", run it again: it only deletes what is left.
 5. **Database for real:** copy `reset-dry.json` to `reset-confirm.json`, add
    ` --confirm 'reset staging'` to the end of the command, and send it the same
-   way. It deletes everything in one transaction and checks the result before
-   committing. If anything is off, it rolls back and changes nothing.
+   way. It prints the same table and list again, then deletes everything in
+   one transaction and checks the result before committing. If anything is
+   off, it rolls back and changes nothing. The doctor form on joinmandi.com
+   still writes to `web.exhibition_signups`: an application that arrives
+   between the dry run and this step is deleted too, so compare the two counts.
 6. Sign in as `KEEP_EMAIL` and open `/admin`: same role, and the audit log
    shows "Staging reset".
 

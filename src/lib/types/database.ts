@@ -170,7 +170,19 @@ export interface DoctorRow {
   /** Her first-consult fee range in rand (0014). */
   fee_from: number | null;
   fee_to: number | null;
+  /** The 15-minute booking link, https (0019). booking_url is the first-appointment link. */
+  booking_url_quick: string | null;
+  /** The doctor meets online on Teams: her "How to join" card shows (0019). */
+  uses_teams: boolean;
   created_at: string;
+  updated_at: string;
+}
+
+/** web.doctor_contacts (0019): admin and service only, never public. */
+export interface DoctorContactRow {
+  doctor_id: string;
+  /** Where the new appointment email (TP47) goes. */
+  appointment_email: string | null;
   updated_at: string;
 }
 
@@ -315,7 +327,7 @@ export interface AdminAuditLogRow {
   meta: Record<string, unknown> | null;
 }
 
-/** DB-0005 / DB-0006: care.consultations */
+/** DB-0005 / DB-0006: care.consultations. Retired in Stage 7a (no code reads it); the table is kept until its rows are reviewed. */
 export interface ConsultationRow {
   id: string;
   user_id: string | null;
@@ -541,4 +553,88 @@ export interface MemberSubscriptionRow {
   subscription_code: string | null;
   next_payment_at: string | null;
   updated_at: string;
+}
+
+// ── DB-0019: Stage 7a, her doctor and the doctor's side ─────────────
+
+export type AppointmentKind = "first" | "follow_up" | "quick";
+export type AppointmentSource = "manual" | "calendly" | "outcome";
+export type AppointmentStatus = "booked" | "attended" | "no_show" | "rescheduled" | "cancelled";
+
+/** care.appointments */
+export interface AppointmentRow {
+  id: string;
+  user_id: string;
+  visitor_id: string;
+  doctor_id: string;
+  kind: AppointmentKind;
+  starts_at: string;
+  source: AppointmentSource;
+  status: AppointmentStatus;
+  created_by: string | null;
+  created_at: string;
+}
+
+/** care.intake_answers: "Before your consultation" (TP46). `answers` is IntakeAnswers (src/lib/domain/intake.ts). */
+export interface IntakeAnswersRow {
+  user_id: string;
+  answers: unknown;
+  sent_at: string;
+  updated_at: string;
+}
+
+/** care.appointment_outcomes (TP51). Service role only. */
+export interface AppointmentOutcomeRow {
+  appointment_id: string;
+  attended: "yes" | "no_show" | "rescheduled";
+  read_summary: "before" | "during" | "no" | null;
+  changed: string[];
+  referred_to: "gynaecologist" | "psychiatrist_psychologist" | "other" | "none" | null;
+  fee_rand: number | null;
+  usefulness: number | null;
+  follow_up_id: string;
+  sent_at: string;
+}
+
+/** care.treatment_plan_rows (TP51): reminder timing only. Never in an email or Slack. Service role only. */
+export interface TreatmentPlanRow {
+  id: string;
+  appointment_id: string;
+  user_id: string;
+  treatment: string;
+  frequency: "daily" | "nightly" | "twice_week" | "every_3_4_days" | "other";
+  starts_on: string | null;
+  created_at: string;
+}
+
+/** care.sooner_requests (TP44b). */
+export interface SoonerRequestRow {
+  id: string;
+  user_id: string;
+  reason: "bleeding" | "side_effect" | "new_symptom" | "treatment" | "other";
+  note: string | null;
+  created_at: string;
+}
+
+/** care.doctor_links (TP48): only the SHA-256 of the token. Service role only. */
+export interface DoctorLinkRow {
+  id: string;
+  user_id: string;
+  visitor_id: string;
+  doctor_id: string;
+  token_hash: string;
+  created_at: string;
+  first_opened_at: string | null;
+}
+
+/** care.doctor_link_info(): what the doctor's page knows about the link. */
+export interface DoctorLinkInfoRow {
+  link_id: string;
+  user_id: string;
+  doctor_id: string;
+  pilot_no: number | null;
+  c3_at: string | null;
+  c3_language: string | null;
+  c4_at: string | null;
+  first_opened_at: string | null;
 }

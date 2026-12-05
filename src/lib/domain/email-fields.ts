@@ -34,6 +34,8 @@ export const FIELD_KINDS = [
   "paymentRef",
   "inboxId",
   "alertCase",
+  "pilot",
+  "flag",
 ] as const;
 export type FieldKind = (typeof FIELD_KINDS)[number];
 
@@ -148,6 +150,7 @@ const PAYMENT_REF = /^[A-Za-z0-9][A-Za-z0-9._=-]{0,99}$/;
 const INBOX_ID = /^[1-9]\d{0,15}$/;
 export const PAYMENT_ALERT_CASES = ["failed", "no_visitor", "gave_up"] as const;
 export type PaymentAlertCase = (typeof PAYMENT_ALERT_CASES)[number];
+const PILOT = /^P-\d{4}$/;
 
 function validDate(value: string): boolean {
   const m = DATE.exec(value);
@@ -234,6 +237,12 @@ function checkValue(kind: FieldKind, value: string, origin: string): FieldIssueR
     case "alertCase":
       if (!(PAYMENT_ALERT_CASES as readonly string[]).includes(value)) return "format";
       break;
+    case "pilot":
+      if (!PILOT.test(value)) return "format";
+      break;
+    case "flag":
+      if (value !== "yes" && value !== "no") return "format";
+      break;
   }
   if (looksLikeHealth(value)) return "health";
   return null;
@@ -313,6 +322,12 @@ function utc(iso: string): Date {
 export function dayAndDate(lang: Written, iso: string): string {
   const d = utc(iso);
   return `${WEEKDAYS[lang][d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[lang][d.getUTCMonth()]}`;
+}
+
+/** "Thu 7 Jan" / "Do 7 Jan": the new appointment email's subject. */
+export function shortDayAndDate(lang: Written, iso: string): string {
+  const d = utc(iso);
+  return `${WEEKDAYS[lang][d.getUTCDay()].slice(0, lang === "af" ? 2 : 3)} ${d.getUTCDate()} ${MONTHS[lang][d.getUTCMonth()].slice(0, 3)}`;
 }
 
 /** "Thursday", or with `offsetDays` another day relative to it. */

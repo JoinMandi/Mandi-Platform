@@ -12,7 +12,9 @@ import {
   removeDoctor,
   uploadDoctorPhotoAction,
   fetchDoctorApplications,
+  fetchDoctorEmails,
 } from "@/server/actions/doctors";
+import type { DoctorFormIssue } from "@/lib/domain/doctor-profile";
 import type { DoctorRow as Doctor } from "@/lib/types/database";
 
 type DoctorDraft = Omit<Doctor, "id" | "created_at" | "updated_at">;
@@ -31,6 +33,15 @@ const EMPTY: DoctorDraft = {
   intro: "",
   fee_from: null,
   fee_to: null,
+  booking_url_quick: "",
+  uses_teams: false,
+};
+
+const ISSUES: Record<DoctorFormIssue, string> = {
+  bookingUrl: "The first-appointment booking link must start with https://",
+  bookingUrlQuick: "The 15-minute booking link must start with https://",
+  email: "The appointment email isn't one plain address.",
+  bio: "The bio is longer than 1,200 characters.",
 };
 
 /** "650" → 650; anything else → null. */
@@ -41,6 +52,9 @@ function rand(value: string): number | null {
 
 export default function AdminDoctorsPage() {
   const [doctors, setDoctors] = useState<Doctor[] | null>(null);
+  const [emails, setEmails] = useState<Record<string, string>>({});
+  const [email, setEmail] = useState("");
+  const [issues, setIssues] = useState<DoctorFormIssue[]>([]);
   const [editing, setEditing] = useState<Doctor | null>(null);
   const [draft, setDraft] = useState<DoctorDraft>(EMPTY);
   const [open, setOpen] = useState(false);
@@ -49,14 +63,16 @@ export default function AdminDoctorsPage() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   const load = async () => {
-    setDoctors(await fetchDoctors());
+    const [list, addresses] = await Promise.all([fetchDoctors(), fetchDoctorEmails()]);
+    setDoctors(list);
+    setEmails(addresses);
   };
 
   useEffect(() => {
     void load();
   }, []);
 
-  const openNew = () => { setEditing(null); setDraft(EMPTY); setOpen(true); };
+  const openNew = () => { setEditing(null); setDraft(EMPTY); setEmail(""); setIssues([]); setOpen(true); };
   const openEdit = (d: Doctor) => {
     setEditing(d);
     setDraft({
@@ -71,7 +87,11 @@ export default function AdminDoctorsPage() {
       intro: d.intro ?? "",
       fee_from: d.fee_from,
       fee_to: d.fee_to,
+      booking_url_quick: d.booking_url_quick ?? "",
+      uses_teams: d.uses_teams,
     });
+    setEmail(emails[d.id] ?? "");
+    setIssues([]);
     setOpen(true);
   };
 
@@ -90,7 +110,7 @@ export default function AdminDoctorsPage() {
 
   const save = async () => {
     setSaving(true);
-    await saveDoctor(editing?.id ?? null, {
+    const result = await saveDoctor(editing?.id ?? null, {
       name: draft.name.trim(),
       practice: draft.practice?.trim() || null,
       photo_url: draft.photo_url,
@@ -102,8 +122,14 @@ export default function AdminDoctorsPage() {
       intro: draft.intro?.trim() || null,
       fee_from: draft.fee_from,
       fee_to: draft.fee_from !== null && draft.fee_to !== null && draft.fee_to >= draft.fee_from ? draft.fee_to : null,
-    });
+      booking_url_quick: draft.booking_url_quick?.trim() || null,
+      uses_teams: draft.uses_teams,
+    }, email);
     setSaving(false);
+    if (!result.ok) {
+      setIssues(result.issues);
+      return;
+    }
     setOpen(false);
     await load();
   };
@@ -139,7 +165,7 @@ export default function AdminDoctorsPage() {
                 )}
               </div>
               <h3 className="font-display text-xl text-brown">{d.name}</h3>
-              <p className="text-terra text-sm font-semibold">{d.practice ?? "—"}</p>
+              <p className="text-terra text-sm font-semibold">{d.practice ?? "–"}</p>
               <div className="flex gap-1.5 flex-wrap justify-center mt-3">
                 {(d.languages ?? []).map((l) => (
                   <span key={l} className="text-[11px] bg-golden/25 text-brown px-2.5 py-0.5 rounded-full font-medium">{l}</span>
@@ -212,19 +238,39 @@ export default function AdminDoctorsPage() {
             <Field label="Practice" full>
               <input value={draft.practice ?? ""} onChange={(e) => setDraft({ ...draft, practice: e.target.value })} className={inputClass} placeholder="e.g. Integrative Medicine" />
             </Field>
-            <Field label="Booking URL" full>
-              <input value={draft.booking_url ?? ""} onChange={(e) => setDraft({ ...draft, booking_url: e.target.value })} className={inputClass} placeholder="https://…" />
+            {issues.length > 0 && (
+              <div role="alert" className="sm:col-span-2 rounded-xl bg-[#FFF0D2] px-4 py-3 text-sm font-semibold text-[#7A4A12]">
+                {issues.map((i) => (
+                  <p key={i}>{ISSUES[i]}</p>
+                ))}
+              </div>
+            )}
+            <Field label="First-appointment booking link (30 min)" full>
+              <input type="url" value={draft.booking_url ?? ""} onChange={(e) => setDraft({ ...draft, booking_url: e.target.value })} className={inputClass} placeholder="https://calendly.com/… or the doctor's own system" />
+            </Field>
+            <Field label="15-minute booking link" full>
+              <input type="url" value={draft.booking_url_quick ?? ""} onChange={(e) => setDraft({ ...draft, booking_url_quick: e.target.value })} className={inputClass} placeholder="https://…" />
+            </Field>
+            <Field label="Email for appointment emails" full>
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} placeholder="Where new appointment emails go. Never shown publicly." />
+            </Field>
+            <Field label="Microsoft Teams" full>
+              <label className="inline-flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" checked={draft.uses_teams} onChange={(e) => setDraft({ ...draft, uses_teams: e.target.checked })} className="w-5 h-5 accent-terra" />
+                <span className="text-sm text-brown/80">Uses Teams: her appointment card shows How to join</span>
+              </label>
             </Field>
             <Field label="Languages" full>
               <TagPicker options={LANG_OPTS} selected={draft.languages ?? []} onChange={(v) => setDraft({ ...draft, languages: v })} />
             </Field>
-            <Field label="Bio" full>
+            <Field label="Bio (shown on Your doctor)" full>
               <textarea
                 rows={5}
+                maxLength={1200}
                 value={draft.bio ?? ""}
                 onChange={(e) => setDraft({ ...draft, bio: e.target.value })}
                 className={`${inputClass} resize-none`}
-                placeholder="Written warm and human — not a CV."
+                placeholder="In the doctor's own words. Warm and human, not a CV."
               />
             </Field>
             <Field label="Based in (town)" full>

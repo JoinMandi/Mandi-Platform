@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
   CONFIRM_PHRASE,
+  CREATED_COLUMN,
   DELETE_ORDER,
   KEEP_TABLES,
   RefusedError,
+  STAGING_SINCE,
   WIPE_TABLES,
   checkKeepInCognito,
   checkTarget,
   findKeepAccount,
   main,
+  olderThanStaging,
   parseConfirm,
   parseKeepEmail,
   pilotId,
+  planLines,
   unlistedTables,
 } from "./staging-reset.mjs";
 
@@ -118,6 +122,41 @@ describe("table lists", () => {
     expect(WIPE_TABLES.filter((t: string) => KEEP_TABLES.includes(t))).toEqual([]);
   });
 
+  it("empty the Phase 1 leftovers and the doctor applications, and keep the tables", () => {
+    for (const t of [
+      "web.content",
+      "web.content_translations",
+      "web.events",
+      "web.event_translations",
+      "web.stories",
+      "web.clinic_directory",
+      "web.exhibition_signups",
+    ]) {
+      expect(WIPE_TABLES, t).toContain(t);
+    }
+  });
+
+  it("keep exactly doctor profiles (and their contacts), questionnaire definitions, languages, job runs and the logs", () => {
+    expect([...KEEP_TABLES].sort()).toEqual(
+      [
+        "web.doctor_profiles",
+        "web.doctor_contacts",
+        "web.questionnaire_versions",
+        "web.languages",
+        "web.job_runs",
+        "web.admin_audit_log",
+        "care.audit_events",
+        "care.popia_deletion_log",
+      ].sort(),
+    );
+  });
+
+  it("give every table a created-date column (only languages has none)", () => {
+    const all = ["web.users", ...WIPE_TABLES, ...KEEP_TABLES].sort();
+    expect(Object.keys(CREATED_COLUMN).sort()).toEqual(all);
+    expect(all.filter((t) => CREATED_COLUMN[t as keyof typeof CREATED_COLUMN] === null)).toEqual(["web.languages"]);
+  });
+
   it("name any table the script doesn't cover", () => {
     expect(unlistedTables(["web.users", "web.content", "care.new_health_table"])).toEqual(["care.new_health_table"]);
   });
@@ -125,5 +164,56 @@ describe("table lists", () => {
   it("formats pilot IDs", () => {
     expect(pilotId(1)).toBe("P-0001");
     expect(pilotId(142)).toBe("P-0142");
+  });
+});
+
+describe("the dry run's dates", () => {
+  const dates = (over: Partial<Record<string, unknown>> = {}) => ({
+    earliest: "2026-11-26",
+    latest: "2026-12-04",
+    updated: false,
+    older: 0,
+    olderDelete: 0,
+    undated: 0,
+    undatedDelete: 0,
+    noColumn: false,
+    ...over,
+  });
+  const plan = {
+    rows: [
+      { table: "web.users", delete: 92, keep: 1, dates: dates({ earliest: "2026-10-01", older: 2, olderDelete: 1 }) },
+      { table: "web.content", delete: 3, keep: 0, dates: dates({ earliest: "2025-06-01", latest: "2025-07-02", older: 3, olderDelete: 3 }) },
+      { table: "care.checkins", delete: 4, keep: 0, dates: dates({ undated: 2, undatedDelete: 2 }) },
+      { table: "web.member_contact", delete: 1, keep: 0, dates: dates({ updated: true }) },
+      { table: "web.pilot_alerts", delete: 0, keep: 0, dates: dates({ earliest: null, latest: null }) },
+      { table: "web.languages", delete: 0, keep: 4, dates: dates({ earliest: null, latest: null, noColumn: true }) },
+    ],
+    unlinked: [{ label: "care.popia_deletion_log (deleted_by set to null)", rows: 0 }],
+    nextPilot: 89,
+  };
+
+  it("staging started on 2026-11-25", () => {
+    expect(STAGING_SINCE).toBe("2026-11-25");
+  });
+
+  it("lists tables with rows made before staging, or with undated rows, and nothing else", () => {
+    expect(olderThanStaging(plan.rows)).toEqual([
+      "web.users: 2 rows made before 2026-11-25, 1 to delete, earliest 2026-10-01",
+      "web.content: 3 rows made before 2026-11-25, 3 to delete, earliest 2025-06-01",
+      "care.checkins: 2 rows with no date, 2 to delete",
+    ]);
+    expect(olderThanStaging(plan.rows.slice(3))).toEqual([]);
+  });
+
+  it("prints per table the counts, then the earliest and latest date, then the check list", () => {
+    const lines = planLines(plan);
+    expect(lines.find((l: string) => l.includes("web.content "))).toMatch(/web\.content\s+3\s+0\s+2025-06-01\s+2025-07-02$/);
+    expect(lines.find((l: string) => l.includes("web.member_contact"))).toMatch(/2026-11-26\s+2026-12-04\s+\(last changed\)$/);
+    expect(lines.find((l: string) => l.includes("web.pilot_alerts"))).toMatch(/0\s+0\s+-$/);
+    expect(lines.find((l: string) => l.includes("web.languages"))).toMatch(/\(no date column\)$/);
+    const at = lines.indexOf("OLDER THAN STAGING, CHECK BEFORE DELETING (rows made before 2026-11-25):");
+    expect(at).toBeGreaterThan(0);
+    expect(lines[at + 1]).toBe("  web.users: 2 rows made before 2026-11-25, 1 to delete, earliest 2026-10-01");
+    expect(planLines({ ...plan, rows: plan.rows.slice(3) })).toContain("  none");
   });
 });

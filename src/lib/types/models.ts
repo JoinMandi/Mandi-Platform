@@ -125,9 +125,22 @@ export interface MatchDoctorItem {
   missing: string[];
 }
 
+/** A matched woman, for "Record an appointment" (Stage 7a). */
+export interface MatchedItem {
+  pilotId: string;
+  doctorName: string;
+  /** Her journey step: "matched", "booked", "attended", ... */
+  step: string;
+  /** Her next booked appointment, "Thu 7 Jan 18:00 · first", or null. */
+  next: string | null;
+  /** Her doctor has an address for the new appointment email (TP47). */
+  doctorEmail: boolean;
+}
+
 export interface MatchingScreen {
   queue: MatchQueueItem[];
   doctors: MatchDoctorItem[];
+  matched: MatchedItem[];
 }
 
 export type MatchResult =

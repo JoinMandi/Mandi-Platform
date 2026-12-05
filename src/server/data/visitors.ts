@@ -63,6 +63,11 @@ export async function linkVisitorToUser(db: Db, visitorId: string, userId: strin
   return row !== null;
 }
 
+/** Her visitor, by pilot number (service client). */
+export async function findVisitorByPilotNo(db: Db, pilotNo: number): Promise<VisitorRow | null> {
+  return one<VisitorRow>(db, `select * from research.visitors where pilot_no = $1`, [pilotNo]);
+}
+
 /** Her visitor, found from her account (on another device, or after cookies were cleared). */
 export async function findVisitorByUser(db: Db, userId: string): Promise<VisitorRow | null> {
   return one<VisitorRow>(db, `select * from research.visitors where user_id = $1`, [userId]);
