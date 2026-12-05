@@ -93,15 +93,14 @@ describe("the kept account", () => {
     });
   });
 
-  const cognito = (over: { user?: unknown; groups?: string[]; missing?: boolean } = {}) => ({
+  const cognito = (over: { user?: unknown; missing?: boolean } = {}) => ({
     getUser: async () => {
       if (over.missing) throw Object.assign(new Error("nope"), { name: "UserNotFoundException" });
       return over.user ?? { enabled: true, sub: SUB };
     },
-    groupsOf: async () => over.groups ?? ["superadmin"],
   });
 
-  it("must exist in Cognito, enabled, with the same sub, in the superadmin group", async () => {
+  it("must exist in Cognito, enabled, with the same sub as web.users", async () => {
     await expect(checkKeepInCognito(cognito(), "dev@joinmandi.com", SUB)).resolves.toBeUndefined();
     await expect(checkKeepInCognito(cognito({ missing: true }), "d@j.com", SUB)).rejects.toThrow(/does not exist/);
     await expect(checkKeepInCognito(cognito({ user: { enabled: false, sub: SUB } }), "d@j.com", SUB)).rejects.toThrow(
@@ -110,9 +109,19 @@ describe("the kept account", () => {
     await expect(checkKeepInCognito(cognito({ user: { enabled: true, sub: "other" } }), "d@j.com", SUB)).rejects.toThrow(
       /sub does not match/,
     );
-    await expect(checkKeepInCognito(cognito({ groups: ["admin"] }), "d@j.com", SUB)).rejects.toThrow(
-      /superadmin group/,
-    );
+  });
+
+  it("asks Cognito for the user only (AdminGetUser), never its groups", async () => {
+    const calls: string[] = [];
+    const only = { getUser: async (email: string) => (calls.push(email), { enabled: true, sub: SUB }) };
+    await expect(checkKeepInCognito(only, "dev@joinmandi.com", SUB)).resolves.toBeUndefined();
+    expect(calls).toEqual(["dev@joinmandi.com"]);
+  });
+
+  it("passes other Cognito errors through rather than calling them a missing user", async () => {
+    const denied = { getUser: async () => Promise.reject(Object.assign(new Error("denied"), { name: "AccessDeniedException" })) };
+    await expect(checkKeepInCognito(denied, "d@j.com", SUB)).rejects.toThrow(/denied/);
+    await expect(checkKeepInCognito(denied, "d@j.com", SUB)).rejects.not.toBeInstanceOf(RefusedError);
   });
 });
 

@@ -319,9 +319,11 @@ Everything else about a person goes, including the other staff accounts and
 `web.event_translations`, `web.stories`, `web.clinic_directory`) and the test
 doctor applications (`web.exhibition_signups`). No table is dropped: that is a
 later cleanup. The next pilot ID is P-0001. It writes one audit row, "Staging
-reset", with the counts. Both scripts refuse anything but staging, and refuse
-unless `KEEP_EMAIL` is a superadmin in Cognito and in the database. They print
-counts and dates only, never emails.
+reset", with the counts. Both scripts refuse anything but staging. The
+database script refuses unless `KEEP_EMAIL` is a superadmin in the database and
+exists in Cognito, enabled, with the same id. The Cognito script refuses unless
+it is in the Cognito superadmin group, checked with your own credentials. They
+print counts and dates only, never emails.
 
 The database script ships in the migrator image, so this branch must be merged
 and deployed first. It runs with the owner connection (`migrate.env`), like
