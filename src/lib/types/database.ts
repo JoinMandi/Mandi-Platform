@@ -313,7 +313,9 @@ export type AdminAuditAction =
   | "content_publish"
   | "content_translation_upsert"
   | "clinic_save"
-  | "doctor_save";
+  | "doctor_save"
+  /** scripts/staging-reset.mjs: one row, the counts it deleted. */
+  | "staging_reset";
 
 export interface AdminAuditLogRow {
   id: number;

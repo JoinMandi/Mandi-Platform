@@ -23,6 +23,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY db ./db
 COPY certs ./certs
+# One-off staging reset (README, "Staging reset"). Refuses any database but staging.
+COPY scripts/staging-reset.mjs ./scripts/staging-reset.mjs
 CMD ["sh", "-c", "node db/provision.mjs && npx node-pg-migrate up -m db/migrations && node db/seed.mjs"]
 
 # ── runtime ──────────────────────────────────────────────────
