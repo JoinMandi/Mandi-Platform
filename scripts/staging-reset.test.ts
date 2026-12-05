@@ -15,7 +15,9 @@ import {
   parseConfirm,
   parseKeepEmail,
   pilotId,
+  plan,
   planLines,
+  reset,
   unlistedTables,
 } from "./staging-reset.mjs";
 
@@ -145,14 +147,23 @@ describe("table lists", () => {
     }
   });
 
-  it("keep exactly doctor profiles (and their contacts), questionnaire definitions, languages, job runs and the logs", () => {
+  it("empty the test doctors, their contacts and the job history", () => {
+    for (const t of ["web.doctor_profiles", "web.doctor_contacts", "web.job_runs"]) expect(WIPE_TABLES, t).toContain(t);
+  });
+
+  it("delete everything that names a doctor before the doctors", () => {
+    const at = (t: string) => DELETE_ORDER.indexOf(t);
+    // care.appointments.doctor_id has no cascade; links and contacts cascade, but go first so the counts are the script's own.
+    for (const t of ["care.appointment_outcomes", "care.appointments", "care.doctor_links", "web.doctor_contacts", "research.journey_events"]) {
+      expect(at(t), t).toBeLessThan(at("web.doctor_profiles"));
+    }
+  });
+
+  it("keep exactly questionnaire definitions, languages and the logs", () => {
     expect([...KEEP_TABLES].sort()).toEqual(
       [
-        "web.doctor_profiles",
-        "web.doctor_contacts",
         "web.questionnaire_versions",
         "web.languages",
-        "web.job_runs",
         "web.admin_audit_log",
         "care.audit_events",
         "care.popia_deletion_log",
@@ -224,5 +235,79 @@ describe("the dry run's dates", () => {
     expect(at).toBeGreaterThan(0);
     expect(lines[at + 1]).toBe("  web.users: 2 rows made before 2026-11-25, 1 to delete, earliest 2026-10-01");
     expect(planLines({ ...plan, rows: plan.rows.slice(3) })).toContain("  none");
+  });
+});
+
+/**
+ * A stand-in database: row counts per table, enough for plan() and reset().
+ * It answers the script's own queries by shape and fails on any other.
+ */
+function fakeDb(counts: Record<string, number>, keepId: string) {
+  const rows = { ...counts };
+  let seq = { last_value: 89, is_called: true };
+  const query = async (sql: string, params: unknown[] = []) => {
+    const q = sql.replace(/\s+/g, " ").trim();
+    let m: RegExpMatchArray | null;
+    if (/^(set local|alter table care\.consent_records (dis|en)able trigger)/.test(q)) return { rows: [], rowCount: 0 };
+    if (q.startsWith("alter sequence research.pilot_no_seq restart with 1")) {
+      seq = { last_value: 1, is_called: false };
+      return { rows: [], rowCount: 0 };
+    }
+    if (q.startsWith("select last_value, is_called from research.pilot_no_seq")) return { rows: [seq], rowCount: 1 };
+    if (q.startsWith("select to_char(min(")) {
+      return { rows: [{ earliest: null, latest: null, older: 0, older_delete: 0, undated: 0, undated_delete: 0 }], rowCount: 1 };
+    }
+    if (q.startsWith("select tgenabled from pg_trigger")) return { rows: [{ tgenabled: "O" }], rowCount: 1 };
+    if (q === "select role from web.users where id = $1") return { rows: params[0] === keepId ? [{ role: "superadmin" }] : [], rowCount: 1 };
+    if ((m = q.match(/^select count\(\*\)::int as n from (\S+) where (.*)$/))) {
+      const [, table, where] = m;
+      if (!(table in rows)) throw new Error(`fake: no table ${table}`);
+      const n = where === "true" ? rows[table] : table === "web.users" && where === "id <> $1" ? rows[table] - 1 : 0;
+      return { rows: [{ n }], rowCount: 1 };
+    }
+    if ((m = q.match(/^delete from (\S+)( where id <> \$1)?$/))) {
+      const table = m[1];
+      const n = m[2] ? rows[table] - 1 : rows[table];
+      rows[table] -= n;
+      return { rows: [], rowCount: n };
+    }
+    if (q.startsWith("insert into web.admin_audit_log")) {
+      rows["web.admin_audit_log"] += 1;
+      return { rows: [], rowCount: 1 };
+    }
+    throw new Error(`fake: unexpected query ${q.slice(0, 60)}`);
+  };
+  return { db: { query }, rows };
+}
+
+describe("a reset run", () => {
+  it("leaves doctor profiles, contacts and job runs empty, and keeps questionnaire versions, languages and the logs", async () => {
+    const counts: Record<string, number> = { "web.users": 93 };
+    for (const t of WIPE_TABLES) counts[t] = 3;
+    Object.assign(counts, { "web.doctor_profiles": 5, "web.doctor_contacts": 2, "web.job_runs": 40 });
+    Object.assign(counts, {
+      "web.questionnaire_versions": 1,
+      "web.languages": 4,
+      "web.admin_audit_log": 12,
+      "care.audit_events": 30,
+      "care.popia_deletion_log": 2,
+    });
+    const { db, rows } = fakeDb(counts, SUB);
+
+    const before = await plan(db, SUB);
+    expect(before.rows.find((r: { table: string }) => r.table === "web.doctor_profiles")).toMatchObject({ delete: 5, keep: 0 });
+    await reset(db, SUB, before);
+
+    expect(rows["web.doctor_profiles"]).toBe(0);
+    expect(rows["web.doctor_contacts"]).toBe(0);
+    expect(rows["web.job_runs"]).toBe(0);
+    for (const t of WIPE_TABLES) expect(rows[t], t).toBe(0);
+    expect(rows["web.users"]).toBe(1);
+    expect(rows["web.questionnaire_versions"]).toBe(1);
+    expect(rows["web.languages"]).toBe(4);
+    expect(rows["care.popia_deletion_log"]).toBe(2);
+    expect(rows["care.audit_events"]).toBe(30);
+    // The admin audit log keeps its rows and gains the one "staging reset" row.
+    expect(rows["web.admin_audit_log"]).toBe(13);
   });
 });

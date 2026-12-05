@@ -310,15 +310,21 @@ Other useful scripts:
 ### Staging reset (one-off)
 
 Removes every test person from **staging** so we start clean. It keeps one
-superadmin (`KEEP_EMAIL`, dev@joinmandi.com) with her role, plus doctor profiles
-(and their appointment addresses, `web.doctor_contacts`), questionnaire
-definitions, languages, job runs, both audit logs and the POPIA deletion log.
+superadmin (`KEEP_EMAIL`, dev@joinmandi.com) with her role, plus questionnaire
+definitions (`web.questionnaire_versions`), languages, both audit logs
+(`web.admin_audit_log`, `care.audit_events`) and the POPIA deletion log.
 Everything else about a person goes, including the other staff accounts and
 `KEEP_EMAIL`'s own test runs. It also empties the Phase 1 leftovers nothing reads
 (`web.content`, `web.content_translations`, `web.events`,
-`web.event_translations`, `web.stories`, `web.clinic_directory`) and the test
-doctor applications (`web.exhibition_signups`). No table is dropped: that is a
-later cleanup. The next pilot ID is P-0001. It writes one audit row, "Staging
+`web.event_translations`, `web.stories`, `web.clinic_directory`), the test
+doctor applications (`web.exhibition_signups`), the test doctors
+(`web.doctor_profiles` and their appointment addresses, `web.doctor_contacts`)
+and the job history (`web.job_runs`). Everything that names a doctor (her doctor
+links, appointments and outcomes, the matching history) is deleted before the
+doctors. No table is dropped: that is a later cleanup.
+**Note:** every deploy runs `db/seed.mjs`, which inserts two doctor profiles
+(`db/seeds/public-content.sql`) if they are missing. The first deploy after the
+reset brings those two back unless they are taken out of the seed. The next pilot ID is P-0001. It writes one audit row, "Staging
 reset", with the counts. Both scripts refuse anything but staging. The
 database script refuses unless `KEEP_EMAIL` is a superadmin in the database and
 exists in Cognito, enabled, with the same id. The Cognito script refuses unless

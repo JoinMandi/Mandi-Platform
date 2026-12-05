@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  * One-off staging reset: removes every test person from the STAGING database,
- * and the rows of the Phase 1 editorial tables nothing reads and the test
- * doctor applications. Keeps one superadmin (KEEP_EMAIL), doctor profiles,
- * questionnaire definitions, languages, job runs, both audit logs and the POPIA
- * deletion log. Tables are never dropped. Never production. See README, "Staging reset".
+ * and the rows of the Phase 1 editorial tables nothing reads, the test doctor
+ * applications, the test doctors and the job history. Keeps one superadmin
+ * (KEEP_EMAIL), questionnaire definitions, languages, both audit logs and the
+ * POPIA deletion log. Tables are never dropped. Never production. See README, "Staging reset".
  *
  * Runs in the migrator image with the owner connection (migrate.env), like
  * seed-staff.sh:
@@ -97,6 +97,10 @@ export const WIPE_TABLES = [
   "web.stories",
   "web.clinic_directory",
   "web.exhibition_signups",
+  // Test doctors and the job history
+  "web.doctor_contacts",
+  "web.doctor_profiles",
+  "web.job_runs",
 ];
 
 // Deleted in this order (children first) so every count is this script's own,
@@ -140,17 +144,19 @@ export const DELETE_ORDER = [
   "web.events",
   "web.clinic_directory",
   "web.exhibition_signups",
+  // Doctors last. Everything that names one is gone by now: her doctor links,
+  // appointments (no cascade on doctor_id: they must go first) and outcomes
+  // above, and the matching history (journey_events meta) with research.
+  "web.doctor_contacts",
+  "web.doctor_profiles",
+  "web.job_runs",
 ];
 
 // Kept whole. Counted before and after: the reset fails if any changes
 // (web.admin_audit_log gains exactly the one "staging reset" row).
 export const KEEP_TABLES = [
-  "web.doctor_profiles",
-  // The doctors' appointment addresses (Stage 7a): part of the profile.
-  "web.doctor_contacts",
   "web.questionnaire_versions",
   "web.languages",
-  "web.job_runs",
   "web.admin_audit_log",
   "care.audit_events",
   "care.popia_deletion_log",
