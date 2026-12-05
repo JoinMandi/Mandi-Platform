@@ -147,14 +147,21 @@ export function CodeForm() {
 export function AppSetupForm({
   qr,
   secretGrouped,
+  backTo = null,
 }: {
   qr: { size: number; path: string };
   secretGrouped: string;
+  /** A member who chose this in Me can go back; staff cannot skip it. */
+  backTo?: string | null;
 }) {
   const { t } = useTranslation("common");
   const [state, action] = useFormState(finishAppSetup, {});
   return (
-    <Split title={t("auth.native.setupTitle")} line={t("auth.native.setupBody")} rightClassName={RIGHT}>
+    <Split
+      title={t("auth.native.setupTitle")}
+      line={t(backTo ? "auth.native.setupBodyChosen" : "auth.native.setupBody")}
+      rightClassName={RIGHT}
+    >
       <div className="flex flex-col items-center gap-3 lg:items-start">
         <div className={`${WHITE_CARD} p-4`}>
           <svg
@@ -179,6 +186,11 @@ export function AppSetupForm({
         <CodeField />
         <ErrorMessage state={state} />
         <Submit label={t("auth.native.codeSubmit")} />
+        {backTo && (
+          <Link href={backTo} className="text-center text-sm font-bold text-terra underline-offset-2 hover:underline">
+            {t("auth.native.setupNotNow")}
+          </Link>
+        )}
       </form>
     </Split>
   );

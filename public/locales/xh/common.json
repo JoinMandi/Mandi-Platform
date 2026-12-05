@@ -842,41 +842,7 @@
         "other": "Okunye",
         "quality-of-life": "Ubomi"
       },
-      "scale": "0 = akukho kwaphela · 1 = kancinci · 2 = kakhulu · 3 = kakhulu kakhulu",
-      "symptom": {
-        "hot-flushes": {
-          "label": "Ukutshisa ngequbuliso",
-          "hint": "Ukutshisa ngequbuliso, emini okanye ebusuku."
-        },
-        "sleep": {
-          "label": "Ubuthongo",
-          "hint": "Ukuqala ukulala, ukuhlala ulele, ukuziva uphumle."
-        },
-        "mood": {
-          "label": "Imvakalelo",
-          "hint": "Ukuphathwa kakubi, iinyembezi, ukuziva ungathandeki."
-        },
-        "brain-fog": {
-          "label": "Inkungu yengqondo",
-          "hint": "Ukugxila, ukukhumbula, ukufumana amagama."
-        },
-        "vaginal-discomfort": {
-          "label": "Ukungonwabi kwilungu lobufazi",
-          "hint": "Ukoma, ukurhawuzelela, intlungu ngexesha lokusondelana."
-        },
-        "joint-pain": {
-          "label": "Intlungu yamalungu",
-          "hint": "Ukuqina, iintlungu ezinyongeni, emadolweni, ezandleni."
-        },
-        "anxiety": {
-          "label": "Ukuxhalaba",
-          "hint": "Iingcamango ezibalekayo, ukuxhalaba, ukungaphumli."
-        },
-        "energy": {
-          "label": "Amandla",
-          "hint": "Amandla okusebenza usuku lonke."
-        }
-      }
+      "scale": "0 = akukho kwaphela · 1 = kancinci · 2 = kakhulu · 3 = kakhulu kakhulu"
     },
     "checkins": {
       "eyebrow": "Iincoko",
@@ -918,57 +884,7 @@
       "emptyEyebrow": "Apho ukhoyo ngoku",
       "emptyTitle": "Awukawuthathi umphenyo.",
       "emptyBody": "Chitha imizuzu elishumi noMandi kwaye ufumane ihlelo lomntu ngamnye, i-MenoScore, nesishwankathelo esilungele ugqirha esikulungiselela.",
-      "emptyCta": "Thatha umphenyo",
-      "band": {
-        "mild": "Kancinci, iimpawu zokuqala",
-        "moderate": "Kulingene, utshintsho olusebenzayo",
-        "significant": "Kukhulu, impembelelo ephezulu"
-      },
-      "domain": {
-        "mind-cognition": "Ingqondo nokugxila",
-        "mood": "Imvakalelo",
-        "nervous-system": "Inkqubo yemithambo-luvo",
-        "body": "Umzimba",
-        "urogenital": "Umjikelo nokusondelana",
-        "other": "Okunye",
-        "quality-of-life": "Umgangatho wobomi"
-      }
-    },
-    "pdf": {
-      "ctaEyebrow": "Okukagqirha wakho",
-      "ctaTitle": "Khuphela isishwankathelo onokunika ugqirha wakho.",
-      "ctaBody": "Umbono wexwebhu elinye le-MenoScore yakho, iimpendulo zakho, nendlela obulandelela ngayo, egcinwe njenge-PDF kwisiphequluli sakho.",
-      "ctaButton": "Khuphela okukagqirha",
-      "barHint": "Ifestile yokuprinta yesiphequluli sakho iza kuvuleka kwisithuba somzuzu. Khetha 'Gcina njenge-PDF'.",
-      "printButton": "Printa / Gcina njenge-PDF",
-      "backLink": "Buyela kuHambo Lwam",
-      "headerEyebrow": "Isishwankathelo sempilo yakwa-Mandi",
-      "headerTitle": "Isithombe sakho sempilo",
-      "patientLabel": "Okuka",
-      "completedLabel": "Umphenyo ugqityiwe",
-      "languageLabel": "Ulwimi",
-      "generatedLabel": "Yenziwe",
-      "scoreHeading": "I-MenoScore neendawo eziphezulu",
-      "bandLabel": "Izinga",
-      "topAreasLabel": "Iindawo eziphezulu zeempawu",
-      "flagSelfHarm": "Isalathiso senkxaso yempilo yengqondo",
-      "flagComorbid": "Kucetyiswa ukudluliselwa kwincali",
-      "trackerHeading": "Umkhondo weempawu wamva nje (iintsuku ezingama-30 ezidlulileyo)",
-      "trackerBody": "Amanqaku azixelwe nguwe. Aphezulu anamandla ngakumbi.",
-      "trackerColSymptom": "Uphawu",
-      "trackerColAverage": "Umndilili (0–3)",
-      "trackerColCount": "Iintsuku ezirekhodiweyo",
-      "answersHeading": "Iimpendulo zomphenyo",
-      "answersBody": "Yonke imibuzo engama-56, ihlelwe ngeendawo, neempendulo zakho.",
-      "answerLabel": "Impendulo",
-      "footerLine1": "Yenziwe yi-JoinMandi. Esi sishwankathelo sesakho, senziwe ngeempendulo zakho, sikhutshelwe kuba ukhethile.",
-      "footerLine2": "I-Mandi ayisabelani nolu xwebhu nanini. Nguwe kuphela ogqibayo ukuba ngubani onolusifumana.",
-      "loading": "Silungiselela isishwankathelo sakho…",
-      "signedOutTitle": "Ngena ukuze ukhuphele isishwankathelo sakho.",
-      "signedOutCta": "Ngena",
-      "noResponseTitle": "Awukawuthathi umphenyo.",
-      "noResponseBody": "Akukho nto yokufingqa kugqirha wakho de ugqibe umphenyo.",
-      "noResponseCta": "Thatha umphenyo"
+      "emptyCta": "Thatha umphenyo"
     }
   },
   "footer": {

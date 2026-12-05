@@ -68,6 +68,19 @@ const nextConfig = {
       },
     ];
   },
+  // The pre-v4 prototype pages are gone (the Phase 1 doctor summary and its
+  // outcome form, and the 28 November check-in click-through). Old links and
+  // emails land on her home instead of a 404. Check-ins return in Stage 9.
+  async redirects() {
+    return [
+      { source: "/my-journey/doctor-summary/:path*", destination: "/my-journey", permanent: true },
+      { source: "/check-in/:path*", destination: "/my-journey", permanent: true },
+      // Stage 7a retired the old doctor pages: her doctor lives at /my-journey/doctor.
+      { source: "/my-doctor/:path*", destination: "/my-journey/doctor", permanent: true },
+      { source: "/my-appointment", destination: "/my-journey/doctor", permanent: true },
+      { source: "/see-sooner", destination: "/my-journey/doctor/sooner", permanent: true },
+    ];
+  },
 };
 
 module.exports = nextConfig;

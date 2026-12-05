@@ -3,7 +3,13 @@ resource "aws_cognito_user_pool" "main" {
 
   username_attributes      = ["email"]
   auto_verified_attributes = ["email"]
-  mfa_configuration        = "ON"
+
+  # OPTIONAL: Cognito asks for a TOTP code only from accounts that have one
+  # turned on. Members choose (Me, Extra security); staff (admin, clinician,
+  # superadmin) are made to set one up by the app at sign-in, and the admin
+  # gate still requires SOFTWARE_TOKEN_MFA in the session. TOTP stays the only
+  # method: no sms_configuration, no email MFA. Updated in place.
+  mfa_configuration = "OPTIONAL"
 
   software_token_mfa_configuration {
     enabled = true

@@ -736,6 +736,8 @@
       "setupQrAlt": "QR-kode om Mandi by jou verifikasie-toep te voeg",
       "setupKeyLabel": "Kan jy nie skandeer nie? Tik eerder hierdie sleutel in:",
       "setupCodeBody": "Tik dan die 6-syferkode in wat die toep vir Mandi wys.",
+      "setupBodyChosen": "Elke keer as jy aanmeld, sal Mandi vra vir 'n kode van hierdie toep. Skandeer hierdie kode met 'n verifikasie-toep, soos Google Authenticator of Microsoft Authenticator.",
+      "setupNotNow": "Nie nou nie",
       "newPasswordTitle": "Kies jou wagwoord.",
       "newPasswordBody": "Welkom by Mandi. Kies 'n wagwoord wat net jy ken. Gebruik ten minste 12 karakters, met 'n hoofletter, 'n kleinletter en 'n syfer.",
       "newPassword": "Nuwe wagwoord",
@@ -887,41 +889,7 @@
         "other": "Ander",
         "quality-of-life": "Lewe"
       },
-      "scale": "0 = glad nie · 1 = 'n bietjie · 2 = nogal · 3 = baie",
-      "symptom": {
-        "hot-flushes": {
-          "label": "Warm gloede",
-          "hint": "Skielike warmte, dag of nag."
-        },
-        "sleep": {
-          "label": "Slaap",
-          "hint": "Aan die slaap raak, aan die slaap bly, uitgerus voel."
-        },
-        "mood": {
-          "label": "Bui",
-          "hint": "Prikkelbaarheid, trane, plat voel."
-        },
-        "brain-fog": {
-          "label": "Breinmis",
-          "hint": "Konsentrasie, geheue, woorde vind."
-        },
-        "vaginal-discomfort": {
-          "label": "Vaginale ongemak",
-          "hint": "Droogheid, jeuk, pyn tydens intimiteit."
-        },
-        "joint-pain": {
-          "label": "Gewrigspyn",
-          "hint": "Styfheid, pyne in heupe, knieë, hande."
-        },
-        "anxiety": {
-          "label": "Angs",
-          "hint": "Wedloopgedagtes, bekommernis, rusteloosheid."
-        },
-        "energy": {
-          "label": "Energie",
-          "hint": "Uithouvermoë deur die dag."
-        }
-      }
+      "scale": "0 = glad nie · 1 = 'n bietjie · 2 = nogal · 3 = baie"
     },
     "checkins": {
       "eyebrow": "In-meldings",
@@ -963,57 +931,7 @@
       "emptyEyebrow": "Waar jy nou is",
       "emptyTitle": "Jy het nog nie die vraelys gedoen nie.",
       "emptyBody": "Spandeer tien minute met Mandi en kry 'n persoonlike padkaart, MenoScore, en 'n dokter-gereed opsomming vir jou.",
-      "emptyCta": "Doen die vraelys",
-      "band": {
-        "mild": "Sagte, vroeë seine",
-        "moderate": "Matige, aktiewe veranderinge",
-        "significant": "Beduidende, hoë impak"
-      },
-      "domain": {
-        "mind-cognition": "Verstand en fokus",
-        "mood": "Bui",
-        "nervous-system": "Senuweestelsel",
-        "body": "Liggaam",
-        "urogenital": "Siklus en intimiteit",
-        "other": "Ander",
-        "quality-of-life": "Lewenskwaliteit"
-      }
-    },
-    "pdf": {
-      "ctaEyebrow": "Vir jou dokter",
-      "ctaTitle": "Laai 'n opsomming af wat jy vir jou dokter kan gee.",
-      "ctaBody": "'n Een-dokument-oorsig van jou MenoScore, antwoorde, en hoe jy dopgehou het, gestoor as 'n PDF uit jou blaaier.",
-      "ctaButton": "Laai vir dokter af",
-      "barHint": "Jou blaaier se drukvenster sal in 'n oomblik oopmaak. Kies 'Save as PDF'.",
-      "printButton": "Druk / Stoor as PDF",
-      "backLink": "Terug na My Reis",
-      "headerEyebrow": "Mandi-gesondheidsopsomming",
-      "headerTitle": "Jou gesondheidsfoto",
-      "patientLabel": "Vir",
-      "completedLabel": "Vraelys voltooi",
-      "languageLabel": "Taal",
-      "generatedLabel": "Gegenereer",
-      "scoreHeading": "MenoScore & top areas",
-      "bandLabel": "Band",
-      "topAreasLabel": "Top simptoomareas",
-      "flagSelfHarm": "Geestesgesondheidsondersteuningsvlag",
-      "flagComorbid": "Spesialisverwysing aanbeveel",
-      "trackerHeading": "Onlangse simptoomdop (laaste 30 dae)",
-      "trackerBody": "Self-gerapporteerde tellings. Hoër is intenser.",
-      "trackerColSymptom": "Simptoom",
-      "trackerColAverage": "Gem. (0–3)",
-      "trackerColCount": "Dae aangeteken",
-      "answersHeading": "Vraelysantwoorde",
-      "answersBody": "Al 56 vrae, gegroepeer per area, met jou antwoorde.",
-      "answerLabel": "Antwoord",
-      "footerLine1": "Gegenereer deur JoinMandi. Hierdie opsomming is joune, gemaak uit jou eie antwoorde, afgelaai omdat jy gekies het.",
-      "footerLine2": "Mandi deel nooit hierdie dokument nie. Net jy besluit wie dit sien.",
-      "loading": "Berei jou opsomming voor…",
-      "signedOutTitle": "Teken in om jou opsomming af te laai.",
-      "signedOutCta": "Teken in",
-      "noResponseTitle": "Jy het nog nie die vraelys gedoen nie.",
-      "noResponseBody": "Daar is niks om vir jou dokter op te som voordat jy die vraelys voltooi het nie.",
-      "noResponseCta": "Doen die vraelys"
+      "emptyCta": "Doen die vraelys"
     }
   },
   "footer": {
@@ -1525,6 +1443,7 @@
       "help": "Hulp"
     },
     "back": "Terug",
+    "backToMyMandi": "Terug na My Mandi",
     "home": {
       "member": "Lid",
       "greeting": {
@@ -1675,6 +1594,16 @@
       "privacy": "My privaatheid",
       "choices": "{{count}} keuses",
       "choicesOne": "1 keuse",
+      "security": "Ekstra sekuriteit",
+      "securityAdd": "Voeg 'n aanmeldkode van 'n toep by",
+      "securityOn": "'n Kode van jou toep by elke aanmelding",
+      "securityTurnOff": "Skakel af",
+      "securityNotice": {
+        "on": "Klaar. Die volgende keer as jy aanmeld, sal Mandi vra vir 'n kode van jou toep.",
+        "off": "Afgeskakel. Jy meld net met jou wagwoord aan.",
+        "error": "Dit het nou nie gewerk nie. Probeer asseblief oor 'n minuut weer.",
+        "signInAgain": "Meld asseblief af en weer aan, en probeer dan weer."
+      },
       "manage": "Verander of kanselleer my lidmaatskap",
       "manageError": "Ons kon nie nou Paystack oopmaak nie. Probeer asseblief oor 'n minuut weer.",
       "signOut": "Teken uit"

@@ -3,6 +3,8 @@ import LanguageSwitch from "@/components/member/LanguageSwitch";
 import { M_LINK, M_OUTLINE, M_TITLE, MemberShell, PhoneTop } from "@/components/member/kit";
 import { MemberText } from "@/components/member/MemberText";
 import { dayMonth } from "@/lib/domain/member-dates";
+import { securityNotice } from "@/lib/domain/signin";
+import { addSigninApp, turnOffSigninApp } from "@/server/actions/security";
 import { meScreen, requireMember } from "@/server/member";
 import { memberStrings, memberTranslator, navLabels } from "@/server/member-text";
 
@@ -18,10 +20,11 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 /** TP64b, Me. Never her full name. */
-export default async function MePage({ searchParams }: { searchParams: { manage?: string } }) {
+export default async function MePage({ searchParams }: { searchParams: { manage?: string; security?: string } }) {
   const m = await requireMember("/my-journey/me");
   const t = memberTranslator(m.lang);
   const me = await meScreen(m);
+  const notice = securityNotice(searchParams.security);
 
   // Help: only the parts that exist (the WhatsApp line only when WHATSAPP_NUMBER is set).
   const help = [me.whatsApp ? t("member.me.helpWhatsApp") : null, t("member.me.helpMedicalAid"), t("member.me.helpPartner")]
@@ -50,6 +53,33 @@ export default async function MePage({ searchParams }: { searchParams: { manage?
             <Row label={t("member.me.language")}>
               <LanguageSwitch current={m.lang} />
             </Row>
+            {me.security && (
+              <Row label={t("member.me.security")}>
+                {me.security === "add" ? (
+                  <form action={addSigninApp}>
+                    <button type="submit" className={`${M_LINK} text-right`}>
+                      {t("member.me.securityAdd")}
+                    </button>
+                  </form>
+                ) : (
+                  <>
+                    <p>{t("member.me.securityOn")}</p>
+                    {me.security === "turnOff" && (
+                      <form action={turnOffSigninApp}>
+                        <button type="submit" className={M_LINK}>
+                          {t("member.me.securityTurnOff")}
+                        </button>
+                      </form>
+                    )}
+                  </>
+                )}
+                {notice && (
+                  <p role={notice === "error" || notice === "signInAgain" ? "alert" : "status"} className="mt-1 text-[13px] text-terra">
+                    {t(`member.me.securityNotice.${notice}`)}
+                  </p>
+                )}
+              </Row>
+            )}
             <Row label={t("member.me.privacy")}>
               <Link href="/my-journey/privacy" className={M_LINK}>
                 {choices}

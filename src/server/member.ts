@@ -28,9 +28,11 @@ import {
 } from "@/lib/domain/member";
 import { hasPaid } from "@/lib/domain/payment";
 import { sanitiseAnswers } from "@/lib/domain/results";
+import { extraSecurityChoice, isStaffRole, type ExtraSecurity } from "@/lib/domain/signin";
 import type { JourneyStep } from "@/lib/domain/journey";
 import type { VisitorRow } from "@/lib/types/database";
 import { getSessionUser, type SessionUser } from "@/server/auth";
+import { appCodeOn, cognitoErrorName } from "@/server/auth/cognito-native";
 import { appointmentsForUser } from "@/server/data/appointments";
 import { consentEventsForMember } from "@/server/data/consents";
 import { diaryDay, diaryDaysSince } from "@/server/data/diary";
@@ -56,13 +58,8 @@ export interface Member {
 
 const asUser = (m: Member) => ({ id: m.user.id, role: m.user.role });
 
-/**
- * The signed-in member, or a redirect: to sign in (back to `path`), or to
- * joining when her payment isn't recorded.
- */
-export async function requireMember(path: string): Promise<Member> {
-  const user = await getSessionUser();
-  if (!user) redirect(`/auth/login?next=${encodeURIComponent(path)}`);
+/** Her language, her research visitor and her last journey step. */
+async function memberFor(user: SessionUser): Promise<Member> {
   const [lang, found] = await Promise.all([
     withUser({ id: user.id, role: user.role }, (db) => getUserLanguage(db, user.id)),
     withService(async (db) => {
@@ -71,8 +68,31 @@ export async function requireMember(path: string): Promise<Member> {
       return { visitor, step: (last?.step ?? null) as JourneyStep | null };
     }),
   ]);
-  if (!hasPaid(found.step)) redirect("/join");
   return { user, lang: memberLanguage(lang), visitor: found.visitor, step: found.step };
+}
+
+/**
+ * The signed-in member, or a redirect: to sign in (back to `path`), or to
+ * joining when her payment isn't recorded.
+ */
+export async function requireMember(path: string): Promise<Member> {
+  const user = await getSessionUser();
+  if (!user) redirect(`/auth/login?next=${encodeURIComponent(path)}`);
+  const m = await memberFor(user);
+  if (!hasPaid(m.step)) redirect("/join");
+  return m;
+}
+
+/**
+ * The signed-in member, or null for anyone else (not signed in, or her
+ * payment isn't recorded). For pages open to everyone that show the member
+ * shell to a member, such as Help.
+ */
+export async function findMember(): Promise<Member | null> {
+  const user = await getSessionUser();
+  if (!user) return null;
+  const m = await memberFor(user);
+  return hasPaid(m.step) ? m : null;
 }
 
 // ── Her blankets ──────────────────────────────────────────────────
@@ -190,8 +210,27 @@ async function nextPaymentFor(m: Member): Promise<string | null> {
   }
 }
 
+/**
+ * The Extra security row: whether Cognito asks her for a code, from her
+ * account itself. Null when Cognito could not be asked: the row is left out
+ * rather than offering the wrong button.
+ */
+async function extraSecurityFor(m: Member): Promise<ExtraSecurity | null> {
+  try {
+    return extraSecurityChoice({ appOn: await appCodeOn(m.user.id), staff: isStaffRole(m.user.role) });
+  } catch (error) {
+    console.warn(`[member] app setting lookup failed: ${cognitoErrorName(error)}`);
+    return null;
+  }
+}
+
 export async function meScreen(m: Member) {
-  const [card, events, nextPayment] = await Promise.all([memberStage(m), consentEvents(m), nextPaymentFor(m)]);
+  const [card, events, nextPayment, security] = await Promise.all([
+    memberStage(m),
+    consentEvents(m),
+    nextPaymentFor(m),
+    extraSecurityFor(m),
+  ]);
   const privacyCount = privacyRows(events, { doctorPath: m.visitor?.paid_reason === "doctor" }).filter(
     (r) => r.action !== "required",
   ).length;
@@ -202,6 +241,7 @@ export async function meScreen(m: Member) {
     doctor: myDoctorRow(card),
     whatsApp: hermiWhatsApp(),
     privacyCount,
+    security,
   };
 }
 

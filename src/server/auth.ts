@@ -3,6 +3,7 @@
  * Handlers. Identity comes from the sealed Cognito session cookie; the role
  * comes from web.users (the source of truth), never from the token alone.
  */
+import { isStaffRole } from "@/lib/domain/signin";
 import type { UserRole } from "@/lib/types/database";
 import { getSession, isExpired, isMfa } from "@/server/auth/session";
 import { getUserAccount } from "@/server/data/users";
@@ -16,25 +17,36 @@ export interface SessionUser {
   mfa: boolean;
 }
 
-export async function getSessionUser(): Promise<SessionUser | null> {
+/** The signed-in user, or null; also says when a staff session was held back for lack of a code. */
+async function readSessionUser(): Promise<{ user: SessionUser | null; needsMfa: boolean }> {
   const session = await getSession();
   const claims = session.user;
-  if (!claims || isExpired(claims)) return null;
+  if (!claims || isExpired(claims)) return { user: null, needsMfa: false };
 
   const account = await withUser({ id: claims.sub, role: "" }, (db) =>
     getUserAccount(db, claims.sub),
   );
+  const role = account?.role ?? "member";
+  const mfa = isMfa(claims);
+
+  // No staff path without two-factor: a staff session without a TOTP code
+  // (say she was made staff after signing in) counts as signed out, so she
+  // signs in again and is made to set up her app.
+  if (isStaffRole(role) && !mfa) return { user: null, needsMfa: true };
 
   return {
-    id: claims.sub,
-    email: account?.email ?? claims.email,
-    role: account?.role ?? "member",
-    mfa: isMfa(claims),
+    user: { id: claims.sub, email: account?.email ?? claims.email, role, mfa },
+    needsMfa: false,
   };
 }
 
+export async function getSessionUser(): Promise<SessionUser | null> {
+  return (await readSessionUser()).user;
+}
+
 export async function requireUser(): Promise<SessionUser> {
-  const user = await getSessionUser();
+  const { user, needsMfa } = await readSessionUser();
+  if (needsMfa) throw new Error("MFA required (AAL2)");
   if (!user) throw new Error("Not authenticated");
   return user;
 }
@@ -96,8 +108,9 @@ export async function getAdminAuthStatus(): Promise<{
     signedIn: true,
     role: user.role,
     email: user.email,
-    // The Cognito pool requires TOTP for every account, so MFA is always
-    // available; a session without it is blocked rather than waved through.
+    // Staff are made to set up TOTP at sign-in (the pool's MFA is OPTIONAL
+    // only for members), so MFA is always available; a session without it is
+    // blocked rather than waved through.
     mfaAvailable: true,
     currentLevel: level,
     nextLevel: level,

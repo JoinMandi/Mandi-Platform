@@ -26,11 +26,11 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/server/visitor", () => ({ currentVisitor: async () => h.visitor }));
 vi.mock("@/server/journey-events", () => ({ currentJourneyStep: async () => "paid" }));
 vi.mock("@/server/auth/signin-state", () => ({ clearPendingSignin: async () => {} }));
-vi.mock("@/server/auth/signin-flow", () => ({ advanceSignin: async () => ({ path: "/signin/set-up-app" }) }));
+vi.mock("@/server/auth/signin-flow", () => ({ advanceSignin: async () => ({ path: "/join/what-matters" }) }));
 vi.mock("@/server/auth/cognito-native", () => ({
   createMemberAccount: async () => SUB,
   deleteMemberAccount: async () => {},
-  startPasswordSignIn: async () => ({ challengeName: "MFA_SETUP", session: "S" }),
+  startPasswordSignIn: async () => ({ tokens: { idToken: "id.jwt", expiresIn: 3600 } }),
   cognitoErrorName: (e: unknown) => (e instanceof Error ? e.name : "UnknownError"),
 }));
 vi.mock("@/server/email", async (importOriginal) => ({
@@ -103,7 +103,7 @@ describe.skipIf(!ownerUrl)("createAccount against the database", () => {
         throw error;
       },
     );
-    expect(outcome).toEqual({ redirect: "/signin/set-up-app" });
+    expect(outcome).toEqual({ redirect: "/join/what-matters" });
 
     const user = await owner!.query(`select id from web.users where id = $1`, [SUB]);
     expect(user.rows).toHaveLength(1);

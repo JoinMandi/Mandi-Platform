@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { BackToMyMandi } from "@/components/member/BackToMyMandi";
 import { Actions, BackLink, CREAM_CARD, Lead, Logo, MAIN_BUTTON, Split } from "@/components/v4/kit";
 import { JOINING_STEPS, whatsAppLink, type PaidReason } from "@/lib/domain/joining";
 import {
@@ -281,13 +282,23 @@ export function WhatMattersScreen({ chosen: initial }: { chosen: PaidReason | nu
 
 // ── C / I: follow-up contact (TP35) ───────────────────────────────
 
-export function FollowUpScreen() {
+/**
+ * `fromMyMandi`: she opened it from Privacy in the member area to change how
+ * we reach her, so the step counter gives way to the way back home.
+ */
+export function FollowUpScreen({ fromMyMandi = false }: { fromMyMandi?: boolean }) {
   const { t } = useTranslation("common");
   const lang = useLang();
   const [state, action] = useFormState<JoinFormState, FormData>(saveFollowUp, {});
   return (
     <Split
-      eyebrow={<StepCount step={JOINING_STEPS.followUp} />}
+      eyebrow={
+        fromMyMandi ? (
+          <BackToMyMandi label={t("member.backToMyMandi")} />
+        ) : (
+          <StepCount step={JOINING_STEPS.followUp} />
+        )
+      }
       title={t("join.followUp.title")}
       phoneTitleSize="text-[27px]"
       rightClassName="lg:gap-4 lg:px-[90px] lg:py-11"

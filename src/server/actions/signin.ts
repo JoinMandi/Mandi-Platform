@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
+  amrFor,
   cleanTotpCode,
   clientIpFrom,
   looksLikeEmail,
@@ -20,10 +21,12 @@ import {
   setMemberPassword,
   startPasswordSignIn,
   verifyTotpAndFinish,
+  verifyTotpForAccount,
 } from "@/server/auth/cognito-native";
 import { passwordResetToken, readPasswordResetToken } from "@/server/auth/password-reset-link";
 import { advanceSignin, type SigninError } from "@/server/auth/signin-flow";
 import { clearPendingSignin, readPendingSignin, type PendingSignin } from "@/server/auth/signin-state";
+import { startUserSession } from "@/server/auth/user-session";
 import { markResetLinkUsed } from "@/server/data/password-resets";
 import { findUserByEmail } from "@/server/data/users";
 import { withService } from "@/server/db/withUser";
@@ -165,7 +168,12 @@ export async function submitSigninCode(
   redirect(result.path);
 }
 
-/** MFA_SETUP: the first code from the app she just added. */
+/**
+ * The first code from the app she just added. Either Cognito's MFA_SETUP
+ * challenge, or (pool MFA is OPTIONAL) setup with her access token: staff
+ * Cognito signed in without a code, or a member who chose it in Me. Only a
+ * code that checks out turns the app on and writes her session.
+ */
 export async function finishAppSetup(
   _previous: SigninFormState,
   form: FormData,
@@ -176,6 +184,24 @@ export async function finishAppSetup(
 
   const code = cleanTotpCode(form.get("code"));
   if (!code) return { error: "code" };
+
+  const account = pending.account;
+  if (account) {
+    try {
+      await verifyTotpForAccount(account.accessToken, code);
+      await startUserSession({
+        sub: account.sub,
+        email: pending.email || null,
+        amr: amrFor(true),
+        accessToken: account.accessToken,
+        expiresAt: account.expiresAt,
+      });
+      await clearPendingSignin();
+    } catch (error) {
+      return challengeFailed("app setup", error, pending, WRONG_CODE, "code");
+    }
+    redirect(pending.next);
+  }
 
   let result: { path: string } | { error: SigninError };
   try {

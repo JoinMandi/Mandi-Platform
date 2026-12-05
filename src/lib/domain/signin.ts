@@ -30,6 +30,23 @@ export function outcomeFor(response: {
   return step ? { kind: "step", step } : { kind: "unsupported" };
 }
 
+/** Staff roles: every one of them signs in with a code from an app. */
+export const STAFF_ROLES = ["clinician", "admin", "superadmin"] as const;
+
+export function isStaffRole(role: string | null | undefined): boolean {
+  return (STAFF_ROLES as readonly string[]).includes(role ?? "");
+}
+
+/**
+ * The pool's MFA is OPTIONAL (infra/identity.tf): Cognito hands out tokens
+ * without a code to any account that has no app turned on. A member may sign
+ * in like that. Staff may not: when Cognito signed staff in without a TOTP
+ * code, they set up their app before they get a session.
+ */
+export function mustSetUpApp(input: { staff: boolean; passedTotp: boolean }): boolean {
+  return input.staff && !input.passedTotp;
+}
+
 /** URL path of each step's page. */
 export const STEP_PATH: Readonly<Record<SigninStep, string>> = {
   mfa: "/signin/code",
@@ -39,9 +56,9 @@ export const STEP_PATH: Readonly<Record<SigninStep, string>> = {
 
 /**
  * The `amr` written into the sealed session. MFA is recorded only when she
- * answered a TOTP challenge in this sign-in (SOFTWARE_TOKEN_MFA, or the code
- * that finished MFA_SETUP): the admin gate reads it, so it never comes from
- * pool policy here.
+ * answered a TOTP code in this sign-in (SOFTWARE_TOKEN_MFA, or the first code
+ * from the app she just set up): the admin gate reads it, so it never comes
+ * from pool policy here.
  */
 export function amrFor(passedTotp: boolean): string[] {
   return passedTotp ? ["PASSWORD", "SOFTWARE_TOKEN_MFA"] : ["PASSWORD"];
@@ -130,4 +147,31 @@ export function clientIpFrom(forwardedFor: string | null | undefined): string {
  */
 export function nativeSigninOn(flag: string | undefined): boolean {
   return flag !== "false";
+}
+
+// ── Me: Extra security ────────────────────────────────────────────
+
+/** What the Extra security row offers. Staff can never turn their app off. */
+export type ExtraSecurity = "add" | "turnOff" | "required";
+
+export function extraSecurityChoice(input: { appOn: boolean; staff: boolean }): ExtraSecurity {
+  if (!input.appOn) return "add";
+  return input.staff ? "required" : "turnOff";
+}
+
+/** The note under the row after she used it (`?security=` on Me). */
+export const SECURITY_NOTICES = ["on", "off", "error", "signInAgain"] as const;
+export type SecurityNotice = (typeof SECURITY_NOTICES)[number];
+
+export function securityNotice(value: unknown): SecurityNotice | null {
+  return typeof value === "string" && (SECURITY_NOTICES as readonly string[]).includes(value)
+    ? (value as SecurityNotice)
+    : null;
+}
+
+/** Me, with the note for the row. */
+export const ME_PATH = "/my-journey/me";
+
+export function mePathWith(notice: SecurityNotice): string {
+  return `${ME_PATH}?security=${notice}`;
 }

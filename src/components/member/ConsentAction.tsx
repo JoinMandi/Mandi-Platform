@@ -56,7 +56,7 @@ export default function ConsentAction({ code, name, kind }: { code: string; name
           {t("privacy.confirmNo")}
         </button>
         {kind === "change" && (
-          <Link href="/join/follow-up" className="font-semibold text-terra hover:text-[#8A2F15]">
+          <Link href="/join/follow-up?from=my-mandi" className="font-semibold text-terra hover:text-[#8A2F15]">
             {t("privacy.changeC5")}
           </Link>
         )}

@@ -9,6 +9,12 @@ export interface SessionUser {
   amr: string[];
   /** Unix seconds. */
   expiresAt: number;
+  /**
+   * Cognito access token, sealed in the cookie and never sent to the browser
+   * in the clear. Only used to start adding an app from Me
+   * (AssociateSoftwareToken needs it). Absent in sessions from before it.
+   */
+  accessToken?: string;
 }
 
 export interface OAuthPending {
