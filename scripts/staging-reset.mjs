@@ -26,7 +26,9 @@
  *   - DATABASE_URL points at the staging RDS instance (mandi-staging.*), database mandi;
  *   - KEEP_EMAIL is set, exists once in web.users with role superadmin, and
  *     exists in the Cognito pool (COGNITO_USER_POOL_ID), enabled, with the same
- *     sub, in the superadmin group.
+ *     sub (AdminGetUser only: the instance role allows that call). The
+ *     superadmin group is checked by staging-reset-cognito.ps1, run with your
+ *     own credentials.
  * Without --confirm "reset staging" it is a dry run: per table, how many rows it
  * would delete and keep and the earliest and latest created date, then any
  * table with rows made before STAGING_SINCE under "OLDER THAN STAGING, CHECK
@@ -300,8 +302,9 @@ export async function findKeepAccount(db, email) {
 }
 
 /**
- * The kept account in Cognito: exists, enabled, same sub as web.users, in the
- * superadmin group. `cognito` is { getUser(email), groupsOf(email) }.
+ * The kept account in Cognito: exists, enabled, same sub as web.users.
+ * `cognito` is { getUser(email) }. Its group is not checked here: see
+ * staging-reset-cognito.ps1.
  */
 export async function checkKeepInCognito(cognito, email, userId) {
   let user;
@@ -317,10 +320,6 @@ export async function checkKeepInCognito(cognito, email, userId) {
   if (user.sub !== userId) {
     throw new RefusedError("KEEP_EMAIL's Cognito sub does not match its web.users id");
   }
-  const groups = await cognito.groupsOf(email);
-  if (!groups.includes("superadmin")) {
-    throw new RefusedError("KEEP_EMAIL is not in the Cognito superadmin group");
-  }
 }
 
 async function cognitoFromEnv(env) {
@@ -335,10 +334,6 @@ async function cognitoFromEnv(env) {
         enabled: out.Enabled,
         sub: out.UserAttributes?.find((a) => a.Name === "sub")?.Value ?? null,
       };
-    },
-    async groupsOf(email) {
-      const out = await client.send(new sdk.AdminListUserGroupsCommand({ UserPoolId: poolId, Username: email }));
-      return (out.Groups ?? []).map((g) => g.GroupName);
     },
   };
 }
@@ -531,7 +526,7 @@ function ssl(url, env) {
  *   argv?: string[],
  *   env?: Record<string, string | undefined>,
  *   log?: (line: string) => void,
- *   cognito?: { getUser(email: string): Promise<{ enabled?: boolean, sub: string | null }>, groupsOf(email: string): Promise<string[]> },
+ *   cognito?: { getUser(email: string): Promise<{ enabled?: boolean, sub: string | null }> },
  * }} [options]
  */
 export async function main({ argv = process.argv.slice(2), env = process.env, log = console.log, cognito } = {}) {
@@ -551,7 +546,7 @@ export async function main({ argv = process.argv.slice(2), env = process.env, lo
     const keep = await findKeepAccount(db, email);
     if (target === "staging") {
       await checkKeepInCognito(cognito ?? (await cognitoFromEnv(env)), email, keep.id);
-      log(`KEEP_EMAIL: in web.users and Cognito, role ${keep.role}`);
+      log(`KEEP_EMAIL: in web.users, role ${keep.role}; in Cognito, enabled, same sub`);
     } else {
       log(`KEEP_EMAIL: in web.users, role ${keep.role} (local test: Cognito check skipped)`);
     }
