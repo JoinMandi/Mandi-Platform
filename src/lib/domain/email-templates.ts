@@ -223,7 +223,7 @@ export function sampleParams(template: EmailTemplate, origin: string): EmailPara
     "data-request-alert": { answerBy: "2027-01-13" },
     "new-appointment": {
       doctorName: "Sample",
-      pilotId: "P-0001",
+      pilotId: "P-0142",
       appointmentDate: "2027-01-07",
       appointmentTime: "18:00",
       recording: "yes",
