@@ -1897,6 +1897,7 @@
     "recordingYes": "Ingestem {{date}}",
     "recordingNo": "Nog nie gegee nie: vra haar asseblief voor jy begin",
     "before": "VOOR DIE KONSULTASIE · VAN HAAR, {{date}}",
+    "beforeNoDate": "VOOR DIE KONSULTASIE · VAN HAAR",
     "beforeNone": "Sy het dit nog nie gestuur nie.",
     "selfPay": "Sy betaal self",
     "diary": "DAGBOEK, LAASTE 30 DAE",

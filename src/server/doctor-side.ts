@@ -14,6 +14,7 @@ import { sanitiseIntake, type IntakeAnswers } from "@/lib/domain/intake";
 import { canMove, type JourneyStep } from "@/lib/domain/journey";
 import { addDays, sastDay } from "@/lib/domain/member-dates";
 import { sanitiseAnswers } from "@/lib/domain/results";
+import { clientIpFrom } from "@/lib/domain/signin";
 import {
   appointmentStatusFor,
   journeyStepFor,
@@ -31,7 +32,7 @@ import { submittedRunsForUser } from "@/server/data/questionnaire-runs";
 import { soonerRequestsFor } from "@/server/data/sooner-requests";
 import { findVisitor } from "@/server/data/visitors";
 import { withDoctorLink, withService } from "@/server/db/withUser";
-import { doctorTokenHash, isDoctorToken } from "@/server/doctor-links";
+import { doctorLinkLimiter, doctorTokenHash, isDoctorToken } from "@/server/doctor-links";
 import { recordJourneyStep, type ServiceRunner } from "@/server/journey-events";
 
 export interface DoctorSummaryScreen extends DoctorSummaryModel {
@@ -178,4 +179,12 @@ export async function outcomeForm(
     const waiting = awaiting(await appointmentsForUser(db, info.user_id, info.doctor_id), now);
     return { pilot: pilotId(info.pilot_no), appointment: waiting ? { id: waiting.id, startsAt: waiting.starts_at } : null };
   });
+}
+
+/**
+ * Page loads on /d/[token] are rate limited per IP address too (the token is
+ * the only key, so guessing must stay slow). False means "too many".
+ */
+export function doctorPageAllowed(forwardedFor: string | null): boolean {
+  return doctorLinkLimiter.allow(clientIpFrom(forwardedFor));
 }

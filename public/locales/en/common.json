@@ -1915,6 +1915,7 @@
     "recordingYes": "Agreed {{date}}",
     "recordingNo": "Not given yet: please ask her before you start",
     "before": "BEFORE THE CONSULTATION · FROM HER, {{date}}",
+    "beforeNoDate": "BEFORE THE CONSULTATION · FROM HER",
     "beforeNone": "She hasn't sent these yet.",
     "selfPay": "She'll pay herself",
     "diary": "DIARY, LAST 30 DAYS",
