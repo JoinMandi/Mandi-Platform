@@ -5,6 +5,7 @@ import {
   isConsentCode,
   wordingFor,
   wordingText,
+  type ConsentCode,
 } from "./consent";
 
 describe("consent wording", () => {
@@ -18,7 +19,8 @@ describe("consent wording", () => {
     expect(wordingFor("C1").version).toMatch(/^C1-/);
     expect(wordingFor("C6").version).toMatch(/^C6-/);
     expect(wordingFor("C5").version).toMatch(/^C5-/);
-    expect(() => wordingFor("C4")).toThrow(/no registered wording/);
+    expect(wordingFor("C4").version).toMatch(/^C4-/);
+    expect(() => wordingFor("C9" as ConsentCode)).toThrow(/no registered wording/);
   });
 
   it("falls back to English for unknown languages", () => {

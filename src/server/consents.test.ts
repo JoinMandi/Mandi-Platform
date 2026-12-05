@@ -28,6 +28,13 @@ const PINNED: Record<string, Record<string, string>> = {
     xh: "d4d1b8f538d7be9fa8d465db6589fe7f1644e9fe6870b6b5741b9740b44cbe9c",
     af: "76666e8280ed47d42b2ab783efe266bb1d851edfdba3482b3d9482195f91e9e0",
   },
+  // DRAFT until the legal adviser signs off (D03, D09, D16); then frozen.
+  "C4-2026-12-04-draft": {
+    en: "cd5e01f84f58724eda1baa4de43edf647485a42d569e266c5e541c2d24ef3036",
+    zu: "cd5e01f84f58724eda1baa4de43edf647485a42d569e266c5e541c2d24ef3036",
+    xh: "cd5e01f84f58724eda1baa4de43edf647485a42d569e266c5e541c2d24ef3036",
+    af: "d9f8f95c09da37465a5f6a392b6a1e583c920e45d902a3cc47e16d5e9771bcc6",
+  },
   "C5-2026-11-30": {
     en: "be00edec5682aac6c4333bea9afac7670804904fa7efe685ecd74b3261e28945",
     zu: "be00edec5682aac6c4333bea9afac7670804904fa7efe685ecd74b3261e28945",
@@ -112,7 +119,7 @@ describe("writeConsent", () => {
 
   it("refuses a code without registered wording and writes nothing", async () => {
     const { db, calls } = fakeDb();
-    await expect(writeConsent(db, { code: "C4", language: "en" })).rejects.toThrow(
+    await expect(writeConsent(db, { code: "C9" as ConsentCode, language: "en" })).rejects.toThrow(
       /no registered wording/,
     );
     expect(calls).toHaveLength(0);

@@ -28,6 +28,27 @@ describe("the stage card (TP24)", () => {
     });
   });
 
+  it("follows her appointments: first, follow-up, then her doctor", () => {
+    const doctor = { name: "Dr Naledi", town: "Paarl" };
+    const now = new Date("2027-01-07T10:00:00.000Z");
+    const first = { id: "a", kind: "first" as const, startsAt: "2027-01-07T16:00:00.000Z", status: "booked" as const };
+    const base = { paidReason: "doctor" as const, step: "booked" as const, doctor, now };
+    expect(stageCard({ ...base, appointments: [first], intakeSent: false })).toEqual({
+      kind: "appointment",
+      doctor: "Dr Naledi",
+      town: "Paarl",
+      appointment: first,
+      intakeDone: false,
+    });
+    expect(stageCard({ ...base, appointments: [first], intakeSent: true })).toMatchObject({ kind: "appointment", intakeDone: true });
+    const quick = { ...first, id: "q", kind: "quick" as const };
+    expect(stageCard({ ...base, appointments: [quick] })).toMatchObject({ kind: "appointment", intakeDone: null });
+    const attended = { ...first, status: "attended" as const };
+    const followUp = { id: "f", kind: "follow_up" as const, startsAt: "2027-02-18T16:00:00.000Z", status: "booked" as const };
+    expect(stageCard({ ...base, step: "attended", appointments: [attended, followUp] })).toMatchObject({ kind: "followUp", appointment: followUp });
+    expect(stageCard({ ...base, step: "attended", appointments: [attended] })).toEqual({ kind: "doctor", doctor: "Dr Naledi", town: "Paarl" });
+  });
+
   it("is not there for the diary or Menopause 101", () => {
     expect(stageCard({ paidReason: "diary", step: "paid", doctor: null })).toBeNull();
     expect(stageCard({ paidReason: "learn", step: "matched", doctor: { name: "x", town: null } })).toBeNull();

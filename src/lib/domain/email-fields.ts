@@ -29,6 +29,8 @@ export const FIELD_KINDS = [
   "rand",
   "phone",
   "url",
+  "pilot",
+  "flag",
 ] as const;
 export type FieldKind = (typeof FIELD_KINDS)[number];
 
@@ -138,6 +140,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
 const RAND = /^\d{1,5}$/;
 const PHONE = /^\+27\d{9}$/;
+const PILOT = /^P-\d{4}$/;
 
 function validDate(value: string): boolean {
   const m = DATE.exec(value);
@@ -215,6 +218,12 @@ function checkValue(kind: FieldKind, value: string, origin: string): FieldIssueR
       break;
     case "url":
       return checkLink(value, origin);
+    case "pilot":
+      if (!PILOT.test(value)) return "format";
+      break;
+    case "flag":
+      if (value !== "yes" && value !== "no") return "format";
+      break;
   }
   if (looksLikeHealth(value)) return "health";
   return null;
@@ -294,6 +303,12 @@ function utc(iso: string): Date {
 export function dayAndDate(lang: Written, iso: string): string {
   const d = utc(iso);
   return `${WEEKDAYS[lang][d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[lang][d.getUTCMonth()]}`;
+}
+
+/** "Thu 7 Jan" / "Do 7 Jan": the new appointment email's subject. */
+export function shortDayAndDate(lang: Written, iso: string): string {
+  const d = utc(iso);
+  return `${WEEKDAYS[lang][d.getUTCDay()].slice(0, lang === "af" ? 2 : 3)} ${d.getUTCDate()} ${MONTHS[lang][d.getUTCMonth()].slice(0, 3)}`;
 }
 
 /** "Thursday", or with `offsetDays` another day relative to it. */

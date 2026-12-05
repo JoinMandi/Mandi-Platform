@@ -15,6 +15,8 @@
  */
 import {
   alertKeys,
+  anotherDoctorText,
+  needsTimeText,
   matchNeededText,
   matchOverdueText,
   paymentReceivedText,
@@ -143,4 +145,33 @@ export async function queueOverdueAlerts(deps: AlertDeps = {}): Promise<{ overdu
     }
     return { overdueQueued };
   });
+}
+
+/**
+ * Stage 7a: queues and posts one of her doctor alerts (pilot ID only). Never
+ * throws: a failed alert must not stop her booking. Returns the key queued,
+ * or null when alerts are off, she has no pilot number or it was already queued.
+ */
+export async function alertForDoctorStep(
+  visitorId: string,
+  kind: "needsTime" | "anotherDoctor",
+  scope: string,
+  deps: AlertDeps = {},
+): Promise<string | null> {
+  if (!on(deps)) return null;
+  const service = deps.service ?? withService;
+  try {
+    const key = await service(async (db) => {
+      const no = await assignPilotNo(db, visitorId);
+      if (!no) return null;
+      const k = kind === "needsTime" ? alertKeys.needsTime(visitorId, scope) : alertKeys.anotherDoctor(visitorId, scope);
+      const text = kind === "needsTime" ? needsTimeText(pilotId(no)) : anotherDoctorText(pilotId(no));
+      return (await enqueuePilotAlert(db, k, text)) ? k : null;
+    });
+    if (key) await dispatchPilotAlerts({ key }, deps);
+    return key;
+  } catch (error) {
+    console.error(`[pilot-alerts] ${kind} alert failed: ${error instanceof Error ? error.name : "error"}`);
+    return null;
+  }
 }
