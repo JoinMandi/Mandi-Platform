@@ -344,7 +344,7 @@ export default function QuestionnairePage() {
       new URLSearchParams(window.location.search).has("checkin");
     // A check-in keeps its own transition; the first time, her blanket is revealed (TP17).
     if (isCheckin) {
-      return <TransitionScreen patches={patches} onDone={() => router.push("/check-in/then-and-now")} />;
+      return <TransitionScreen patches={patches} onDone={() => router.push("/my-journey")} />;
     }
     return <BlanketReveal patches={buildQuilt(visibleQuestions, answers)} onDone={() => router.push("/roadmap")} />;
   }
