@@ -372,8 +372,10 @@ Clear afterwards:
   (cookies and local storage). Otherwise an old visitor cookie, saved
   questionnaire answers or a deleted tester's session stays on the device.
 - **Paystack (test mode):** cancel the test subscriptions under
-  Subscriptions, so no more renewals are charged. A charge for a visitor that
-  no longer exists is logged as `no_visitor` and does nothing.
+  Subscriptions, so no more renewals are charged. A paid charge for a visitor
+  that no longer exists is logged as `no_visitor`, records nothing, and sends
+  the payment alert (`PAYMENT_ALERT_TO`) with its Paystack reference and inbox
+  id, so you can refund it in Paystack.
 - Once it all looks right, delete the snapshot from step 1.
 
 ### Architecture pointer

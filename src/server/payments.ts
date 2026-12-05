@@ -7,7 +7,9 @@
  *   payment, writes her journey step through `recordJourneyStep`. Only this
  *   path ever marks her `paid` or `payment_failed`. Paid gives her a pilot
  *   number (P-0142). A failed payment queues an alert to Busi
- *   (PAYMENT_ALERT_TO) in the outbox, never to #pilot-alerts.
+ *   (PAYMENT_ALERT_TO) in the outbox, never to #pilot-alerts. So do a paid
+ *   charge for a visitor we no longer hold and an event given up after five
+ *   tries; those two carry the Paystack reference and the inbox id, nothing more.
  * - `beginCheckout` / `retryCheckout` start a hosted checkout for her plan.
  * - `paymentReturn` decides the screen she sees back from checkout. It reads
  *   her journey and the provider's verify call, and writes nothing.
@@ -24,12 +26,14 @@ import {
   paymentReference,
   readSummary,
   returnTarget,
+  webhookAlertParams,
   returnView,
   stepForOutcome,
   stepsBeforeCheckout,
   type LookupStatus,
   type ReturnView,
 } from "@/lib/domain/payment";
+import type { EmailParams } from "@/lib/domain/email-fields";
 import { priceCentsFor } from "@/lib/domain/price-group";
 import type { VisitorRow } from "@/lib/types/database";
 import {
@@ -159,7 +163,7 @@ export async function receiveWebhook(
   return { status: 200, inboxId };
 }
 
-/** Claims after which a still-failing inbox row is marked processed ("gave_up:…"). */
+/** Claims after which a still-failing inbox row is marked processed ("gave_up:…") and the team is alerted. */
 export const MAX_INBOX_ATTEMPTS = 5;
 
 /**
@@ -171,11 +175,26 @@ export async function processInboxEvent(id: number, deps: PaymentDeps = {}): Pro
   const row = await service((db) => claimInboxEvent(db, id));
   if (!row) return null;
 
-  // A row that keeps failing is closed, not retried by every sweep forever.
+  const alertTo = deps.alertTo ?? paymentAlertAddress();
+
+  // A row that keeps failing is closed, not retried by every sweep forever,
+  // and the team hears about it (reference and inbox id only).
   if (row.attempts > MAX_INBOX_ATTEMPTS) {
     const result = `gave_up:${(row.result ?? "unknown").slice(0, 40)}`;
-    await service((db) => markInboxProcessed(db, id, result));
+    const key = `payment-gave-up:${row.provider}:${id}`;
+    let queued = false;
+    try {
+      await service(async (db) => {
+        queued = await queueEmail(db, { key, template: "payment-failed-alert", lang: "en", to: alertTo, params: webhookAlertParams("gave_up", row.reference, id) });
+        await markInboxProcessed(db, id, result);
+      });
+    } catch (error) {
+      // Still close it: an alert that can't be queued must not bring the retries back.
+      console.error(`[payments] inbox ${id} gave_up alert not queued: ${codeOf(error)}`);
+      await service((db) => markInboxProcessed(db, id, result));
+    }
     console.error(`[payments] inbox ${id} ${result}`);
+    if (queued) await dispatchAlert(key, deps);
     return result;
   }
 
@@ -184,13 +203,17 @@ export async function processInboxEvent(id: number, deps: PaymentDeps = {}): Pro
     let write: StepWrite = { result: "ignored", alertKey: null };
 
     // An event naming a visitor we no longer hold (erased, or the staging
-    // reset): log the code and do nothing else. No journey step, no alert,
-    // no subscription codes, no error, so it is not retried.
+    // reset): log the code and write nothing about her. No journey step, no
+    // subscription codes, no error, so it is not retried. A paid charge also
+    // alerts the team (reference and inbox id only): money came in for her.
     const visitor = summary.visitorId ? await service((db) => findVisitor(db, summary.visitorId!)) : null;
     const goneVisitor = summary.visitorId !== null && visitor === null;
+    let alertParams: EmailParams | undefined;
 
     if (goneVisitor) {
-      write = { result: "no_visitor", alertKey: null };
+      const paid = summary.outcome === "paid";
+      write = { result: "no_visitor", alertKey: paid ? `payment-no-visitor:${row.provider}:${id}` : null };
+      if (paid) alertParams = webhookAlertParams("no_visitor", summary.reference ?? row.reference, id);
     } else if (summary.outcome !== "ignore") {
       write = visitor
         ? await writePaymentStep(visitor, summary.outcome, row.provider, summary.reference, { amount_cents: summary.amountCents, via: "webhook" }, service)
@@ -199,11 +222,10 @@ export async function processInboxEvent(id: number, deps: PaymentDeps = {}): Pro
     if (write.result === "no_visitor") console.info(`[payments] inbox ${id} no_visitor`);
 
     const alertKey = write.alertKey;
-    const alertTo = deps.alertTo ?? paymentAlertAddress();
     let queued = false;
     await service(async (db) => {
       if (!goneVisitor) await keepSubscriptionCodes(db, row.provider, summary);
-      if (alertKey) queued = await queueEmail(db, { key: alertKey, template: "payment-failed-alert", lang: "en", to: alertTo });
+      if (alertKey) queued = await queueEmail(db, { key: alertKey, template: "payment-failed-alert", lang: "en", to: alertTo, params: alertParams });
       await markInboxProcessed(db, id, write.result);
     });
     if (alertKey && queued) await dispatchAlert(alertKey, deps);

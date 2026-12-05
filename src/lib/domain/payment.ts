@@ -5,6 +5,7 @@
  */
 import { JOURNEY_STEPS, type JourneyStep } from "@/lib/domain/journey";
 import { priceCentsFor, type PriceGroup } from "@/lib/domain/price-group";
+import { fieldIssues, type EmailParams, type PaymentAlertCase } from "@/lib/domain/email-fields";
 
 /** Off unless PAYSTACK_POC_ENABLED is exactly "true" (unset means off). */
 export function paystackPocOn(flag: string | undefined): boolean {
@@ -274,4 +275,23 @@ export function returnTarget(input: {
     case null:
       return { path: input.step === "payment_failed" ? "/join/failed" : "/join", recordFailure: false };
   }
+}
+
+// ── The team's webhook alerts ─────────────────────────────────────
+
+/**
+ * Fields for the team's payment alert about one inbox event: which alert, the
+ * Paystack reference and the inbox id. Nothing else. A reference that wouldn't
+ * pass the field checks is left out rather than refusing the alert.
+ */
+export function webhookAlertParams(
+  alertCase: Exclude<PaymentAlertCase, "failed">,
+  reference: string | null,
+  inboxId: number,
+): EmailParams {
+  const params: Record<string, string> = { alertCase, inboxId: String(inboxId) };
+  if (reference && fieldIssues({ reference: { kind: "paymentRef", required: false } }, { reference }, { origin: "" }).length === 0) {
+    params.reference = reference;
+  }
+  return params;
 }

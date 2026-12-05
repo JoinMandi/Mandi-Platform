@@ -29,6 +29,11 @@ export const FIELD_KINDS = [
   "rand",
   "phone",
   "url",
+  // The payment alert to the team only (never to her): a Paystack reference,
+  // a payment inbox row id, and which of the three alerts it is.
+  "paymentRef",
+  "inboxId",
+  "alertCase",
 ] as const;
 export type FieldKind = (typeof FIELD_KINDS)[number];
 
@@ -138,6 +143,11 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
 const RAND = /^\d{1,5}$/;
 const PHONE = /^\+27\d{9}$/;
+/** Paystack's references and ours (mandi-<uuid>): letters, digits and . _ = - only. */
+const PAYMENT_REF = /^[A-Za-z0-9][A-Za-z0-9._=-]{0,99}$/;
+const INBOX_ID = /^[1-9]\d{0,15}$/;
+export const PAYMENT_ALERT_CASES = ["failed", "no_visitor", "gave_up"] as const;
+export type PaymentAlertCase = (typeof PAYMENT_ALERT_CASES)[number];
 
 function validDate(value: string): boolean {
   const m = DATE.exec(value);
@@ -215,6 +225,15 @@ function checkValue(kind: FieldKind, value: string, origin: string): FieldIssueR
       break;
     case "url":
       return checkLink(value, origin);
+    case "paymentRef":
+      if (!PAYMENT_REF.test(value)) return "format";
+      break;
+    case "inboxId":
+      if (!INBOX_ID.test(value)) return "format";
+      break;
+    case "alertCase":
+      if (!(PAYMENT_ALERT_CASES as readonly string[]).includes(value)) return "format";
+      break;
   }
   if (looksLikeHealth(value)) return "health";
   return null;

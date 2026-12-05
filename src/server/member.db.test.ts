@@ -343,52 +343,87 @@ describe.skipIf(!ownerUrl)("Stage 8a against the database", () => {
     }
   });
 
-  it("8a.7: a charge for a visitor that no longer exists logs no_visitor and does nothing else", async () => {
+  it("8a.7: a charge for a visitor that no longer exists logs no_visitor; a paid one also alerts the team", async () => {
     // GONE was never stored: as after an erasure or the staging reset.
     const GONE = id(99);
     const log = vi.spyOn(console, "info").mockImplementation(() => {});
     const events = [
-      { eventId: "8a-test:gone-paid", eventType: "charge.success", summary: { outcome: "paid", reference: "mandi_gone_1", visitorId: GONE, amountCents: 14900, status: "success", plan: null, customerCode: "CUS_8a8agone" } },
-      { eventId: "8a-test:gone-failed", eventType: "charge.failed", summary: { outcome: "failed", reference: "mandi_gone_2", visitorId: GONE, amountCents: 14900, status: "failed", plan: null } },
+      { eventId: "8a-test:gone-paid", eventType: "charge.success", summary: { outcome: "paid", reference: "T8a8agone1", visitorId: GONE, amountCents: 14900, status: "success", plan: null, customerCode: "CUS_8a8agone" } },
+      { eventId: "8a-test:gone-failed", eventType: "charge.failed", summary: { outcome: "failed", reference: "T8a8agone2", visitorId: GONE, amountCents: 14900, status: "failed", plan: null } },
     ];
+    const ids: number[] = [];
+    const dispatched: string[] = [];
     try {
       for (const e of events) {
         const provider = { name: "paystack", verifyWebhook: async () => true, parseWebhook: () => e } as unknown as PaymentProvider;
         const receipt = await receiveWebhook("paystack", "{}", new Headers(), { provider });
         const inboxId = (receipt as { inboxId: number }).inboxId;
-        expect(await processInboxEvent(inboxId, { provider, dispatch: async () => {} })).toBe("no_visitor");
+        ids.push(inboxId);
+        const deps = { provider, alertTo: "busi-8a@example.test", dispatch: async ({ key }: { key: string }) => void dispatched.push(key) };
+        expect(await processInboxEvent(inboxId, deps)).toBe("no_visitor");
         expect(log).toHaveBeenCalledWith(`[payments] inbox ${inboxId} no_visitor`);
-        // Processed once: the sweep won't pick it up again.
-        expect(await processInboxEvent(inboxId, { provider })).toBeNull();
+        // Processed once: the sweep won't pick it up again, and nothing is queued twice.
+        expect(await processInboxEvent(inboxId, deps)).toBeNull();
       }
+      const [paidId] = ids;
+      // Only the paid charge alerts: the reference and the inbox id, nothing else.
+      expect(dispatched).toEqual([`payment-no-visitor:paystack:${paidId}`]);
+      const outbox = await owner!.query(
+        `select idempotency_key, template, to_address, params from web.email_outbox where idempotency_key like any($1) order by id`,
+        [[`payment-no-visitor:paystack:%`, `payment-failed:%T8a8agone%`]],
+      );
+      expect(outbox.rows).toEqual([
+        {
+          idempotency_key: `payment-no-visitor:paystack:${paidId}`,
+          template: "payment-failed-alert",
+          to_address: "busi-8a@example.test",
+          params: { alertCase: "no_visitor", reference: "T8a8agone1", inboxId: String(paidId) },
+        },
+      ]);
       const left = await owner!.query(
         `select (select count(*)::int from research.journey_events where visitor_id = $1) as journey,
                 (select count(*)::int from research.visitors where visitor_id = $1) as visitors,
                 (select count(*)::int from web.member_subscriptions where customer_code = 'CUS_8a8agone') as subs,
-                (select count(*)::int from web.email_outbox where idempotency_key like 'payment-failed:%mandi_gone_%') as alerts,
                 (select count(*)::int from web.payment_webhook_inbox where event_id like '8a-test:gone-%' and processed_at is null) as open`,
         [GONE],
       );
-      expect(left.rows[0]).toEqual({ journey: 0, visitors: 0, subs: 0, alerts: 0, open: 0 });
+      expect(left.rows[0]).toEqual({ journey: 0, visitors: 0, subs: 0, open: 0 });
     } finally {
       log.mockRestore();
+      await owner!.query(`delete from web.email_outbox where idempotency_key = any($1)`, [ids.map((i) => `payment-no-visitor:paystack:${i}`)]);
     }
   });
 
-  it("8a.8: an inbox row that keeps failing is closed after five claims, not retried forever", async () => {
-    const e = { eventId: "8a-test:stuck", eventType: "charge.success", summary: { outcome: "ignore", reference: null, visitorId: null, amountCents: null, status: null, plan: null } };
+  it("8a.8: an inbox row that keeps failing is closed after five claims and alerts the team, not retried forever", async () => {
+    const e = { eventId: "8a-test:stuck", eventType: "charge.success", summary: { outcome: "ignore", reference: "T8a8astuck", visitorId: null, amountCents: null, status: null, plan: null } };
     const provider = { name: "paystack", verifyWebhook: async () => true, parseWebhook: () => e } as unknown as PaymentProvider;
     const receipt = await receiveWebhook("paystack", "{}", new Headers(), { provider });
     const inboxId = (receipt as { inboxId: number }).inboxId;
+    const key = `payment-gave-up:paystack:${inboxId}`;
     await owner!.query(`update web.payment_webhook_inbox set attempts = 5, result = 'error:TimeoutError' where id = $1`, [inboxId]);
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const dispatched: string[] = [];
     try {
-      expect(await processInboxEvent(inboxId, { provider })).toBe("gave_up:error:TimeoutError");
+      const deps = { provider, alertTo: "busi-8a@example.test", dispatch: async ({ key: k }: { key: string }) => void dispatched.push(k) };
+      expect(await processInboxEvent(inboxId, deps)).toBe("gave_up:error:TimeoutError");
+      expect(err).toHaveBeenCalledWith(`[payments] inbox ${inboxId} gave_up:error:TimeoutError`);
+      expect(await processInboxEvent(inboxId, deps)).toBeNull();
+      expect(dispatched).toEqual([key]);
+
+      const row = await owner!.query(`select processed_at, result from web.payment_webhook_inbox where id = $1`, [inboxId]);
+      expect(row.rows[0].processed_at).not.toBeNull();
+      expect(row.rows[0].result).toBe("gave_up:error:TimeoutError");
+      const outbox = await owner!.query(`select template, to_address, params from web.email_outbox where idempotency_key = $1`, [key]);
+      expect(outbox.rows).toEqual([
+        {
+          template: "payment-failed-alert",
+          to_address: "busi-8a@example.test",
+          params: { alertCase: "gave_up", reference: "T8a8astuck", inboxId: String(inboxId) },
+        },
+      ]);
     } finally {
       err.mockRestore();
+      await owner!.query(`delete from web.email_outbox where idempotency_key = $1`, [key]);
     }
-    const row = await owner!.query(`select processed_at, result from web.payment_webhook_inbox where id = $1`, [inboxId]);
-    expect(row.rows[0].processed_at).not.toBeNull();
-    expect(row.rows[0].result).toBe("gave_up:error:TimeoutError");
   });
 });
