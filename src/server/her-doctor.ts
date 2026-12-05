@@ -15,12 +15,14 @@ import {
   soonerNote,
   type Appointment,
 } from "@/lib/domain/appointments";
+import { extraQuestionsFor, extraQuestionsOn, type ExtraQuestion } from "@/lib/domain/extra-questions";
 import { intakeEditable, sanitiseIntake, type IntakeAnswers } from "@/lib/domain/intake";
 import { doctorShortName, hasActiveConsent } from "@/lib/domain/member";
 import { sastDay } from "@/lib/domain/member-dates";
 import type { AppointmentRow, DoctorRow } from "@/lib/types/database";
 import { writeConsent } from "@/server/consents";
 import { appointmentsForUser } from "@/server/data/appointments";
+import { extraQuestionsOf } from "@/server/data/doctor-onboarding";
 import { doctorById } from "@/server/data/doctors";
 import { intakeFor, saveIntake } from "@/server/data/intake";
 import { matchedDoctorIdFor } from "@/server/data/matching";
@@ -97,19 +99,29 @@ export interface DoctorScreen {
   intakeOpen: boolean;
   recordingGiven: boolean;
   pilot: string | null;
+  /** Her doctor's extra history questions (7c), empty unless DOCTOR_EXTRA_QUESTIONS_ENABLED is "true". */
+  extraQuestions: ExtraQuestion[];
+}
+
+/** Her doctor's chosen extra questions while the flag is on (service client: the doctor's onboarding row). */
+async function extrasFor(doctorId: string): Promise<ExtraQuestion[]> {
+  if (!extraQuestionsOn(process.env.DOCTOR_EXTRA_QUESTIONS_ENABLED)) return [];
+  return extraQuestionsFor(await withService((db) => extraQuestionsOf(db, doctorId)));
 }
 
 /** Everything the doctor screens show; null when she isn't matched yet. */
 export async function doctorScreen(m: Member, now: Date): Promise<DoctorScreen | null> {
   const row = await matchedDoctor(m);
   if (!row) return null;
-  const [mine, events] = await Promise.all([
+  const [mine, events, extraQuestions] = await Promise.all([
     withUser(asUser(m), async (db) => ({
       appointments: await appointmentsForUser(db, m.user.id, row.id),
       intake: await intakeFor(db, m.user.id),
     })),
     consentEvents(m),
+    extrasFor(row.id),
   ]);
+  const extraIds = extraQuestions.map((q) => q.id);
   const appointments = mine.appointments.map(toAppointment);
   const next = nextAppointment(appointments, now);
   const followUp = nextAppointment(
@@ -122,10 +134,11 @@ export async function doctorScreen(m: Member, now: Date): Promise<DoctorScreen |
     appointments,
     next,
     followUp,
-    intake: mine.intake ? { sentAt: mine.intake.sent_at, answers: sanitiseIntake(mine.intake.answers) } : null,
+    intake: mine.intake ? { sentAt: mine.intake.sent_at, answers: sanitiseIntake(mine.intake.answers, extraIds) } : null,
     intakeOpen: intakeEditable(first?.startsAt ?? null, now),
     recordingGiven: hasActiveConsent(events, "C4"),
     pilot: m.visitor?.pilot_no ? pilotId(m.visitor.pilot_no) : null,
+    extraQuestions,
   };
 }
 
@@ -159,7 +172,8 @@ export async function saveHerIntake(m: Member, raw: unknown, now: Date): Promise
   if (!screen) return { ok: false, error: "notMatched" };
   if (!screen.intakeOpen) return { ok: false, error: "closed" };
   try {
-    await withUser(asUser(m), (db) => saveIntake(db, m.user.id, sanitiseIntake(raw)));
+    const extras = screen.extraQuestions.map((q) => q.id);
+    await withUser(asUser(m), (db) => saveIntake(db, m.user.id, sanitiseIntake(raw, extras)));
     return { ok: true };
   } catch {
     console.error("[her-doctor] intake save failed");

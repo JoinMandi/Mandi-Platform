@@ -6,6 +6,7 @@ import SlideOver from "@/components/admin/SlideOver";
 import { FormGrid, Field, TagPicker, inputClass } from "@/components/admin/FormPrimitives";
 import Button from "@/components/ui/Button";
 import DoctorApplications from "@/components/admin/DoctorApplications";
+import OnboardingAnswers from "@/components/admin/OnboardingAnswers";
 import {
   fetchDoctors,
   saveDoctor,
@@ -13,9 +14,14 @@ import {
   uploadDoctorPhotoAction,
   fetchDoctorApplications,
   fetchDoctorEmails,
+  fetchDoctorOnboarding,
+  fetchOnboardingAnswers,
+  sendOnboardingLinkAction,
 } from "@/server/actions/doctors";
 import type { DoctorFormIssue } from "@/lib/domain/doctor-profile";
-import type { DoctorRow as Doctor } from "@/lib/types/database";
+import { liveAllowed, onboardingPill, type OnboardingPill } from "@/lib/domain/doctor-onboarding";
+import type { DoctorOnboardingRow, DoctorRow as Doctor } from "@/lib/types/database";
+import type { DoctorOnboardingAnswers } from "@/lib/types/models";
 
 type DoctorDraft = Omit<Doctor, "id" | "created_at" | "updated_at">;
 
@@ -42,6 +48,23 @@ const ISSUES: Record<DoctorFormIssue, string> = {
   bookingUrlQuick: "The 15-minute booking link must start with https://",
   email: "The appointment email isn't one plain address.",
   bio: "The bio is longer than 1,200 characters.",
+  live: "She can't go Live yet: she hasn't submitted her onboarding.",
+};
+
+/** Stage 7c, G: the onboarding status pill. */
+const PILL: Record<OnboardingPill, { label: string; className: string }> = {
+  not_sent: { label: "Not sent", className: "bg-brown/10 text-brown/60" },
+  sent: { label: "Sent", className: "bg-golden/30 text-brown" },
+  started: { label: "Started", className: "bg-[#FFE2C2] text-[#7A4A12]" },
+  submitted: { label: "Submitted", className: "bg-[#DCEBD9] text-[#1E4620]" },
+  live: { label: "Live", className: "bg-coral/25 text-terra" },
+};
+
+const SEND_ERROR: Record<string, string> = {
+  noDoctor: "That doctor profile is gone. Refresh the page.",
+  live: "She's live already. Set her to Draft first if her details need to change.",
+  noEmail: "Add her email for appointment emails (Edit) first: the link goes there.",
+  failed: "The link didn't send. Please try again.",
 };
 
 /** "650" → 650; anything else → null. */
@@ -52,6 +75,10 @@ function rand(value: string): number | null {
 
 export default function AdminDoctorsPage() {
   const [doctors, setDoctors] = useState<Doctor[] | null>(null);
+  const [onboarding, setOnboarding] = useState<Record<string, DoctorOnboardingRow>>({});
+  const [sending, setSending] = useState<string | null>(null);
+  const [sent, setSent] = useState<{ id: string; ok: boolean; text: string } | null>(null);
+  const [answers, setAnswers] = useState<DoctorOnboardingAnswers | null>(null);
   const [emails, setEmails] = useState<Record<string, string>>({});
   const [email, setEmail] = useState("");
   const [issues, setIssues] = useState<DoctorFormIssue[]>([]);
@@ -63,9 +90,10 @@ export default function AdminDoctorsPage() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   const load = async () => {
-    const [list, addresses] = await Promise.all([fetchDoctors(), fetchDoctorEmails()]);
+    const [list, addresses, rows] = await Promise.all([fetchDoctors(), fetchDoctorEmails(), fetchDoctorOnboarding()]);
     setDoctors(list);
     setEmails(addresses);
+    setOnboarding(rows);
   };
 
   useEffect(() => {
@@ -134,6 +162,30 @@ export default function AdminDoctorsPage() {
     await load();
   };
 
+  const sendLink = async (d: Doctor) => {
+    setSending(d.id);
+    setSent(null);
+    const result = await sendOnboardingLinkAction(d.id);
+    setSending(null);
+    setSent(
+      result.ok
+        ? {
+            id: d.id,
+            ok: true,
+            text: result.to === "test" ? "Link sent to the test address (EMAIL_TEST_TO). Any older link has stopped working." : "Link sent to her appointment email. Any older link has stopped working.",
+          }
+        : { id: d.id, ok: false, text: SEND_ERROR[result.error] ?? SEND_ERROR.failed },
+    );
+    await load();
+  };
+
+  const viewAnswers = async (d: Doctor) => {
+    setAnswers(await fetchOnboardingAnswers(d.id));
+  };
+
+  const editingStatus = editing ? onboarding[editing.id]?.status ?? null : null;
+  const liveLocked = !liveAllowed(Boolean(editing?.published), true, editingStatus);
+
   const remove = async (id: string) => {
     if (!confirm("Remove this doctor profile?")) return;
     await removeDoctor(id);
@@ -171,20 +223,48 @@ export default function AdminDoctorsPage() {
                   <span key={l} className="text-[11px] bg-golden/25 text-brown px-2.5 py-0.5 rounded-full font-medium">{l}</span>
                 ))}
               </div>
-              <p className={`mt-4 text-[10px] uppercase tracking-wider font-semibold px-2.5 py-0.5 rounded-full
-                ${d.published ? "bg-coral/25 text-terra" : "bg-brown/10 text-brown/60"}`}>
-                {d.published ? "Live" : "Draft"}
-              </p>
-              <div className="flex gap-3 mt-4 text-xs">
-                <button onClick={() => openEdit(d)} className="text-terra font-semibold hover:text-brown">Edit</button>
-                <button onClick={() => remove(d.id)} className="text-brown/60 hover:text-terra">Delete</button>
-              </div>
+              {(() => {
+                const status = onboarding[d.id]?.status ?? null;
+                const pill = PILL[onboardingPill(d.published, status)];
+                return (
+                  <>
+                    <p className={`mt-4 text-[10px] uppercase tracking-wider font-semibold px-2.5 py-0.5 rounded-full ${pill.className}`}>
+                      {pill.label}
+                    </p>
+                    {!d.published && (
+                      <button
+                        onClick={() => sendLink(d)}
+                        disabled={sending === d.id}
+                        className="mt-3 bg-cream border-2 border-terra text-terra text-xs font-semibold px-4 py-1.5 rounded-full hover:bg-terra hover:text-cream transition-colors disabled:opacity-50"
+                      >
+                        {sending === d.id ? "Sending…" : status && status !== "not_sent" ? "Send again" : "Send onboarding link"}
+                      </button>
+                    )}
+                    {sent?.id === d.id && (
+                      <p role={sent.ok ? "status" : "alert"} className={`mt-2 text-xs ${sent.ok ? "text-[#1E4620]" : "text-[#7A4A12] font-semibold"}`}>
+                        {sent.text}
+                      </p>
+                    )}
+                    <div className="flex gap-3 mt-4 text-xs">
+                      <button onClick={() => openEdit(d)} className="text-terra font-semibold hover:text-brown">Edit</button>
+                      {status && status !== "not_sent" && (
+                        <button onClick={() => viewAnswers(d)} className="text-terra font-semibold hover:text-brown">View answers</button>
+                      )}
+                      <button onClick={() => remove(d.id)} className="text-brown/60 hover:text-terra">Delete</button>
+                    </div>
+                  </>
+                );
+              })()}
             </article>
           ))}
         </div>
       )}
 
       <DoctorApplications load={fetchDoctorApplications} />
+
+      <SlideOver open={answers !== null} onClose={() => setAnswers(null)} title={answers ? `Onboarding: ${answers.doctor.name}` : "Onboarding"} width="lg">
+        {answers && <OnboardingAnswers answers={answers} />}
+      </SlideOver>
 
       <SlideOver
         open={open}
@@ -292,11 +372,20 @@ export default function AdminDoctorsPage() {
             <Field label="Fee to (R), optional">
               <input inputMode="numeric" value={draft.fee_to ?? ""} onChange={(e) => setDraft({ ...draft, fee_to: rand(e.target.value) })} className={inputClass} placeholder="850" />
             </Field>
-            <Field label="Published" full>
-              <label className="inline-flex items-center gap-3 cursor-pointer">
-                <input type="checkbox" checked={draft.published} onChange={(e) => setDraft({ ...draft, published: e.target.checked })} className="w-5 h-5 accent-terra" />
-                <span className="text-sm text-brown/80">Show on the Find a Doctor page</span>
+            <Field label="Live" full>
+              <label className={`inline-flex items-center gap-3 ${liveLocked && !draft.published ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}>
+                <input
+                  type="checkbox"
+                  checked={draft.published}
+                  disabled={liveLocked && !draft.published}
+                  onChange={(e) => setDraft({ ...draft, published: e.target.checked })}
+                  className="w-5 h-5 accent-terra"
+                />
+                <span className="text-sm text-brown/80">Live: matched to women and shown on the Find a Doctor page</span>
               </label>
+              {liveLocked && !draft.published && (
+                <p className="mt-1 text-xs text-brown/60">Live opens once she has submitted her onboarding.</p>
+              )}
             </Field>
           </FormGrid>
         </div>

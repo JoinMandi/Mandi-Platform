@@ -4,6 +4,7 @@ import Link from "next/link";
 import { DoctorGone, DoctorShell, DS_BOX, DS_LABEL } from "@/components/doctor/kit";
 import PrintButton from "@/components/doctor/PrintButton";
 import { answerText } from "@/lib/domain/answers";
+import { EXTRA_QUESTIONS } from "@/lib/domain/extra-questions";
 import { FAMILY_CHOICES, HORMONE_CHOICES, LAST_TESTS, type IntakeAnswers } from "@/lib/domain/intake";
 import type { Translate } from "@/lib/domain/locale-text";
 import { longDate, sastTime, shortDate } from "@/lib/domain/member-dates";
@@ -47,6 +48,13 @@ function IntakeBlock({ a, t }: { a: IntakeAnswers; t: Translate }) {
   if (tests.length > 0) rows.push([t("member.doctor.before.lastTests"), tests.join(", ")]);
   if (a.selfPay) rows.push([t("member.doctor.before.medicalAid"), t("doctorSide.selfPay")]);
   else if (a.medicalAid.trim()) rows.push([t("member.doctor.before.medicalAid"), a.medicalAid]);
+  // Her doctor's extra questions (7c): only stored while the flag is on, only shown while it is on.
+  for (const q of EXTRA_QUESTIONS) {
+    const x = a.extra[q.id];
+    if (!x) continue;
+    const value = [x.choice ? t(`member.doctor.before.extra.choice.${x.choice}`) : "", x.detail ?? ""].filter(Boolean).join(", ");
+    if (value) rows.push([t(`member.doctor.before.extra.${q.id}.question`), value]);
+  }
   text("anythingElse");
   return (
     <dl className="grid gap-x-6 gap-y-2 text-sm md:grid-cols-[minmax(0,260px)_minmax(0,1fr)]">

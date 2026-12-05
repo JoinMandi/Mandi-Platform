@@ -6,7 +6,11 @@
  * Her answers are health data: they live in care.intake_answers (her own
  * rows, and her doctor through her doctor link) and never go into a log, a
  * URL, an email or Slack.
+ *
+ * Stage 7c: her doctor's extra questions (src/lib/domain/extra-questions.ts)
+ * are kept under `extra`, with the same rules, when the flag is on.
  */
+import { sanitiseExtraAnswers, type ExtraAnswers, type ExtraQuestionId } from "./extra-questions";
 
 export const HORMONE_CHOICES = ["hrt_now", "hrt_before", "pill_or_iud", "none"] as const;
 export type HormoneChoice = (typeof HORMONE_CHOICES)[number];
@@ -39,6 +43,22 @@ export const INTAKE_TEXTS = [
 ] as const;
 export type IntakeText = (typeof INTAKE_TEXTS)[number];
 
+/** The twelve questions every woman is asked, in the form's order (keys under member.doctor.before). */
+export const INTAKE_QUESTION_ORDER = [
+  "goingOn",
+  "treatTogether",
+  "medicines",
+  "hormones",
+  "allergies",
+  "lastPeriod",
+  "pregnancies",
+  "family",
+  "motherAge",
+  "lastTests",
+  "medicalAid",
+  "anythingElse",
+] as const;
+
 export interface IntakeMedicine {
   name: string;
   dose: string;
@@ -59,6 +79,8 @@ export interface IntakeAnswers {
   medicalAid: string;
   selfPay: boolean;
   anythingElse: string;
+  /** Her doctor's extra questions (7c); empty unless the flag is on. */
+  extra: ExtraAnswers;
 }
 
 export const INTAKE_TEXT_MAX = 1000;
@@ -95,11 +117,15 @@ export function emptyIntake(): IntakeAnswers {
     medicalAid: "",
     selfPay: false,
     anythingElse: "",
+    extra: {},
   };
 }
 
-/** Her answers from anything (the form, or a stored row), cleaned. Never throws. */
-export function sanitiseIntake(raw: unknown): IntakeAnswers {
+/**
+ * Her answers from anything (the form, or a stored row), cleaned. Never
+ * throws. Extra questions are kept only for the ids in `extras`.
+ */
+export function sanitiseIntake(raw: unknown, extras: readonly ExtraQuestionId[] = []): IntakeAnswers {
   const r = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
   const out = emptyIntake();
   for (const key of INTAKE_TEXTS) out[key] = text(r[key], INTAKE_TEXT_MAX);
@@ -128,6 +154,7 @@ export function sanitiseIntake(raw: unknown): IntakeAnswers {
 
   out.selfPay = r.selfPay === true || r.selfPay === "on" || r.selfPay === "true";
   if (out.selfPay) out.medicalAid = "";
+  out.extra = sanitiseExtraAnswers(r.extra, extras);
   return out;
 }
 
@@ -139,6 +166,7 @@ export function isIntakeEmpty(a: IntakeAnswers): boolean {
     a.hormones.length === 0 &&
     a.family.length === 0 &&
     Object.keys(a.lastTests).length === 0 &&
+    Object.keys(a.extra).length === 0 &&
     !a.selfPay
   );
 }

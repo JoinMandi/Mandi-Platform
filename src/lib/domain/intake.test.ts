@@ -43,4 +43,11 @@ describe("intakeEditable", () => {
     expect(intakeEditable("2027-01-07T16:00:00.000Z", now)).toBe(true);
     expect(intakeEditable("2027-01-07T16:00:00.000Z", new Date("2027-01-07T16:00:00.000Z"))).toBe(false);
   });
+
+  it("keeps her doctor's extra questions only (7c)", () => {
+    const raw = { extra: { smoking: { choice: "no" }, liver_disease: { choice: "yes" } } };
+    expect(sanitiseIntake(raw).extra).toEqual({});
+    expect(sanitiseIntake(raw, ["smoking"]).extra).toEqual({ smoking: { choice: "no" } });
+    expect(isIntakeEmpty(sanitiseIntake(raw, ["smoking"]))).toBe(false);
+  });
 });
