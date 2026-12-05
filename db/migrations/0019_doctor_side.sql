@@ -34,9 +34,9 @@ alter table web.doctor_profiles add column booking_url_quick text;
 alter table web.doctor_profiles add column uses_teams boolean not null default false;
 -- Not valid: an older row may hold a link from before this rule; new values are checked.
 alter table web.doctor_profiles add constraint doctor_profiles_booking_url_https
-  check (booking_url is null or booking_url ~ '^https://[^\s]{3,490}$') not valid;
+  check (booking_url is null or (booking_url ~ '^https://[^\s]{3,}$' and length(booking_url) <= 500)) not valid;
 alter table web.doctor_profiles add constraint doctor_profiles_booking_url_quick_https
-  check (booking_url_quick is null or booking_url_quick ~ '^https://[^\s]{3,490}$');
+  check (booking_url_quick is null or (booking_url_quick ~ '^https://[^\s]{3,}$' and length(booking_url_quick) <= 500));
 alter table web.doctor_profiles add constraint doctor_profiles_bio_length
   check (bio is null or length(bio) <= 1200) not valid;
 

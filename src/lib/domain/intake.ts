@@ -76,7 +76,7 @@ function choices<T extends string>(value: unknown, allowed: readonly T[]): T[] {
 
 /** A year between 1940 and 2100, or nothing. */
 function year(value: unknown): string {
-  const v = text(value, 4);
+  const v = typeof value === "string" ? value.trim() : "";
   return /^\d{4}$/.test(v) && Number(v) >= 1940 && Number(v) <= 2100 ? v : "";
 }
 
