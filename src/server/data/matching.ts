@@ -132,14 +132,66 @@ export function findMatchingDoctor(db: Db, id: string): Promise<MatchingDoctorRo
 }
 
 /** The doctor she was matched with, from her latest `matched` step (service client). */
-export function matchedDoctorFor(db: Db, visitorId: string): Promise<{ name: string; town: string | null } | null> {
+export function matchedDoctorFor(db: Db, visitorId: string): Promise<{ id: string; name: string; town: string | null } | null> {
   return one(
     db,
-    `select d.name, d.town
+    `select d.id, d.name, d.town
        from (select meta->>'doctor_id' as doctor_id from research.journey_events
               where visitor_id = $1 and step = 'matched'
               order by occurred_at desc, id desc limit 1) m
        join web.doctor_profiles d on d.id::text = m.doctor_id`,
     [visitorId],
+  );
+}
+
+/** The id of the doctor she is matched with now, from her latest `matched` step (service client). */
+export async function matchedDoctorIdFor(db: Db, visitorId: string): Promise<string | null> {
+  const row = await one<{ doctor_id: string | null }>(
+    db,
+    `select meta->>'doctor_id' as doctor_id from research.journey_events
+      where visitor_id = $1 and step = 'matched'
+      order by occurred_at desc, id desc limit 1`,
+    [visitorId],
+  );
+  return row?.doctor_id ?? null;
+}
+
+export interface MatchedRow {
+  visitor_id: string;
+  user_id: string | null;
+  pilot_no: number | null;
+  step: JourneyStep;
+  doctor_id: string;
+  doctor_name: string;
+  /** Her next booked appointment with that doctor (ISO), if any. */
+  next_at: string | null;
+  next_kind: string | null;
+}
+
+/**
+ * Women matched with a doctor whose journey is still going, for "Record an
+ * appointment" on /admin/matching: pilot IDs, doctors and times only.
+ */
+export function listMatched(db: Db): Promise<MatchedRow[]> {
+  return all<MatchedRow>(
+    db,
+    `with last as (${LAST_STEP}),
+          her_doctor as (
+            select distinct on (visitor_id) visitor_id, meta->>'doctor_id' as doctor_id
+              from research.journey_events
+             where step = 'matched'
+             order by visitor_id, occurred_at desc, id desc)
+     select v.visitor_id, v.user_id, v.pilot_no, last.step, d.id as doctor_id, d.name as doctor_name,
+            n.starts_at as next_at, n.kind as next_kind
+       from research.visitors v
+       join last on last.visitor_id = v.visitor_id
+       join her_doctor h on h.visitor_id = v.visitor_id
+       join web.doctor_profiles d on d.id::text = h.doctor_id
+       left join lateral (
+         select a.starts_at, a.kind from care.appointments a
+          where a.user_id = v.user_id and a.doctor_id = d.id and a.status = 'booked' and a.starts_at > now()
+          order by a.starts_at limit 1) n on true
+      where last.step in ('matched','booked','attended','no_show','checkin_6week','checkin_4month')
+      order by v.pilot_no nulls last`,
   );
 }

@@ -86,7 +86,7 @@ describe("meetDoctorParams", () => {
     fee_from: 650,
     fee_to: 850,
   };
-  const url = "https://staging.joinmandi.co.za/my-doctor/book";
+  const url = "https://staging.joinmandi.co.za/my-journey/doctor";
 
   it("fills TP37's fields, which pass the email field checks", () => {
     const params = meetDoctorParams(doctor, url);

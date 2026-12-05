@@ -77,11 +77,23 @@ export function matchOverdueText(id: string): string {
   return `Match overdue (48 h). ${checked(id)}. Please match today.`;
 }
 
-/** Idempotency keys: each alert is queued once per woman. */
+/** Stage 7a: her doctor has no booking link (first or 15-minute), so the team sets her appointment. */
+export function needsTimeText(id: string): string {
+  return `Needs a time. ${checked(id)}. Her doctor has no booking link: please set her appointment.`;
+}
+
+/** Stage 7a (TP44b): "Dr [Name] away? See another Mandi doctor". */
+export function anotherDoctorText(id: string): string {
+  return `Another doctor asked. ${checked(id)}. Her doctor is away: please match a covering doctor.`;
+}
+
+/** Idempotency keys: each alert is queued once per woman (the Stage 7a ones once per woman per doctor or per day). */
 export const alertKeys = {
   matchNeeded: (visitorId: string) => `match-needed:${visitorId}`,
   paymentReceived: (visitorId: string) => `payment-received:${visitorId}`,
   matchOverdue: (visitorId: string) => `match-overdue:${visitorId}`,
+  needsTime: (visitorId: string, doctorId: string) => `needs-time:${visitorId}:${doctorId}`,
+  anotherDoctor: (visitorId: string, day: string) => `another-doctor:${visitorId}:${day}`,
 } as const;
 
 /** The /admin/checks test alert: the matching alert for the fixed test ID. */

@@ -101,3 +101,19 @@ export function daysBetween(from: DayKey, to: DayKey): number {
 export function addDays(day: DayKey, n: number): DayKey {
   return new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 }
+
+const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+/** The SAST wall-clock time of a moment: "18:00". */
+export function sastTime(at: Date | string): string {
+  const d = sast(typeof at === "string" ? new Date(at) : at);
+  return d.toISOString().slice(11, 16);
+}
+
+/** A SAST day and wall-clock time ("2027-01-07", "18:00") as the moment it is, or null when either is not valid. */
+export function sastInstant(day: unknown, time: unknown): Date | null {
+  if (!isDayKey(day) || typeof time !== "string") return null;
+  const m = TIME.exec(time);
+  if (!m) return null;
+  return new Date(Date.parse(`${day}T${m[1]}:${m[2]}:00Z`) - SAST_OFFSET_MS);
+}
