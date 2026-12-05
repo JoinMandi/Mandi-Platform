@@ -4,14 +4,19 @@ import {
   amrFor,
   cleanTotpCode,
   clientIpFrom,
+  extraSecurityChoice,
   groupSecret,
+  isStaffRole,
   looksLikeEmail,
+  mePathWith,
+  mustSetUpApp,
   nativeSigninOn,
   normaliseEmail,
   otpauthUri,
   outcomeFor,
   passwordProblems,
   safeNext,
+  securityNotice,
 } from "./signin";
 
 describe("outcomeFor", () => {
@@ -121,5 +126,38 @@ describe("nativeSigninOn", () => {
       expect(nativeSigninOn(value)).toBe(true);
     }
     expect(nativeSigninOn("false")).toBe(false);
+  });
+});
+
+describe("two-factor: optional for members, required for staff", () => {
+  it.each([
+    ["member", false],
+    ["clinician", true],
+    ["admin", true],
+    ["superadmin", true],
+    [null, false],
+    ["", false],
+  ])("%s is staff: %s", (role, staff) => {
+    expect(isStaffRole(role)).toBe(staff);
+  });
+
+  it("makes staff set up an app when Cognito let them in without a code", () => {
+    expect(mustSetUpApp({ staff: true, passedTotp: false })).toBe(true);
+    expect(mustSetUpApp({ staff: true, passedTotp: true })).toBe(false);
+    expect(mustSetUpApp({ staff: false, passedTotp: false })).toBe(false);
+  });
+
+  it("offers a member add or turn off, and never offers staff turn off", () => {
+    expect(extraSecurityChoice({ appOn: false, staff: false })).toBe("add");
+    expect(extraSecurityChoice({ appOn: true, staff: false })).toBe("turnOff");
+    expect(extraSecurityChoice({ appOn: true, staff: true })).toBe("required");
+  });
+
+  it("reads only the notes it knows from the query", () => {
+    expect(securityNotice("on")).toBe("on");
+    expect(securityNotice("signInAgain")).toBe("signInAgain");
+    expect(securityNotice("<script>")).toBeNull();
+    expect(securityNotice(undefined)).toBeNull();
+    expect(mePathWith("off")).toBe("/my-journey/me?security=off");
   });
 });

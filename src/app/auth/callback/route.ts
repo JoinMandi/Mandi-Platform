@@ -5,6 +5,7 @@ import {
   poolRequiresMfa,
   verifyIdToken,
 } from "@/server/auth/cognito";
+import { appCodeOn } from "@/server/auth/cognito-native";
 import { getSession } from "@/server/auth/session";
 import { startUserSession } from "@/server/auth/user-session";
 
@@ -31,13 +32,17 @@ export async function GET(req: Request) {
     const sub = String(claims.sub);
     const email = typeof claims.email === "string" ? claims.email : null;
     // Prefer the token's own amr when the pool reports it (Cognito is rolling
-    // this out); otherwise fall back to the pool policy, which is what forces
-    // the TOTP challenge on every sign-in.
+    // this out). Otherwise: the pool's MFA is OPTIONAL, so Cognito asked for
+    // a code only if this account has TOTP turned on (no remembered devices).
+    // A failed lookup counts as no code, so the admin gate fails closed.
     const tokenAmr = Array.isArray(claims.amr) ? claims.amr.map(String) : [];
-    const amr =
-      tokenAmr.length > 0 ? tokenAmr : (await poolRequiresMfa()) ? ["mfa"] : [];
+    const askedForCode =
+      tokenAmr.length > 0 ||
+      (await poolRequiresMfa()) ||
+      (await appCodeOn(sub).catch(() => false));
+    const amr = tokenAmr.length > 0 ? tokenAmr : askedForCode ? ["mfa"] : [];
 
-    await startUserSession({ sub, email, amr });
+    await startUserSession({ sub, email, amr, accessToken: tokens.access_token });
 
     return NextResponse.redirect(new URL(pending.next, appUrl));
   } catch (error) {

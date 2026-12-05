@@ -736,6 +736,8 @@
       "setupQrAlt": "QR-kode om Mandi by jou verifikasie-toep te voeg",
       "setupKeyLabel": "Kan jy nie skandeer nie? Tik eerder hierdie sleutel in:",
       "setupCodeBody": "Tik dan die 6-syferkode in wat die toep vir Mandi wys.",
+      "setupBodyChosen": "Elke keer as jy aanmeld, sal Mandi vra vir 'n kode van hierdie toep. Skandeer hierdie kode met 'n verifikasie-toep, soos Google Authenticator of Microsoft Authenticator.",
+      "setupNotNow": "Nie nou nie",
       "newPasswordTitle": "Kies jou wagwoord.",
       "newPasswordBody": "Welkom by Mandi. Kies 'n wagwoord wat net jy ken. Gebruik ten minste 12 karakters, met 'n hoofletter, 'n kleinletter en 'n syfer.",
       "newPassword": "Nuwe wagwoord",
@@ -1580,6 +1582,16 @@
       "privacy": "My privaatheid",
       "choices": "{{count}} keuses",
       "choicesOne": "1 keuse",
+      "security": "Ekstra sekuriteit",
+      "securityAdd": "Voeg 'n aanmeldkode van 'n toep by",
+      "securityOn": "'n Kode van jou toep by elke aanmelding",
+      "securityTurnOff": "Skakel af",
+      "securityNotice": {
+        "on": "Klaar. Die volgende keer as jy aanmeld, sal Mandi vra vir 'n kode van jou toep.",
+        "off": "Afgeskakel. Jy meld net met jou wagwoord aan.",
+        "error": "Dit het nou nie gewerk nie. Probeer asseblief oor 'n minuut weer.",
+        "signInAgain": "Meld asseblief af en weer aan, en probeer dan weer."
+      },
       "manage": "Verander of kanselleer my lidmaatskap",
       "manageError": "Ons kon nie nou Paystack oopmaak nie. Probeer asseblief oor 'n minuut weer.",
       "signOut": "Teken uit"

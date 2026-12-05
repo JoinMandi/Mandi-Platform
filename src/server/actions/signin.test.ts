@@ -11,6 +11,8 @@ const h = vi.hoisted(() => ({
   answerNewPassword: vi.fn(),
   associateTotp: vi.fn(),
   verifyTotpAndFinish: vi.fn(),
+  associateTotpForAccount: vi.fn(),
+  verifyTotpForAccount: vi.fn(),
   setMemberPassword: vi.fn(),
   confirmMemberEmail: vi.fn(async (_sub: string) => {}),
   findUserByEmail: vi.fn(),
@@ -19,6 +21,9 @@ const h = vi.hoisted(() => ({
   dispatchEmails: vi.fn(async (_opts: { key: string }) => ({})),
   steps: [] as string[],
   startUserSession: vi.fn(async (_input: { sub: string; email: string | null; amr: string[] }) => {}),
+  /** web.users role for uuid-1; a function so a test can make the lookup fail. */
+  role: (() => "member") as () => string | null,
+  groups: [] as string[],
 }));
 
 vi.mock("next/headers", () => ({
@@ -38,9 +43,18 @@ vi.mock("@/server/auth/signin-state", () => ({
     h.pending = null;
   },
 }));
-vi.mock("@/server/auth/cognito", () => ({
-  verifyIdTokenSignature: async () => ({ sub: "uuid-1", email: "busi@joinmandi.com" }),
-}));
+vi.mock("@/server/auth/cognito", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/server/auth/cognito")>();
+  return {
+    groupsFromClaims: real.groupsFromClaims,
+    roleFromGroups: real.roleFromGroups,
+    verifyIdTokenSignature: async () => ({
+      sub: "uuid-1",
+      email: "busi@joinmandi.com",
+      ...(h.groups.length > 0 ? { "cognito:groups": h.groups } : {}),
+    }),
+  };
+});
 vi.mock("@/server/auth/user-session", () => ({ startUserSession: h.startUserSession }));
 vi.mock("@/server/auth/cognito-native", () => ({
   startPasswordSignIn: h.startPasswordSignIn,
@@ -48,12 +62,15 @@ vi.mock("@/server/auth/cognito-native", () => ({
   answerNewPassword: h.answerNewPassword,
   associateTotp: h.associateTotp,
   verifyTotpAndFinish: h.verifyTotpAndFinish,
+  associateTotpForAccount: h.associateTotpForAccount,
+  verifyTotpForAccount: h.verifyTotpForAccount,
   setMemberPassword: h.setMemberPassword,
   confirmMemberEmail: h.confirmMemberEmail,
   cognitoErrorName: (e: unknown) => (e instanceof Error ? e.name : "UnknownError"),
 }));
 
 vi.mock("@/server/db/withUser", () => ({
+  withUser: async (_who: unknown, fn: (db: unknown) => unknown) => fn({}),
   withService: async (fn: (db: unknown) => unknown) => {
     h.steps.push("begin");
     try {
@@ -66,7 +83,13 @@ vi.mock("@/server/db/withUser", () => ({
     }
   },
 }));
-vi.mock("@/server/data/users", () => ({ findUserByEmail: h.findUserByEmail }));
+vi.mock("@/server/data/users", () => ({
+  findUserByEmail: h.findUserByEmail,
+  getUserAccount: async () => {
+    const role = h.role();
+    return role ? { role, email: "busi@joinmandi.com" } : null;
+  },
+}));
 vi.mock("@/server/data/password-resets", () => ({ markResetLinkUsed: h.markResetLinkUsed }));
 vi.mock("@/server/email", () => ({
   queueEmail: h.queueEmail,
@@ -123,12 +146,16 @@ beforeEach(() => {
   resetAttempts();
   h.pending = null;
   h.forwardedFor = "41.0.0.1";
+  h.role = () => "member";
+  h.groups = [];
   for (const fn of [
     h.startPasswordSignIn,
     h.answerTotp,
     h.answerNewPassword,
     h.associateTotp,
     h.verifyTotpAndFinish,
+    h.associateTotpForAccount,
+    h.verifyTotpForAccount,
     h.setMemberPassword,
     h.findUserByEmail,
     h.markResetLinkUsed,
@@ -280,11 +307,13 @@ describe("SOFTWARE_TOKEN_MFA", () => {
     const result = await run(submitSigninCode({}, form({ code: "123 456" })));
     expect(result).toEqual({ redirect: "/admin" });
     expect(h.answerTotp).toHaveBeenCalledWith("S1", "uuid-1", "123456");
-    expect(h.startUserSession).toHaveBeenCalledWith({
-      sub: "uuid-1",
-      email: "busi@joinmandi.com",
-      amr: ["PASSWORD", "SOFTWARE_TOKEN_MFA"],
-    });
+    expect(h.startUserSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sub: "uuid-1",
+        email: "busi@joinmandi.com",
+        amr: ["PASSWORD", "SOFTWARE_TOKEN_MFA"],
+      }),
+    );
     expect(h.pending).toBeNull();
     expectNoSecretsLeaked();
   });
@@ -387,11 +416,99 @@ describe("invited staff: NEW_PASSWORD_REQUIRED, then MFA_SETUP", () => {
   });
 });
 
-describe("without an MFA challenge", () => {
-  it("does not record MFA, so the admin gate still refuses", async () => {
-    h.startPasswordSignIn.mockResolvedValue({ tokens: { idToken: "id.jwt", expiresIn: 3600 } });
-    expect(await password()).toEqual({ redirect: "/admin" });
-    expect(h.startUserSession).toHaveBeenCalledWith(expect.objectContaining({ amr: ["PASSWORD"] }));
+describe("a member without an app (pool MFA is OPTIONAL)", () => {
+  it("signs in with her password only, without MFA recorded, so the admin gate still refuses", async () => {
+    h.startPasswordSignIn.mockResolvedValue({
+      tokens: { idToken: "id.jwt", accessToken: "access.jwt", expiresIn: 3600 },
+    });
+    expect(await password("busi@joinmandi.com", "/my-journey")).toEqual({ redirect: "/my-journey" });
+    expect(h.associateTotpForAccount).not.toHaveBeenCalled();
+    expect(h.startUserSession).toHaveBeenCalledWith(
+      expect.objectContaining({ sub: "uuid-1", amr: ["PASSWORD"], accessToken: "access.jwt" }),
+    );
+    expect(h.pending).toBeNull();
+  });
+});
+
+describe("staff without an app: made to set it up before anything else", () => {
+  const tokens = { tokens: { idToken: "id.jwt", accessToken: "access.jwt", expiresIn: 3600 } };
+
+  it.each(["admin", "clinician", "superadmin"])("sends %s to /signin/set-up-app with no session", async (role) => {
+    h.role = () => role;
+    h.startPasswordSignIn.mockResolvedValue(tokens);
+    h.associateTotpForAccount.mockResolvedValue("TOTPSECRET");
+
+    expect(await password()).toEqual({ redirect: "/signin/set-up-app" });
+    expect(h.startUserSession).not.toHaveBeenCalled();
+    expect(h.associateTotpForAccount).toHaveBeenCalledWith("access.jwt");
+    expect(h.pending).toMatchObject({
+      step: "setupMfa",
+      totpSecret: "TOTPSECRET",
+      next: "/admin",
+      account: { sub: "uuid-1", accessToken: "access.jwt", chosen: false },
+    });
+  });
+
+  it("holds staff by Cognito group too, before web.users says so", async () => {
+    h.groups = ["admin"];
+    h.startPasswordSignIn.mockResolvedValue(tokens);
+    h.associateTotpForAccount.mockResolvedValue("TOTPSECRET");
+    expect(await password()).toEqual({ redirect: "/signin/set-up-app" });
+    expect(h.startUserSession).not.toHaveBeenCalled();
+  });
+
+  it("stops the sign-in when the role can't be read", async () => {
+    h.role = () => {
+      throw Object.assign(new Error("db down"), { name: "DatabaseError" });
+    };
+    h.startPasswordSignIn.mockResolvedValue(tokens);
+    expect(await password()).toEqual({ state: { error: "unavailable" } });
+    expect(h.startUserSession).not.toHaveBeenCalled();
+  });
+
+  it("turns the app on with the first code, then writes the session with MFA", async () => {
+    h.role = () => "admin";
+    h.startPasswordSignIn.mockResolvedValue(tokens);
+    h.associateTotpForAccount.mockResolvedValue("TOTPSECRET");
+    await password();
+
+    h.verifyTotpForAccount.mockRejectedValueOnce(cognitoError("EnableSoftwareTokenMFAException", "Code mismatch"));
+    expect(await run(finishAppSetup({}, form({ code: "111111" })))).toEqual({ state: { error: "code" } });
+    expect(h.startUserSession).not.toHaveBeenCalled();
+    expect(h.pending?.step).toBe("setupMfa");
+
+    h.verifyTotpForAccount.mockResolvedValue(undefined);
+    expect(await run(finishAppSetup({}, form({ code: "654 321" })))).toEqual({ redirect: "/admin" });
+    expect(h.verifyTotpForAccount).toHaveBeenLastCalledWith("access.jwt", "654321");
+    expect(h.startUserSession).toHaveBeenCalledWith(
+      expect.objectContaining({ sub: "uuid-1", amr: ["PASSWORD", "SOFTWARE_TOKEN_MFA"] }),
+    );
+    expect(h.pending).toBeNull();
+    expectNoSecretsLeaked();
+  });
+
+  it("asks staff who have an app for a code, and records MFA", async () => {
+    h.role = () => "admin";
+    h.startPasswordSignIn.mockResolvedValue({ challengeName: "SOFTWARE_TOKEN_MFA", session: "S1", username: "uuid-1" });
+    expect(await password()).toEqual({ redirect: "/signin/code" });
+    h.answerTotp.mockResolvedValue(tokens);
+    expect(await run(submitSigninCode({}, form({ code: "123456" })))).toEqual({ redirect: "/admin" });
+    expect(h.associateTotpForAccount).not.toHaveBeenCalled();
+    expect(h.startUserSession).toHaveBeenCalledWith(
+      expect.objectContaining({ amr: ["PASSWORD", "SOFTWARE_TOKEN_MFA"] }),
+    );
+  });
+
+  it("invited staff choose a password, then set up the app", async () => {
+    h.role = () => "clinician";
+    h.startPasswordSignIn.mockResolvedValue({ challengeName: "NEW_PASSWORD_REQUIRED", session: "S1", username: "uuid-1" });
+    await password();
+    h.answerNewPassword.mockResolvedValue(tokens);
+    h.associateTotpForAccount.mockResolvedValue("TOTPSECRET");
+    expect(
+      await run(chooseNewPassword({}, form({ password: "Brand-New-Pass-1", confirm: "Brand-New-Pass-1" }))),
+    ).toEqual({ redirect: "/signin/set-up-app" });
+    expect(h.startUserSession).not.toHaveBeenCalled();
   });
 });
 

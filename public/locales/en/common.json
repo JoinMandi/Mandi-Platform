@@ -735,6 +735,8 @@
       "setupQrAlt": "QR code to add Mandi to your authenticator app",
       "setupKeyLabel": "Can't scan it? Type this key into the app instead:",
       "setupCodeBody": "Then type the 6-digit code the app shows for Mandi.",
+      "setupBodyChosen": "Each time you sign in, Mandi will ask for a code from this app. Scan this code with an authenticator app, such as Google Authenticator or Microsoft Authenticator.",
+      "setupNotNow": "Not now",
       "newPasswordTitle": "Choose your password.",
       "newPasswordBody": "Welcome to Mandi. Choose a password only you know. Use at least 12 characters, with a capital letter, a small letter and a number.",
       "newPassword": "New password",
@@ -1600,6 +1602,16 @@
       "privacy": "My privacy",
       "choices": "{{count}} choices",
       "choicesOne": "1 choice",
+      "security": "Extra security",
+      "securityAdd": "Add a sign-in code from an app",
+      "securityOn": "A code from your app at each sign-in",
+      "securityTurnOff": "Turn off",
+      "securityNotice": {
+        "on": "Done. Next time you sign in, Mandi will ask for a code from your app.",
+        "off": "Turned off. You'll sign in with your password only.",
+        "error": "That didn't work just now. Please try again in a minute.",
+        "signInAgain": "Please sign out and sign in again, then try once more."
+      },
       "manage": "Change or cancel my membership",
       "manageError": "We couldn't open Paystack just now. Please try again in a minute.",
       "signOut": "Sign out"
