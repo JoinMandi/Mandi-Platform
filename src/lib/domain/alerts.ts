@@ -2,7 +2,8 @@
  * Team alerts for #pilot-alerts (TP65, TP67). Pure. An alert names a pilot ID
  * and an event, with at most her price group, her language or the joining
  * choice she made: never an answer, a score, a symptom, a name, an email, a
- * phone number or any other health detail.
+ * phone number or any other health detail. The one alert about a doctor
+ * (Stage 7c, onboarding submitted) names her by surname only.
  *
  * The wording is Busi's (Stage 6b). A failed payment is never an alert here:
  * it goes to Busi by email only (src/server/payments.ts).
@@ -87,13 +88,24 @@ export function anotherDoctorText(id: string): string {
   return `Another doctor asked. ${checked(id)}. Her doctor is away: please match a covering doctor.`;
 }
 
-/** Idempotency keys: each alert is queued once per woman (the Stage 7a ones once per woman per doctor or per day). */
+/** A doctor's surname as an alert may carry it: one word of letters, apostrophes and hyphens. */
+const SURNAME = /^[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u017F][A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u017F'-]{0,59}$/;
+
+/** Stage 7c: a doctor submitted her onboarding: "A doctor has submitted onboarding. Dr Dlamini." */
+export function onboardingSubmittedText(surname: string): string {
+  if (!SURNAME.test(surname)) throw new Error("not a surname");
+  return `A doctor has submitted onboarding. Dr ${surname}.`;
+}
+
+/** Idempotency keys: each alert is queued once per woman (the Stage 7a ones once per woman per doctor or per day, the Stage 7c one once per doctor). */
 export const alertKeys = {
   matchNeeded: (visitorId: string) => `match-needed:${visitorId}`,
   paymentReceived: (visitorId: string) => `payment-received:${visitorId}`,
   matchOverdue: (visitorId: string) => `match-overdue:${visitorId}`,
   needsTime: (visitorId: string, doctorId: string) => `needs-time:${visitorId}:${doctorId}`,
   anotherDoctor: (visitorId: string, day: string) => `another-doctor:${visitorId}:${day}`,
+  /** Once per doctor: editing after submitting doesn't post again. */
+  onboardingSubmitted: (doctorId: string) => `onboarding-submitted:${doctorId}`,
 } as const;
 
 /** The /admin/checks test alert: the matching alert for the fixed test ID. */

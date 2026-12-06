@@ -318,10 +318,11 @@ Everything else about a person goes, including the other staff accounts and
 (`web.content`, `web.content_translations`, `web.events`,
 `web.event_translations`, `web.stories`, `web.clinic_directory`), the test
 doctor applications (`web.exhibition_signups`), the test doctors
-(`web.doctor_profiles` and their appointment addresses, `web.doctor_contacts`)
-and the job history (`web.job_runs`). Everything that names a doctor (her doctor
-links, appointments and outcomes, the matching history) is deleted before the
-doctors. No table is dropped: that is a later cleanup.
+(`web.doctor_profiles` and their appointment addresses, `web.doctor_contacts`),
+their onboarding (`web.doctor_onboarding`, `web.doctor_onboarding_links`) and
+the job history (`web.job_runs`). Everything that names a doctor (her doctor
+links, appointments and outcomes, onboarding links and answers, the matching
+history) is deleted before the doctors. No table is dropped: that is a later cleanup.
 **Note:** every deploy runs `db/seed.mjs`, which inserts two doctor profiles
 (`db/seeds/public-content.sql`) if they are missing. The first deploy after the
 reset brings those two back unless they are taken out of the seed. The next pilot ID is P-0001. It writes one audit row, "Staging

@@ -15,12 +15,15 @@ import {
   soonerNote,
   type Appointment,
 } from "@/lib/domain/appointments";
+import { extraQuestionsFor, extraQuestionsOn, type ExtraQuestion } from "@/lib/domain/extra-questions";
+import { showsClaimsLine } from "@/lib/domain/doctor-onboarding";
 import { intakeEditable, sanitiseIntake, type IntakeAnswers } from "@/lib/domain/intake";
 import { doctorShortName, hasActiveConsent } from "@/lib/domain/member";
 import { sastDay } from "@/lib/domain/member-dates";
 import type { AppointmentRow, DoctorRow } from "@/lib/types/database";
 import { writeConsent } from "@/server/consents";
 import { appointmentsForUser } from "@/server/data/appointments";
+import { herDoctorOnboarding } from "@/server/data/doctor-onboarding";
 import { doctorById } from "@/server/data/doctors";
 import { intakeFor, saveIntake } from "@/server/data/intake";
 import { matchedDoctorIdFor } from "@/server/data/matching";
@@ -45,6 +48,8 @@ export interface HerDoctor {
   usesTeams: boolean;
   hasFirstLink: boolean;
   hasQuickLink: boolean;
+  /** She answered Yes to helping with medical aid claims in onboarding (7c). */
+  claimsHelp: boolean;
 }
 
 function initialsOf(name: string): string {
@@ -55,7 +60,7 @@ function initialsOf(name: string): string {
     .join("");
 }
 
-function view(d: DoctorRow): HerDoctor {
+function view(d: DoctorRow, claimsHelp: boolean | null = null): HerDoctor {
   return {
     id: d.id,
     fullName: /^dr\b/i.test(d.name.trim()) ? d.name.trim() : `Dr ${d.name.trim()}`,
@@ -68,6 +73,7 @@ function view(d: DoctorRow): HerDoctor {
     usesTeams: d.uses_teams,
     hasFirstLink: Boolean(bookingLinkFor(d.booking_url, null)),
     hasQuickLink: Boolean(bookingLinkFor(d.booking_url_quick, null)),
+    claimsHelp: showsClaimsLine(claimsHelp),
   };
 }
 
@@ -97,19 +103,36 @@ export interface DoctorScreen {
   intakeOpen: boolean;
   recordingGiven: boolean;
   pilot: string | null;
+  /** Her doctor's extra history questions (7c), empty unless DOCTOR_EXTRA_QUESTIONS_ENABLED is "true". */
+  extraQuestions: ExtraQuestion[];
+}
+
+/**
+ * From her doctor's onboarding row (service client): the extra questions she
+ * chose, while DOCTOR_EXTRA_QUESTIONS_ENABLED is on, and her medical aid answer.
+ */
+async function onboardingFor(doctorId: string): Promise<{ extras: ExtraQuestion[]; claimsHelp: boolean | null }> {
+  const row = await withService((db) => herDoctorOnboarding(db, doctorId));
+  return {
+    extras: extraQuestionsOn(process.env.DOCTOR_EXTRA_QUESTIONS_ENABLED) ? extraQuestionsFor(row.extra_questions) : [],
+    claimsHelp: row.claims_help,
+  };
 }
 
 /** Everything the doctor screens show; null when she isn't matched yet. */
 export async function doctorScreen(m: Member, now: Date): Promise<DoctorScreen | null> {
   const row = await matchedDoctor(m);
   if (!row) return null;
-  const [mine, events] = await Promise.all([
+  const [mine, events, onboarding] = await Promise.all([
     withUser(asUser(m), async (db) => ({
       appointments: await appointmentsForUser(db, m.user.id, row.id),
       intake: await intakeFor(db, m.user.id),
     })),
     consentEvents(m),
+    onboardingFor(row.id),
   ]);
+  const extraQuestions = onboarding.extras;
+  const extraIds = extraQuestions.map((q) => q.id);
   const appointments = mine.appointments.map(toAppointment);
   const next = nextAppointment(appointments, now);
   const followUp = nextAppointment(
@@ -118,14 +141,15 @@ export async function doctorScreen(m: Member, now: Date): Promise<DoctorScreen |
   );
   const first = firstAppointment(appointments);
   return {
-    doctor: view(row),
+    doctor: view(row, onboarding.claimsHelp),
     appointments,
     next,
     followUp,
-    intake: mine.intake ? { sentAt: mine.intake.sent_at, answers: sanitiseIntake(mine.intake.answers) } : null,
+    intake: mine.intake ? { sentAt: mine.intake.sent_at, answers: sanitiseIntake(mine.intake.answers, extraIds) } : null,
     intakeOpen: intakeEditable(first?.startsAt ?? null, now),
     recordingGiven: hasActiveConsent(events, "C4"),
     pilot: m.visitor?.pilot_no ? pilotId(m.visitor.pilot_no) : null,
+    extraQuestions,
   };
 }
 
@@ -159,7 +183,8 @@ export async function saveHerIntake(m: Member, raw: unknown, now: Date): Promise
   if (!screen) return { ok: false, error: "notMatched" };
   if (!screen.intakeOpen) return { ok: false, error: "closed" };
   try {
-    await withUser(asUser(m), (db) => saveIntake(db, m.user.id, sanitiseIntake(raw)));
+    const extras = screen.extraQuestions.map((q) => q.id);
+    await withUser(asUser(m), (db) => saveIntake(db, m.user.id, sanitiseIntake(raw, extras)));
     return { ok: true };
   } catch {
     console.error("[her-doctor] intake save failed");

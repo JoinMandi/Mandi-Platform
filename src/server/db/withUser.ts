@@ -62,6 +62,34 @@ export async function withDoctorLink<T>(
   }
 }
 
+/**
+ * A doctor's onboarding link (Stage 7c, /d/welcome/[token]). Like a doctor
+ * link: no user and no role, and `app.onboarding_link` set to the SHA-256 of
+ * the token. RLS lets the link read and update that one doctor's profile and
+ * onboarding answers, only while the link is live (not cancelled, not
+ * expired, the doctor not yet live): web.onboarding_link_doctor(), 0020.
+ */
+export async function withOnboardingLink<T>(
+  tokenHash: string,
+  fn: (db: Db) => Promise<T>,
+): Promise<T> {
+  if (!/^[0-9a-f]{64}$/.test(tokenHash)) throw new Error("not an onboarding link hash");
+  const client = await getAppPool().connect();
+  try {
+    await client.query("begin");
+    await client.query("select set_config('app.user_id', '', true), set_config('app.user_role', '', true)");
+    await client.query("select set_config('app.onboarding_link', $1, true)", [tokenHash]);
+    const result = await fn(client);
+    await client.query("commit");
+    return result;
+  } catch (error) {
+    await client.query("rollback").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 /** Anonymous read/write (public pages, questionnaire funnel). Still RLS-bound. */
 export function withAnon<T>(fn: (db: Db) => Promise<T>): Promise<T> {
   return withUser(null, fn);

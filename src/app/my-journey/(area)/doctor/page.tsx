@@ -79,7 +79,7 @@ export default async function YourDoctorPage({ searchParams }: { searchParams: {
           {d.bio && <p className="whitespace-pre-line text-[13px] leading-relaxed text-brown-deep lg:text-sm">{d.bio}</p>}
           <div className={`${M_CREAM} text-[13px] text-brown-deep lg:text-sm`}>
             <p>{t("member.doctor.trained", { doctor: d.short })}</p>
-            <p className="mt-1.5">{t("member.doctor.claim", { doctor: d.short })}</p>
+            {d.claimsHelp && <p className="mt-1.5">{t("member.doctor.claim", { doctor: d.short })}</p>}
           </div>
         </section>
 

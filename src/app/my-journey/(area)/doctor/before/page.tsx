@@ -35,7 +35,12 @@ export default async function BeforeConsultationPage() {
               {t("member.doctor.before.closed")}
             </p>
           )}
-          <BeforeForm initial={screen.intake?.answers ?? emptyIntake()} doctor={doctor} editable={screen.intakeOpen} />
+          <BeforeForm
+            initial={screen.intake?.answers ?? emptyIntake()}
+            doctor={doctor}
+            editable={screen.intakeOpen}
+            extraQuestions={screen.extraQuestions}
+          />
         </div>
       </MemberText>
     </MemberShell>

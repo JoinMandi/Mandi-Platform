@@ -1754,7 +1754,43 @@
         "sharing": "Only your doctor sees this, under the sharing you agreed to (C3).",
         "sent": "Sent. {{doctor}} will read it before you talk. You can change it until your appointment.",
         "closed": "Your appointment has started, so these answers can't be changed now.",
-        "failed": "That didn't save. Please try again."
+        "failed": "That didn't save. Please try again.",
+        "extra": {
+          "heading": "{{doctor}} also asks",
+          "choice": {
+            "yes": "Yes",
+            "no": "No",
+            "not_sure": "Not sure"
+          },
+          "womb_ovaries_removed": {
+            "question": "Have you had your womb or ovaries removed?",
+            "detail": "If yes, when?"
+          },
+          "migraine_aura": {
+            "question": "Do you get migraines with aura (flashing lights or blind spots before the headache)?",
+            "detail": "Anything you'd like to add"
+          },
+          "own_blood_clots": {
+            "question": "Have you ever had a blood clot yourself, in a leg or a lung?",
+            "detail": "If yes, when?"
+          },
+          "smoking": {
+            "question": "Do you smoke?",
+            "detail": "If yes, about how much a day?"
+          },
+          "breast_lumps": {
+            "question": "Have you had a breast lump checked, or a breast biopsy?",
+            "detail": "If yes, when, and what did they find?"
+          },
+          "liver_disease": {
+            "question": "Has a doctor ever told you that you have liver disease?",
+            "detail": "If yes, what were you told?"
+          },
+          "blood_pressure": {
+            "question": "Your last blood pressure reading, if you know it",
+            "detail": "For example 120/80"
+          }
+        }
       },
       "appointment": {
         "label": "YOUR APPOINTMENT",
@@ -1923,6 +1959,149 @@
         "followUpPast": "The follow-up must be in the future.",
         "noAppointment": "There's no appointment waiting for an outcome.",
         "failed": "That didn't send. Please try again."
+      }
+    },
+    "onboarding": {
+      "title": "Welcome to Mandi, Dr {{surname}}",
+      "line": "About 10 minutes. You can save and come back to this link any time before we set you live.",
+      "progress": "Your progress",
+      "step": {
+        "about": "About you",
+        "appointments": "Appointments",
+        "fees": "Fees",
+        "before": "Before the consultation",
+        "agreements": "Agreements"
+      },
+      "stepDone": "{{step}}, saved",
+      "save": "Save and continue",
+      "saving": "Saving",
+      "saved": "Saved.",
+      "failed": "That didn't save. Please try again.",
+      "rateLimited": "Too many tries from this connection. Please wait a few minutes and try again.",
+      "goneTitle": "This link has expired",
+      "goneLine": "Please reply to our email and we'll send you a new link.",
+      "liveTitle": "You're live on Mandi",
+      "liveLine": "Thank you. To change anything on your profile, reply to our email and the team will help.",
+      "about": {
+        "name": "Name",
+        "practiceName": "Practice name",
+        "town": "Town",
+        "hpcsa": "HPCSA number",
+        "languages": "Languages you consult in",
+        "other": "Other",
+        "otherLine": "Which other languages?",
+        "photo": "Photo",
+        "photoUpload": "Upload a photo",
+        "photoReplace": "Replace photo",
+        "photoUploading": "Uploading",
+        "photoHint": "JPEG or PNG, up to 5 MB.",
+        "photoLine": "Women see this on their Your doctor page.",
+        "photoError": {
+          "tooBig": "That photo is over 5 MB. Please choose a smaller one.",
+          "type": "Please choose a JPEG or PNG photo.",
+          "empty": "Please choose a photo.",
+          "failed": "The photo didn't upload. Please try again.",
+          "gone": "This link has expired. Please reply to our email for a new one.",
+          "rateLimited": "Too many tries from this connection. Please wait a few minutes and try again."
+        },
+        "bio": "Bio",
+        "bioHint": "Two or three sentences in your own words: how long you have practised, why menopause care matters to you, what patients can expect.",
+        "bioCount": "{{count}} of 400",
+        "preview": "How women will see you",
+        "gp": "GP"
+      },
+      "appointments": {
+        "howBook": "How should women book with you?",
+        "mandiTitle": "Use Mandi's booking",
+        "mandiLine": "We set up a calendar for you on Calendly. You tell us your hours.",
+        "ownTitle": "Use my own booking page",
+        "ownFirst": "First 30-minute consultation",
+        "ownQuick": "Quick 15-minute appointment",
+        "ownNote": "We won't know when she books, so our team adds the appointment for her.",
+        "video": "Video consultations",
+        "videoChoice": {
+          "teams": "Microsoft Teams, I have an account",
+          "teams_help": "Teams, I need help setting up",
+          "other": "Another platform"
+        },
+        "videoOtherName": "Which platform?",
+        "hours": "When can you see Mandi patients?",
+        "hour": {
+          "weekday_mornings": "Weekday mornings",
+          "weekday_afternoons": "Weekday afternoons",
+          "weekday_evenings": "Weekday evenings",
+          "saturdays": "Saturdays"
+        }
+      },
+      "fees": {
+        "first": "First consultation (30 minutes)",
+        "followUp": "Follow-up",
+        "quick": "Quick 15-minute appointment",
+        "claims": "Do you help patients claim from their medical aid (forms and codes)?",
+        "yes": "Yes",
+        "no": "No",
+        "noShare": "Mandi takes no share of your fee. You bill her directly."
+      },
+      "before": {
+        "everyTitle": "Every woman answers these",
+        "extraTitle": "Extra questions you can switch on",
+        "draftTag": "Draft list, being checked by the Mandi Doctor",
+        "noteLabel": "Anything else you'd want to know before you meet her?",
+        "noteLine": "This comes to the Mandi team, not to women. We'll check it with the Mandi Doctor."
+      },
+      "extra": {
+        "womb_ovaries_removed": {
+          "title": "Womb or ovaries removed (and when)",
+          "why": "Tells you whether she needs a progestogen with oestrogen."
+        },
+        "migraine_aura": {
+          "title": "Migraine with aura",
+          "why": "Affects which form of oestrogen suits her."
+        },
+        "own_blood_clots": {
+          "title": "Her own history of blood clots",
+          "why": "Affects whether, and which, hormone treatment is suitable."
+        },
+        "smoking": {
+          "title": "Smoking",
+          "why": "Part of her heart and clot risk."
+        },
+        "breast_lumps": {
+          "title": "Breast lumps or biopsies",
+          "why": "Her breast history, before you talk about hormone treatment."
+        },
+        "liver_disease": {
+          "title": "Liver disease",
+          "why": "May point to patches or gel rather than tablets."
+        },
+        "blood_pressure": {
+          "title": "Blood pressure reading, if she knows it",
+          "why": "A recent reading, before you talk."
+        }
+      },
+      "agreements": {
+        "recording": "During the pilot my Mandi consultations are voice-recorded, audio only, for quality and research.",
+        "cover": "I'll cover for another Mandi doctor when they're away, from her Mandi summary.",
+        "training": "I've done, or will do, Mandi's menopause training before my first patient.",
+        "notes": "I'll keep my clinical notes in my own records; Mandi's outcome form takes choices, not notes.",
+        "tickedAt": "Ticked {{date}}",
+        "submit": "Submit to Mandi",
+        "needAll": "Please tick all four to submit.",
+        "thanks": "Thank you. The Mandi team will check your details and let you know when you're live.",
+        "editLine": "You can still change your answers above until we set you live."
+      },
+      "issue": {
+        "name": "Please write your name in letters only.",
+        "practiceName": "Please shorten the practice name.",
+        "town": "Please write the town in letters only.",
+        "hpcsa": "That HPCSA number doesn't look right: letters, numbers and spaces only.",
+        "bio": "The bio is longer than 400 characters.",
+        "bookingUrl": "The 30-minute link must start with https://",
+        "bookingUrlQuick": "The 15-minute link must start with https://",
+        "videoOther": "Please write just the platform's name.",
+        "fee": "Please write each fee as a number of rand, for example 650.",
+        "note": "The note is longer than 1,000 characters.",
+        "agreements": "Please tick all four to submit."
       }
     }
   }

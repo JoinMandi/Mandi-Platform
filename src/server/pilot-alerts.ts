@@ -17,13 +17,16 @@ import {
   alertKeys,
   anotherDoctorText,
   needsTimeText,
+  onboardingSubmittedText,
   matchNeededText,
   matchOverdueText,
   paymentReceivedText,
   pilotId,
 } from "@/lib/domain/alerts";
+import { doctorSurname } from "@/lib/domain/doctor-onboarding";
 import { matchIsOverdue, matchOverdueMinutes } from "@/lib/domain/matching";
 import { visitorConsentLanguage } from "@/server/data/consents";
+import { doctorById } from "@/server/data/doctors";
 import { lastJourneyEvent } from "@/server/data/journey-events";
 import { listMatchQueue } from "@/server/data/matching";
 import {
@@ -172,6 +175,30 @@ export async function alertForDoctorStep(
     return key;
   } catch (error) {
     console.error(`[pilot-alerts] ${kind} alert failed: ${error instanceof Error ? error.name : "error"}`);
+    return null;
+  }
+}
+
+/**
+ * Stage 7c: "A doctor has submitted onboarding. Dr [Surname]." Her surname
+ * only, once per doctor (the key), so saving again after submitting doesn't
+ * post again. Never throws: a failed alert must not stop her submitting.
+ * Returns the key queued, or null.
+ */
+export async function alertOnboardingSubmitted(doctorId: string, deps: AlertDeps = {}): Promise<string | null> {
+  if (!on(deps)) return null;
+  const service = deps.service ?? withService;
+  try {
+    const key = await service(async (db) => {
+      const doctor = await doctorById(db, doctorId);
+      if (!doctor) return null;
+      const k = alertKeys.onboardingSubmitted(doctorId);
+      return (await enqueuePilotAlert(db, k, onboardingSubmittedText(doctorSurname(doctor.name)))) ? k : null;
+    });
+    if (key) await dispatchPilotAlerts({ key }, deps);
+    return key;
+  } catch (error) {
+    console.error(`[pilot-alerts] onboarding alert failed: ${error instanceof Error ? error.name : "error"}`);
     return null;
   }
 }

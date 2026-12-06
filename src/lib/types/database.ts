@@ -178,6 +178,46 @@ export interface DoctorRow {
   updated_at: string;
 }
 
+/** web.doctor_onboarding (0020): admin, service, and the doctor's own onboarding link. Never public. */
+export interface DoctorOnboardingRow {
+  doctor_id: string;
+  status: "not_sent" | "sent" | "started" | "submitted";
+  practice_name: string | null;
+  hpcsa_number: string | null;
+  booking_mode: "mandi" | "own" | null;
+  video_platform: "teams" | "teams_help" | "other" | null;
+  video_other: string | null;
+  hours: string[];
+  fee_first: number | null;
+  fee_follow_up: number | null;
+  fee_quick: number | null;
+  claims_help: boolean | null;
+  /** Ids from src/lib/domain/extra-questions.ts. */
+  extra_questions: string[];
+  /** Her note to the Mandi team, not to women. */
+  note: string | null;
+  agreed_recording_at: string | null;
+  agreed_cover_at: string | null;
+  agreed_training_at: string | null;
+  agreed_notes_at: string | null;
+  sections_done: string[];
+  sent_at: string | null;
+  started_at: string | null;
+  submitted_at: string | null;
+  updated_at: string;
+}
+
+/** web.doctor_onboarding_links (0020): only the token's SHA-256. Service role only. */
+export interface DoctorOnboardingLinkRow {
+  id: string;
+  doctor_id: string;
+  token_hash: string;
+  created_at: string;
+  expires_at: string;
+  cancelled_at: string | null;
+  created_by: string | null;
+}
+
 /** web.doctor_contacts (0019): admin and service only, never public. */
 export interface DoctorContactRow {
   doctor_id: string;

@@ -1735,7 +1735,43 @@
         "sharing": "Net jou dokter sien dit, onder die deling waartoe jy ingestem het (C3).",
         "sent": "Gestuur. {{doctor}} sal dit lees voor julle praat. Jy kan dit verander tot jou afspraak.",
         "closed": "Jou afspraak het begin, so hierdie antwoorde kan nou nie verander word nie.",
-        "failed": "Dit is nie gestoor nie. Probeer asseblief weer."
+        "failed": "Dit is nie gestoor nie. Probeer asseblief weer.",
+        "extra": {
+          "heading": "{{doctor}} vra ook",
+          "choice": {
+            "yes": "Ja",
+            "no": "Nee",
+            "not_sure": "Nie seker nie"
+          },
+          "womb_ovaries_removed": {
+            "question": "Is jou baarmoeder of eierstokke al verwyder?",
+            "detail": "Indien wel, wanneer?"
+          },
+          "migraine_aura": {
+            "question": "Kry jy migraine met 'n aura (flikkerende ligte of blinde kolle voor die hoofpyn)?",
+            "detail": "Enigiets wat jy wil byvoeg"
+          },
+          "own_blood_clots": {
+            "question": "Het jy self al 'n bloedklont gehad, in 'n been of 'n long?",
+            "detail": "Indien wel, wanneer?"
+          },
+          "smoking": {
+            "question": "Rook jy?",
+            "detail": "Indien wel, omtrent hoeveel per dag?"
+          },
+          "breast_lumps": {
+            "question": "Het jy al 'n knop in jou bors laat ondersoek, of 'n borsbiopsie gehad?",
+            "detail": "Indien wel, wanneer, en wat het hulle gevind?"
+          },
+          "liver_disease": {
+            "question": "Het 'n dokter al vir jou gesê jy het lewersiekte?",
+            "detail": "Indien wel, wat is vir jou gesê?"
+          },
+          "blood_pressure": {
+            "question": "Jou laaste bloeddruklesing, as jy dit weet",
+            "detail": "Byvoorbeeld 120/80"
+          }
+        }
       },
       "appointment": {
         "label": "JOU AFSPRAAK",

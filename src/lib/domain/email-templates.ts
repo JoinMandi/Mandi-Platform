@@ -55,6 +55,7 @@ export const EMAIL_TEMPLATES = [
   "data-request-alert",
   "new-appointment",
   "intake-reminder",
+  "doctor-onboarding",
 ] as const;
 export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number];
 
@@ -84,6 +85,7 @@ export const TEMPLATE_ROWS: Readonly<Record<EmailTemplate, string>> = {
   "data-request-alert": "TP72",
   "new-appointment": "TP47",
   "intake-reminder": "TP46",
+  "doctor-onboarding": "Stage 7c",
 };
 
 type Written = "en" | "af";
@@ -108,6 +110,7 @@ const ENGLISH_ONLY = new Set<EmailTemplate>([
   "doctor-application-failed-alert",
   "data-request-alert",
   "new-appointment",
+  "doctor-onboarding",
 ]);
 
 // ── Fields per template ───────────────────────────────────────────
@@ -179,6 +182,12 @@ export const TEMPLATE_FIELDS: Readonly<Record<EmailTemplate, Readonly<Record<str
     appointmentTime: req("time"),
     beforeUrl: req("url"),
   },
+  // Stage 7c, to the doctor: her surname, her private onboarding link and the day it stops working.
+  "doctor-onboarding": {
+    doctorName: req("name"),
+    onboardingUrl: req("url"),
+    expiresOn: req("date"),
+  },
 };
 
 /**
@@ -239,6 +248,11 @@ export function sampleParams(template: EmailTemplate, origin: string): EmailPara
       appointmentDate: "2027-01-07",
       appointmentTime: "18:00",
       beforeUrl: `${o}/my-journey/doctor/before`,
+    },
+    "doctor-onboarding": {
+      doctorName: "Sample",
+      onboardingUrl: `${o}/d/welcome/${"0".repeat(64)}`,
+      expiresOn: "2027-01-07",
     },
   };
   return samples[template];
@@ -691,6 +705,23 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
     },
   },
 
+  // Stage 7c, to the doctor only. English only. Not drawn on a board.
+  "doctor-onboarding": {
+    en: {
+      subject: "Welcome to Mandi, Dr {doctorName}: your details",
+      preheader: "About 10 minutes, saved as you go.",
+      blocks: [
+        p("Hello Dr {doctorName},"),
+        p("Welcome to Mandi. Before we set you live, we'd like to know how you work: a few words about you for the women you'll see, how they book, your fees, and what you'd like to know before you meet them."),
+        p("It takes about 10 minutes. Everything is saved as you go, and you can come back to the link any time until we set you live."),
+        btn("Fill in my details", "{onboardingUrl}"),
+        small("This link is for you only: please don't forward it. It works until {expiresDay}. If it stops working, just reply and we'll send a new one."),
+        p("Thank you,\nMandi"),
+      ],
+      footer: { lead: "Questions? Just reply.", links: ["privacy"] },
+    },
+  },
+
   // Stage 5 · forgot password, to members and staff. Not drawn on a board.
   "password-reset": {
     en: {
@@ -806,6 +837,7 @@ function vars(written: Written, f: EmailParams, template: EmailTemplate): Record
   }
   if (f.recording) v.recordingText = f.recording === "yes" ? "Yes, she agreed to voice recording" : "Not given yet: please ask her before you start";
   if (f.intakeReceived) v.intakeText = f.intakeReceived === "yes" ? "Received" : "Not yet";
+  if (f.expiresOn) v.expiresDay = dayAndDate(written, f.expiresOn);
   if (f.feeFrom) v.fee = f.feeTo && f.feeTo !== f.feeFrom ? `R${f.feeFrom} to R${f.feeTo}` : `R${f.feeFrom}`;
   return v;
 }
