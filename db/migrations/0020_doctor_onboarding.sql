@@ -25,6 +25,8 @@
 --    the link read and update that one doctor's profile and onboarding row,
 --    and nothing else. A trigger stops the link from changing `published`
 --    or `intro` (the team's own switch and the team's own words).
+-- 4. #pilot-alerts may carry "A doctor has submitted onboarding. Dr
+--    [Surname]." (her surname only; src/lib/domain/alerts.ts).
 
 -- ── 1. Onboarding answers ────────────────────────────────────────
 create table web.doctor_onboarding (
@@ -166,7 +168,28 @@ alter table web.email_outbox add constraint email_outbox_template_check
     'doctor-onboarding'
   ));
 
+-- ── Alert: a doctor submitted onboarding (her surname only) ──────
+alter table web.pilot_alerts drop constraint pilot_alerts_text_sentence;
+alter table web.pilot_alerts add constraint pilot_alerts_text_sentence check (
+  text ~ '^New member to match with a doctor\. P-[0-9]{4}, R(99|149) group, (English|Afrikaans)\.$'
+  or text ~ '^Payment received\. P-[0-9]{4}, R(99|149) group\. Chose: (daily diary|Menopause 101)\.$'
+  or text ~ '^Match overdue \(48 h\)\. P-[0-9]{4}\. Please match today\.$'
+  or text ~ '^Needs a time\. P-[0-9]{4}\. Her doctor has no booking link: please set her appointment\.$'
+  or text ~ '^Another doctor asked\. P-[0-9]{4}\. Her doctor is away: please match a covering doctor\.$'
+  or text ~ '^A doctor has submitted onboarding\. Dr [A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u017F][A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u017F''-]{0,59}\.$'
+);
+
 -- Down Migration
+delete from web.pilot_alerts where text like 'A doctor has submitted onboarding.%';
+alter table web.pilot_alerts drop constraint pilot_alerts_text_sentence;
+alter table web.pilot_alerts add constraint pilot_alerts_text_sentence check (
+  text ~ '^New member to match with a doctor\. P-[0-9]{4}, R(99|149) group, (English|Afrikaans)\.$'
+  or text ~ '^Payment received\. P-[0-9]{4}, R(99|149) group\. Chose: (daily diary|Menopause 101)\.$'
+  or text ~ '^Match overdue \(48 h\)\. P-[0-9]{4}\. Please match today\.$'
+  or text ~ '^Needs a time\. P-[0-9]{4}\. Her doctor has no booking link: please set her appointment\.$'
+  or text ~ '^Another doctor asked\. P-[0-9]{4}\. Her doctor is away: please match a covering doctor\.$'
+);
+
 delete from web.email_outbox where template = 'doctor-onboarding';
 alter table web.email_outbox drop constraint email_outbox_template_check;
 alter table web.email_outbox add constraint email_outbox_template_check

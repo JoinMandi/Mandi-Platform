@@ -5,8 +5,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 /**
  * Stage 7c against the real local database (`npm run test:db`): the
  * onboarding link (7c.2, 7c.3), Live refused before submit (7c.4), and the
- * extra history questions behind DOCTOR_EXTRA_QUESTIONS_ENABLED (7c.5).
- * Only the session, Next's redirect/revalidate and the email sender are faked.
+ * extra history questions behind DOCTOR_EXTRA_QUESTIONS_ENABLED (7c.5), the
+ * #pilot-alerts post on submit (7c.7) and the medical aid line (7c.8).
+ * Only the session, Next's redirect/revalidate, the email sender and the
+ * Slack post are faked.
  *
  * Synthetic doctors and women only. Every row is keyed by the ids below and
  * removed after.
@@ -51,6 +53,15 @@ import { openDoctorSummary } from "@/server/doctor-side";
 import { doctorScreen, saveHerIntake } from "@/server/her-doctor";
 import { requireMember } from "@/server/member";
 import type { DoctorInput } from "@/server/data/doctors";
+import type { Alert, AlertResult, Alerts } from "@/server/integrations/alerts";
+
+class FakeAlerts implements Alerts {
+  posted: string[] = [];
+  async post(alert: Alert): Promise<AlertResult> {
+    this.posted.push(alert.text);
+    return { ok: true };
+  }
+}
 
 const id = (n: number) => `7c7c7c7c-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const NEW_DOCTOR = id(901);
@@ -62,6 +73,9 @@ const TEST_INBOX = "onboarding-7c@example.test";
 const noDispatch = async () => undefined;
 
 async function cleanUp(owner: Client) {
+  await owner.query(`delete from web.pilot_alerts where idempotency_key = any($1)`, [
+    [NEW_DOCTOR, LIVE_DOCTOR].map((d) => `onboarding-submitted:${d}`),
+  ]);
   await owner.query(`delete from web.email_outbox where template = 'doctor-onboarding' and to_address = $1`, [TEST_INBOX]);
   await owner.query(`delete from web.doctor_onboarding_links where doctor_id = any($1)`, [[NEW_DOCTOR, LIVE_DOCTOR]]);
   await owner.query(`delete from web.doctor_onboarding where doctor_id = any($1)`, [[NEW_DOCTOR, LIVE_DOCTOR]]);
@@ -197,9 +211,27 @@ describe.skipIf(!ownerUrl)("Stage 7c doctor onboarding", () => {
       issues: ["bookingUrl"],
     });
 
-    expect(await submitOnboarding(first, { recording: true, cover: true, training: true })).toEqual({ ok: false, error: "agreements" });
-    const submitted = await submitOnboarding(first, { recording: true, cover: true, training: true, notes: true });
+    const alerts = new FakeAlerts();
+    const alertDeps = { enabled: true, alerts };
+    expect(await submitOnboarding(first, { recording: true, cover: true, training: true }, new Date(), alertDeps)).toEqual({
+      ok: false,
+      error: "agreements",
+    });
+    expect(alerts.posted).toEqual([]);
+    const submitted = await submitOnboarding(first, { recording: true, cover: true, training: true, notes: true }, new Date(), alertDeps);
     expect(submitted).toMatchObject({ ok: true, status: "submitted", done: ["about", "appointments", "fees", "before", "agreements"] });
+
+    // 7c.7: #pilot-alerts hears once, with her surname only.
+    expect(alerts.posted).toEqual(["A doctor has submitted onboarding. Dr Onboarding."]);
+    expect(await submitOnboarding(first, { recording: true, cover: true, training: true, notes: true }, new Date(), alertDeps)).toMatchObject({
+      ok: true,
+    });
+    expect(alerts.posted).toHaveLength(1);
+    const queued = await owner!.query(`select text, status from web.pilot_alerts where idempotency_key = $1`, [
+      `onboarding-submitted:${NEW_DOCTOR}`,
+    ]);
+    expect(queued.rows).toEqual([{ text: "A doctor has submitted onboarding. Dr Onboarding.", status: "sent" }]);
+    expect(queued.rows[0].text).not.toMatch(/Anna|Paarl|MP 0123456|@/);
 
     const p = await owner!.query(`select * from web.doctor_profiles where id = $1`, [NEW_DOCTOR]);
     expect(p.rows[0]).toMatchObject({
@@ -344,6 +376,16 @@ describe.skipIf(!ownerUrl)("Stage 7c doctor onboarding", () => {
       const summary = await openDoctorSummary(summaryToken);
       expect(summary?.intake?.answers.goingOn).toBe("Hot nights");
       expect(summary?.intake?.answers.extra).toEqual({});
+    });
+
+    it("7c.8: 'Your doctor' says her doctor helps with medical aid claims only after a Yes", async () => {
+      const m = await requireMember("/my-journey/doctor");
+      // Not answered yet.
+      expect((await doctorScreen(m, new Date()))?.doctor.claimsHelp).toBe(false);
+      await owner!.query(`update web.doctor_onboarding set claims_help = false where doctor_id = $1`, [LIVE_DOCTOR]);
+      expect((await doctorScreen(m, new Date()))?.doctor.claimsHelp).toBe(false);
+      await owner!.query(`update web.doctor_onboarding set claims_help = true where doctor_id = $1`, [LIVE_DOCTOR]);
+      expect((await doctorScreen(m, new Date()))?.doctor.claimsHelp).toBe(true);
     });
 
     it("withdrawing C3 hides her extra answers from her doctor like the rest", async () => {

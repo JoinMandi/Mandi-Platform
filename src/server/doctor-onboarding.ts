@@ -57,6 +57,7 @@ import { doctorById, doctorContact } from "@/server/data/doctors";
 import type { Db } from "@/server/db/pool";
 import { withOnboardingLink, withService } from "@/server/db/withUser";
 import { storeDoctorPhoto, type PhotoResult } from "@/server/doctor-photos";
+import { alertOnboardingSubmitted, type AlertDeps } from "@/server/pilot-alerts";
 import { dispatchEmails, emailContext, queueEmail, testRecipients } from "@/server/email";
 import { createIpLimiter } from "@/server/ip-limit";
 import type { ServiceRunner } from "@/server/journey-events";
@@ -341,13 +342,25 @@ export async function saveOnboardingSection(token: unknown, section: unknown, ra
   }
 }
 
-/** "Submit to Mandi": saves the agreements; refused unless all four are ticked. */
-export async function submitOnboarding(token: unknown, raw: unknown, now: Date = new Date()): Promise<SaveResult> {
+/**
+ * "Submit to Mandi": saves the agreements; refused unless all four are ticked.
+ * The first submission posts "A doctor has submitted onboarding. Dr
+ * [Surname]." to #pilot-alerts (PILOT_ALERTS_ENABLED); a failed alert never
+ * fails the submission.
+ */
+export async function submitOnboarding(
+  token: unknown,
+  raw: unknown,
+  now: Date = new Date(),
+  alertDeps: AlertDeps = {},
+): Promise<SaveResult> {
   if (!isOnboardingToken(token)) return { ok: false, error: "gone" };
   const ticked = sanitiseAgreements(raw);
   if (!ticked.ok) return { ok: false, error: "agreements" };
+  let firstSubmit: string | null = null;
+  let result: SaveResult;
   try {
-    return await withOnboardingLink(onboardingTokenHash(token), async (db): Promise<SaveResult> => {
+    result = await withOnboardingLink(onboardingTokenHash(token), async (db): Promise<SaveResult> => {
       const s = await screenOn(db);
       if (!s) return { ok: false, error: "gone" };
       const times = s.onboarding.status === "submitted" ? agreedOf(s.onboarding) : agreementTimes(ticked.value, agreedOf(s.onboarding), now);
@@ -363,12 +376,16 @@ export async function submitOnboarding(token: unknown, raw: unknown, now: Date =
         started_at: s.onboarding.started_at ?? now.toISOString(),
         submitted_at: s.onboarding.submitted_at ?? now.toISOString(),
       });
+      if (s.onboarding.status !== "submitted") firstSubmit = s.doctor.id;
       return { ok: true, status: "submitted", done, agreedAt: times };
     });
   } catch (error) {
     console.error(`[onboarding] submit failed: ${error instanceof Error ? error.name : "error"}`);
     return { ok: false, error: "failed" };
   }
+  // After the commit, so the alert never names a submission that rolled back.
+  if (firstSubmit) await alertOnboardingSubmitted(firstSubmit, alertDeps);
+  return result;
 }
 
 /** Her photo: checked, stored, then put on her profile (the link is checked before and after). */

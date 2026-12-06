@@ -6,6 +6,7 @@ import {
   languageLabel,
   matchNeededText,
   matchOverdueText,
+  onboardingSubmittedText,
   paymentReceivedText,
   pilotId,
   pilotNoFrom,
@@ -92,9 +93,24 @@ describe("Busi's alert wording", () => {
   });
 });
 
+describe("onboardingSubmittedText (Stage 7c)", () => {
+  it("names the doctor by surname only", () => {
+    expect(onboardingSubmittedText("Dlamini")).toBe("A doctor has submitted onboarding. Dr Dlamini.");
+    expect(onboardingSubmittedText("Bothé-O'Neill")).toBe("A doctor has submitted onboarding. Dr Bothé-O'Neill.");
+    expect(onboardingSubmittedText("Dlamini")).not.toContain("—");
+  });
+
+  it("refuses anything that isn't one surname", () => {
+    for (const bad of ["", "Naledi Dlamini", "dlamini@example.test", "Dlamini.", "1234", "<b>x</b>"]) {
+      expect(() => onboardingSubmittedText(bad), bad).toThrow("not a surname");
+    }
+  });
+});
+
 describe("alertKeys", () => {
   it("keys each alert once per woman", () => {
     expect(alertKeys.matchOverdue("v1")).toBe("match-overdue:v1");
     expect(alertKeys.matchNeeded("v1")).not.toBe(alertKeys.paymentReceived("v1"));
+    expect(alertKeys.onboardingSubmitted("d1")).toBe("onboarding-submitted:d1");
   });
 });
