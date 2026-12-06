@@ -147,14 +147,30 @@ describe("table lists", () => {
     }
   });
 
-  it("empty the test doctors, their contacts and the job history", () => {
-    for (const t of ["web.doctor_profiles", "web.doctor_contacts", "web.job_runs"]) expect(WIPE_TABLES, t).toContain(t);
+  it("empty the test doctors, their contacts, their onboarding and the job history", () => {
+    for (const t of [
+      "web.doctor_profiles",
+      "web.doctor_contacts",
+      "web.doctor_onboarding",
+      "web.doctor_onboarding_links",
+      "web.job_runs",
+    ]) {
+      expect(WIPE_TABLES, t).toContain(t);
+    }
   });
 
   it("delete everything that names a doctor before the doctors", () => {
     const at = (t: string) => DELETE_ORDER.indexOf(t);
     // care.appointments.doctor_id has no cascade; links and contacts cascade, but go first so the counts are the script's own.
-    for (const t of ["care.appointment_outcomes", "care.appointments", "care.doctor_links", "web.doctor_contacts", "research.journey_events"]) {
+    for (const t of [
+      "care.appointment_outcomes",
+      "care.appointments",
+      "care.doctor_links",
+      "web.doctor_contacts",
+      "web.doctor_onboarding",
+      "web.doctor_onboarding_links",
+      "research.journey_events",
+    ]) {
       expect(at(t), t).toBeLessThan(at("web.doctor_profiles"));
     }
   });
@@ -175,6 +191,10 @@ describe("table lists", () => {
     const all = ["web.users", ...WIPE_TABLES, ...KEEP_TABLES].sort();
     expect(Object.keys(CREATED_COLUMN).sort()).toEqual(all);
     expect(all.filter((t) => CREATED_COLUMN[t as keyof typeof CREATED_COLUMN] === null)).toEqual(["web.languages"]);
+  });
+
+  it("delete onboarding links before the onboarding answers", () => {
+    expect(DELETE_ORDER.indexOf("web.doctor_onboarding_links")).toBeLessThan(DELETE_ORDER.indexOf("web.doctor_onboarding"));
   });
 
   it("name any table the script doesn't cover", () => {
@@ -281,10 +301,16 @@ function fakeDb(counts: Record<string, number>, keepId: string) {
 }
 
 describe("a reset run", () => {
-  it("leaves doctor profiles, contacts and job runs empty, and keeps questionnaire versions, languages and the logs", async () => {
+  it("leaves doctor profiles, contacts, onboarding and job runs empty, and keeps questionnaire versions, languages and the logs", async () => {
     const counts: Record<string, number> = { "web.users": 93 };
     for (const t of WIPE_TABLES) counts[t] = 3;
-    Object.assign(counts, { "web.doctor_profiles": 5, "web.doctor_contacts": 2, "web.job_runs": 40 });
+    Object.assign(counts, {
+      "web.doctor_profiles": 5,
+      "web.doctor_contacts": 2,
+      "web.doctor_onboarding": 4,
+      "web.doctor_onboarding_links": 4,
+      "web.job_runs": 40,
+    });
     Object.assign(counts, {
       "web.questionnaire_versions": 1,
       "web.languages": 4,
@@ -300,6 +326,8 @@ describe("a reset run", () => {
 
     expect(rows["web.doctor_profiles"]).toBe(0);
     expect(rows["web.doctor_contacts"]).toBe(0);
+    expect(rows["web.doctor_onboarding"]).toBe(0);
+    expect(rows["web.doctor_onboarding_links"]).toBe(0);
     expect(rows["web.job_runs"]).toBe(0);
     for (const t of WIPE_TABLES) expect(rows[t], t).toBe(0);
     expect(rows["web.users"]).toBe(1);

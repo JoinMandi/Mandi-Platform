@@ -2,9 +2,10 @@
 /**
  * One-off staging reset: removes every test person from the STAGING database,
  * and the rows of the Phase 1 editorial tables nothing reads, the test doctor
- * applications, the test doctors and the job history. Keeps one superadmin
- * (KEEP_EMAIL), questionnaire definitions, languages, both audit logs and the
- * POPIA deletion log. Tables are never dropped. Never production. See README, "Staging reset".
+ * applications, the test doctors and their onboarding, and the job history.
+ * Keeps one superadmin (KEEP_EMAIL), questionnaire definitions, languages,
+ * both audit logs and the POPIA deletion log. Tables are never dropped. Never
+ * production. See README, "Staging reset".
  *
  * Runs in the migrator image with the owner connection (migrate.env), like
  * seed-staff.sh:
@@ -97,7 +98,9 @@ export const WIPE_TABLES = [
   "web.stories",
   "web.clinic_directory",
   "web.exhibition_signups",
-  // Test doctors and the job history
+  // Test doctors, their onboarding (Stage 7c) and the job history
+  "web.doctor_onboarding_links",
+  "web.doctor_onboarding",
   "web.doctor_contacts",
   "web.doctor_profiles",
   "web.job_runs",
@@ -147,6 +150,10 @@ export const DELETE_ORDER = [
   // Doctors last. Everything that names one is gone by now: her doctor links,
   // appointments (no cascade on doctor_id: they must go first) and outcomes
   // above, and the matching history (journey_events meta) with research.
+  // Onboarding links and answers cascade from the doctor, but go first so
+  // the counts are the script's own.
+  "web.doctor_onboarding_links",
+  "web.doctor_onboarding",
   "web.doctor_contacts",
   "web.doctor_profiles",
   "web.job_runs",
@@ -212,6 +219,8 @@ export const CREATED_COLUMN = {
   "web.exhibition_signups": { column: "created_at" },
   "web.doctor_profiles": { column: "created_at" },
   "web.doctor_contacts": { column: "updated_at", updated: true },
+  "web.doctor_onboarding_links": { column: "created_at" },
+  "web.doctor_onboarding": { column: "updated_at", updated: true },
   "web.questionnaire_versions": { column: "created_at" },
   "web.languages": null,
   "web.job_runs": { column: "started_at" },
