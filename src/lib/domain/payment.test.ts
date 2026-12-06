@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { JOURNEY_STEPS, type JourneyStep } from "./journey";
 import {
   buildCheckout,
+  webhookAlertParams,
   hasPaid,
   isPaymentReference,
   isPaystackCheckoutUrl,
@@ -183,5 +184,22 @@ describe("returnTarget (back from Paystack)", () => {
     expect(returnTarget({ step: "paywall_seen", reference: ref, lookup: "unknown" }).path).toBe(`/join/success?reference=${ref}`);
     expect(returnTarget({ step: "payment_failed", reference: null, lookup: null })).toEqual({ path: "/join/failed", recordFailure: false });
     expect(returnTarget({ step: "paywall_seen", reference: null, lookup: null })).toEqual({ path: "/join", recordFailure: false });
+  });
+});
+
+describe("webhookAlertParams", () => {
+  it("is the case, the inbox id and the reference, nothing else", () => {
+    expect(webhookAlertParams("no_visitor", "T685312322", 42)).toEqual({ alertCase: "no_visitor", reference: "T685312322", inboxId: "42" });
+    expect(webhookAlertParams("gave_up", paymentReference("0f8fad5b-d9cb-469f-a165-70867728950e"), 7)).toEqual({
+      alertCase: "gave_up",
+      reference: "mandi-0f8fad5b-d9cb-469f-a165-70867728950e",
+      inboxId: "7",
+    });
+  });
+
+  it("leaves out a missing reference, or one that wouldn't pass the field checks", () => {
+    expect(webhookAlertParams("gave_up", null, 7)).toEqual({ alertCase: "gave_up", inboxId: "7" });
+    expect(webhookAlertParams("gave_up", "her@example.com", 7)).toEqual({ alertCase: "gave_up", inboxId: "7" });
+    expect(webhookAlertParams("gave_up", "two words", 7)).toEqual({ alertCase: "gave_up", inboxId: "7" });
   });
 });

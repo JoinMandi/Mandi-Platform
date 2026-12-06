@@ -307,6 +307,98 @@ Other useful scripts:
   you do)
 - `npm run translations:export`   CSV export for moderators
 
+### Staging reset (one-off)
+
+Removes every test person from **staging** so we start clean. It keeps one
+superadmin (`KEEP_EMAIL`, dev@joinmandi.com) with her role, plus questionnaire
+definitions (`web.questionnaire_versions`), languages, both audit logs
+(`web.admin_audit_log`, `care.audit_events`) and the POPIA deletion log.
+Everything else about a person goes, including the other staff accounts and
+`KEEP_EMAIL`'s own test runs. It also empties the Phase 1 leftovers nothing reads
+(`web.content`, `web.content_translations`, `web.events`,
+`web.event_translations`, `web.stories`, `web.clinic_directory`), the test
+doctor applications (`web.exhibition_signups`), the test doctors
+(`web.doctor_profiles` and their appointment addresses, `web.doctor_contacts`)
+and the job history (`web.job_runs`). Everything that names a doctor (her doctor
+links, appointments and outcomes, the matching history) is deleted before the
+doctors. No table is dropped: that is a later cleanup.
+**Note:** every deploy runs `db/seed.mjs`, which inserts two doctor profiles
+(`db/seeds/public-content.sql`) if they are missing. The first deploy after the
+reset brings those two back unless they are taken out of the seed. The next pilot ID is P-0001. It writes one audit row, "Staging
+reset", with the counts. Both scripts refuse anything but staging. The
+database script refuses unless `KEEP_EMAIL` is a superadmin in the database and
+exists in Cognito, enabled, with the same id. The Cognito script refuses unless
+it is in the Cognito superadmin group, checked with your own credentials. They
+print counts and dates only, never emails.
+
+The database script ships in the migrator image, so this branch must be merged
+and deployed first. It runs with the owner connection (`migrate.env`), like
+`seed-staff.sh`. The service role can't delete the append-only consent records
+or reset the pilot numbers, and RLS would silently skip some of its deletes.
+
+Run order:
+
+1. **Snapshot RDS** and wait until it is `available`:
+   ```powershell
+   aws rds create-db-snapshot --profile mandi --region af-south-1 `
+     --db-instance-identifier mandi-staging `
+     --db-snapshot-identifier mandi-staging-before-reset
+   aws rds wait db-snapshot-available --profile mandi --region af-south-1 `
+     --db-snapshot-identifier mandi-staging-before-reset
+   ```
+2. **Database dry run.** Save this as `reset-dry.json`:
+   ```json
+   { "commands": ["cd /opt/mandi && IMAGE=$(grep '^IMAGE=' .env | cut -d= -f2) && docker run --rm --network host --env-file migrate.env -e PGSSLMODE=require -e KEEP_EMAIL=dev@joinmandi.com \"$IMAGE-migrator\" node scripts/staging-reset.mjs"] }
+   ```
+   then run it and read the output:
+   ```powershell
+   $id = aws ssm send-command --profile mandi --instance-ids <instance-id> `
+     --document-name AWS-RunShellScript --parameters file://reset-dry.json `
+     --query Command.CommandId --output text
+   aws ssm get-command-invocation --profile mandi --command-id $id `
+     --instance-id <instance-id> --query StandardOutputContent --output text
+   ```
+   It prints `KEEP_EMAIL`'s role and its `web.users` id. Then, per table, how
+   many rows it would delete and keep, and the earliest and latest created date
+   (South African days; "last changed" where a table has no created date). Last
+   comes **OLDER THAN STAGING, CHECK BEFORE DELETING**: every table with rows
+   made before 2026-11-25, or rows with no date, and how many of them would be
+   deleted. Staging started on 2026-11-25, so anything listed there was not made
+   by testing it. Check each line before step 5; `none` means nothing to check.
+   Copy the id for step 3.
+3. **Cognito dry run**, on your PC:
+   ```powershell
+   $env:AWS_PROFILE = "mandi"; $env:KEEP_EMAIL = "dev@joinmandi.com"
+   .\scripts\staging-reset-cognito.ps1 -KeepUserId <id from step 2>
+   ```
+4. **Cognito for real:** the same command with `-Confirm`. If it says "Not
+   clean", run it again: it only deletes what is left.
+5. **Database for real:** copy `reset-dry.json` to `reset-confirm.json`, add
+   ` --confirm 'reset staging'` to the end of the command, and send it the same
+   way. It prints the same table and list again, then deletes everything in
+   one transaction and checks the result before committing. If anything is
+   off, it rolls back and changes nothing. The doctor form on joinmandi.com
+   still writes to `web.exhibition_signups`: an application that arrives
+   between the dry run and this step is deleted too, so compare the two counts.
+6. Sign in as `KEEP_EMAIL` and open `/admin`: same role, and the audit log
+   shows "Staging reset".
+
+To check the next pilot ID, read `select last_value, is_called from
+research.pilot_no_seq` (`1, false` means P-0001). Don't call `nextval`: a
+sequence doesn't roll back, so the check itself would use up P-0001.
+
+Clear afterwards:
+
+- **Test phones and browsers:** clear site data for staging.joinmandi.co.za
+  (cookies and local storage). Otherwise an old visitor cookie, saved
+  questionnaire answers or a deleted tester's session stays on the device.
+- **Paystack (test mode):** cancel the test subscriptions under
+  Subscriptions, so no more renewals are charged. A paid charge for a visitor
+  that no longer exists is logged as `no_visitor`, records nothing, and sends
+  the payment alert (`PAYMENT_ALERT_TO`) with its Paystack reference and inbox
+  id, so you can refund it in Paystack.
+- Once it all looks right, delete the snapshot from step 1.
+
 ### Architecture pointer
 
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) +

@@ -244,6 +244,44 @@ describe("the board's copy", () => {
     expect(() => renderEmail("password-reset", "en", { resetUrl: "https://evil.example/reset" }, ctx)).toThrow(/resetUrl/);
   });
 
+  it("the failed-payment alert is word for word the Stage 3b email, with no reference or inbox id", () => {
+    const e = renderEmail("payment-failed-alert", "en", {}, ctx);
+    expect(e.subject).toBe("A Mandi payment didn't go through");
+    expect(e.preheader).toBe("A card payment failed on Paystack.");
+    expect(e.text).toContain(
+      "Hello,\n\nA card payment for a Mandi membership didn't go through just now. Her journey shows the payment as failed, and nothing was taken.\n\nThe details are in the Paystack dashboard, under Transactions. This email holds nothing about her on purpose.\n\nMandi",
+    );
+    expect(e.text).not.toMatch(/reference|inbox id/i);
+  });
+
+  it.each([
+    ["no_visitor", "A Mandi payment came in for someone we no longer hold"],
+    ["gave_up", "A Mandi payment event couldn't be processed"],
+  ] as const)("the %s payment alert carries the Paystack reference and the inbox id, nothing else", (alertCase, subject) => {
+    const e = renderEmail("payment-failed-alert", "en", { alertCase, reference: "T123abc_x-1", inboxId: "4182" }, ctx);
+    expect(e.subject).toBe(subject);
+    expect(e.text).toContain("Paystack reference: T123abc_x-1");
+    expect(e.text).toContain("Payment inbox id: 4182");
+    expect(e.html).toContain("Paystack reference: T123abc_x-1");
+    expect(e.text).not.toMatch(/\{[A-Za-z]+\}|@/);
+    // Without a reference, its line is left out; the inbox id stays.
+    const noRef = renderEmail("payment-failed-alert", "en", { alertCase, inboxId: "4182" }, ctx);
+    expect(noRef.text).not.toContain("Paystack reference:");
+    expect(noRef.text).toContain("Payment inbox id: 4182");
+  });
+
+  it("the payment alert refuses an email address, a bad reference, inbox id or case, and any other field", () => {
+    const bad = [
+      { alertCase: "no_visitor", reference: "her@example.com", inboxId: "1" },
+      { alertCase: "no_visitor", reference: "has space", inboxId: "1" },
+      { alertCase: "no_visitor", reference: "T1", inboxId: "0" },
+      { alertCase: "no_visitor", reference: "T1", inboxId: "12a" },
+      { alertCase: "refund", reference: "T1", inboxId: "1" },
+      { alertCase: "gave_up", inboxId: "1", email: "x" },
+    ];
+    for (const params of bad) expect(() => renderEmail("payment-failed-alert", "en", params, ctx)).toThrow(/Email fields refused/);
+  });
+
   it("welcome leaves Hermi's card out, with no placeholder, when there is no WhatsApp number", () => {
     for (const lang of ["en", "af"]) {
       const e = renderEmail("welcome", lang, { confirmUrl: `${origin}/join/confirm-email?token=abcdefgh1234` }, ctx);

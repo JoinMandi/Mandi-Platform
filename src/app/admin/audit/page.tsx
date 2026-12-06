@@ -18,6 +18,7 @@ const ACTION_LABEL: Record<AdminAuditAction, string> = {
   content_translation_upsert: "Content translation",
   clinic_save: "Clinic save",
   doctor_save: "Doctor save",
+  staging_reset: "Staging reset",
 };
 
 const ACTION_ACCENT: Record<AdminAuditAction, string> = {
@@ -34,6 +35,7 @@ const ACTION_ACCENT: Record<AdminAuditAction, string> = {
   content_translation_upsert: "bg-coral/15 text-terra",
   clinic_save: "bg-sun/20 text-terra",
   doctor_save: "bg-sun/20 text-terra",
+  staging_reset: "bg-brown text-cream",
 };
 
 const ACTIONS: AdminAuditAction[] = [
@@ -49,6 +51,7 @@ const ACTIONS: AdminAuditAction[] = [
   "content_translation_upsert",
   "clinic_save",
   "doctor_save",
+  "staging_reset",
 ];
 
 export default function AdminAuditPage() {

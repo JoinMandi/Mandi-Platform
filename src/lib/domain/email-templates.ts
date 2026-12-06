@@ -29,6 +29,7 @@ import {
   weekday,
   type EmailParams,
   type FieldSpec,
+  type PaymentAlertCase,
 } from "@/lib/domain/email-fields";
 import {
   renderLayoutHtml,
@@ -153,8 +154,11 @@ export const TEMPLATE_FIELDS: Readonly<Record<EmailTemplate, Readonly<Record<str
     checkinUrl: req("url"),
   },
   "thank-you": { findingsMonth: req("month"), feedbackUrl: req("url") },
-  // To Busi only. No fields: nothing about her (no email, no reference) goes in it.
-  "payment-failed-alert": {},
+  // To Busi only, never to her. The failed-payment alert takes no fields. The
+  // two webhook alerts (a paid charge for a visitor we no longer hold, an inbox
+  // event given up after five tries) carry the Paystack reference and the inbox
+  // id, and nothing else: no email, no name, no health data.
+  "payment-failed-alert": { alertCase: opt("alertCase"), reference: opt("paymentRef"), inboxId: opt("inboxId") },
   // Forgot password (Stage 5): Mandi's own signed, single-use link.
   "password-reset": { resetUrl: req("url") },
   // To Busi only. No fields: nothing about the doctor goes in it.
@@ -602,14 +606,17 @@ const COPY: Record<EmailTemplate, Partial<Record<Written, Copy>> & { en: Copy }>
     },
   },
   // Internal: to Busi only (Stage 3b), never to her. English only.
+  // The wording per alertCase is in PAYMENT_ALERT_COPY; no alertCase is "failed".
   "payment-failed-alert": {
     en: {
-      subject: "A Mandi payment didn't go through",
-      preheader: "A card payment failed on Paystack.",
+      subject: "{alertSubject}",
+      preheader: "{alertPreheader}",
       blocks: [
         p("Hello,"),
-        p("A card payment for a Mandi membership didn't go through just now. Her journey shows the payment as failed, and nothing was taken."),
-        p("The details are in the Paystack dashboard, under Transactions. This email holds nothing about her on purpose."),
+        p("{alertLine}"),
+        p("Paystack reference: {reference}"),
+        p("Payment inbox id: {inboxId}"),
+        p("{alertWhere}"),
         p("Mandi"),
       ],
       footer: { links: ["privacy"] },
@@ -786,9 +793,35 @@ export function translationStatus(template: EmailTemplate, lang: string): Transl
   return "fallback";
 }
 
+/** The team's payment alert, per case. "failed" is the original Stage 3b alert, word for word. */
+const PAYMENT_ALERT_COPY: Record<PaymentAlertCase, { subject: string; preheader: string; line: string; where: string }> = {
+  failed: {
+    subject: "A Mandi payment didn't go through",
+    preheader: "A card payment failed on Paystack.",
+    line: "A card payment for a Mandi membership didn't go through just now. Her journey shows the payment as failed, and nothing was taken.",
+    where: "The details are in the Paystack dashboard, under Transactions. This email holds nothing about her on purpose.",
+  },
+  no_visitor: {
+    subject: "A Mandi payment came in for someone we no longer hold",
+    preheader: "A paid charge on Paystack names a visitor Mandi doesn't have.",
+    line: "A card payment for a Mandi membership went through on Paystack, but it names a visitor Mandi no longer holds: her data was deleted, or staging was reset. Mandi recorded nothing for it.",
+    where: "Look the reference up in the Paystack dashboard, under Transactions, and refund it or cancel the subscription there if it shouldn't continue. This email holds only the Paystack reference and the inbox id, nothing about her.",
+  },
+  gave_up: {
+    subject: "A Mandi payment event couldn't be processed",
+    preheader: "Paystack sent it, and five tries failed.",
+    line: "Paystack sent Mandi a payment event, and processing it failed five times, so Mandi has stopped retrying it. Her journey may not show this payment.",
+    where: "Look the reference up in the Paystack dashboard, under Transactions. The error code is in the app's logs, on the line starting [payments] inbox. This email holds only the Paystack reference and the inbox id, nothing about her.",
+  },
+};
+
 /** Board placeholders worked out from the fields, in her language. */
-function vars(written: Written, f: EmailParams): Record<string, string> {
+function vars(written: Written, f: EmailParams, template: EmailTemplate): Record<string, string> {
   const v: Record<string, string> = { ...f };
+  if (template === "payment-failed-alert") {
+    const c = PAYMENT_ALERT_COPY[(f.alertCase as PaymentAlertCase | undefined) ?? "failed"];
+    Object.assign(v, { alertSubject: c.subject, alertPreheader: c.preheader, alertLine: c.line, alertWhere: c.where });
+  }
   if (f.followUpDate) {
     v.followUpDay = dayAndDate(written, f.followUpDate);
     v.followUpWeekday = weekday(written, f.followUpDate);
@@ -864,7 +897,7 @@ export function renderEmail(
   const fields = assertFields(TEMPLATE_FIELDS[template], params, { origin });
   const written = writtenLanguage(lang, template);
   const copy = COPY[template][written] ?? COPY[template].en;
-  const v = vars(written, fields);
+  const v = vars(written, fields, template);
   const labels = FOOTER_LABELS[written];
   const links: FooterLink[] = copy.footer.links.map((k) => ({ label: labels[k], href: `${origin}${FOOTER_PATHS[k]}` }));
 
