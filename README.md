@@ -332,9 +332,11 @@ exists in Cognito, enabled, with the same id. The Cognito script refuses unless
 it is in the Cognito superadmin group, checked with your own credentials. They
 print counts and dates only, never emails.
 
-The database script ships in the migrator image, so this branch must be merged
-and deployed first. It runs with the owner connection (`migrate.env`), like
-`seed-staff.sh`. The service role can't delete the append-only consent records
+The reset ran once on staging. The database script stays in the repo but is no
+longer copied into the migrator image, so no image carries it. To run it again,
+put back `COPY scripts/staging-reset.mjs ./scripts/staging-reset.mjs` in the
+migrator stage of the `Dockerfile`, deploy, and take it out again afterwards.
+It runs with the owner connection (`migrate.env`), like `seed-staff.sh`. The service role can't delete the append-only consent records
 or reset the pilot numbers, and RLS would silently skip some of its deletes.
 
 Run order:
