@@ -72,14 +72,21 @@ export function listOnboarding(db: Db): Promise<DoctorOnboardingRow[]> {
   return all<DoctorOnboardingRow>(db, `select * from web.doctor_onboarding`);
 }
 
-/** The doctor's extra questions (service client: her matched doctor). */
-export async function extraQuestionsOf(db: Db, doctorId: string): Promise<string[]> {
-  const row = await one<{ extra_questions: string[] }>(
+/**
+ * What her matched doctor's onboarding adds to her screens: the extra
+ * questions and the medical aid answer (service client). No row yet: none of
+ * either.
+ */
+export async function herDoctorOnboarding(
+  db: Db,
+  doctorId: string,
+): Promise<Pick<DoctorOnboardingRow, "extra_questions" | "claims_help">> {
+  const row = await one<Pick<DoctorOnboardingRow, "extra_questions" | "claims_help">>(
     db,
-    `select extra_questions from web.doctor_onboarding where doctor_id = $1`,
+    `select extra_questions, claims_help from web.doctor_onboarding where doctor_id = $1`,
     [doctorId],
   );
-  return row?.extra_questions ?? [];
+  return row ?? { extra_questions: [], claims_help: null };
 }
 
 /** Creates the row once (admin or service client). */

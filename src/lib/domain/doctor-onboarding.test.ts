@@ -4,6 +4,7 @@ import {
   allAgreed,
   currentSection,
   doctorSurname,
+  showsClaimsLine,
   liveAllowed,
   onboardingLinkExpiry,
   onboardingPill,
@@ -150,5 +151,14 @@ describe("photo", () => {
     expect(photoCheck(1000, gif)).toEqual({ ok: false, issue: "type" });
     expect(photoCheck(5 * 1024 * 1024 + 1, jpeg)).toEqual({ ok: false, issue: "tooBig" });
     expect(photoCheck(0, jpeg)).toEqual({ ok: false, issue: "empty" });
+  });
+});
+
+describe("showsClaimsLine", () => {
+  it("shows the medical aid line only for a Yes", () => {
+    expect(showsClaimsLine(true)).toBe(true);
+    expect(showsClaimsLine(false)).toBe(false);
+    expect(showsClaimsLine(null)).toBe(false);
+    expect(showsClaimsLine(undefined)).toBe(false);
   });
 });

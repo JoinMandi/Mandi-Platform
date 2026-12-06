@@ -270,6 +270,14 @@ export function onboardingLinkExpiry(now: Date): Date {
 }
 
 /** "Dr Naledi Dlamini" → "Dlamini". */
+/**
+ * "Your doctor" says "Dr X helps you claim from your medical aid" only when
+ * the doctor answered Yes in onboarding. No, or no answer yet: no line.
+ */
+export function showsClaimsLine(claimsHelp: boolean | null | undefined): boolean {
+  return claimsHelp === true;
+}
+
 export function doctorSurname(name: string): string {
   const parts = name.trim().replace(/^dr\.?\s+/i, "").split(/\s+/).filter(Boolean);
   return parts[parts.length - 1] ?? "";
